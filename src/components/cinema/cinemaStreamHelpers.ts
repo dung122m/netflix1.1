@@ -232,3 +232,26 @@ export function getBufferAhead(v: HTMLVideoElement | null): number {
   return 0;
 }
 
+/**
+ * Đánh giá trạng thái sticky của trình phát mobile theo vị trí sentinel với hysteresis an toàn:
+ * - Luôn tắt sticky khi cuộn về đỉnh trang (`scrollY <= 4`).
+ * - Bật sticky khi đỉnh player trôi qua mép dưới navbar >= 32px.
+ * - Nhả sticky khi đỉnh player trở lại vùng >= (navbarHeight - 8)px (nằm hoàn toàn dưới vị trí gốc navbarHeight),
+ *   tránh kẹt vĩnh viễn ở đỉnh trang vì <main> có padding-top đúng bằng navbarHeight.
+ */
+export function evaluateMobileStickyScroll(params: {
+  wasSticky: boolean;
+  rectTop: number;
+  navbarHeight: number;
+  scrollY: number;
+}): boolean {
+  const { wasSticky, rectTop, navbarHeight, scrollY } = params;
+  if (scrollY <= 4) {
+    return false;
+  }
+  if (!wasSticky) {
+    return rectTop <= navbarHeight - 32;
+  }
+  return rectTop < navbarHeight - 8;
+}
+

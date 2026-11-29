@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Maximize2, Minimize2, PictureInPicture } from "lucide-react";
+import { evaluateMobileStickyScroll } from "@/components/cinema/cinemaStreamHelpers";
 
 interface UseCinemaFullscreenAndOrientationOptions {
   containerRef: React.RefObject<HTMLDivElement | null>;
@@ -308,17 +309,20 @@ export function useCinemaFullscreenAndOrientation({
 
       const rect = sentinel.getBoundingClientRect();
       const navbarHeight = cachedNavbarHeight;
+      const scrollY =
+        window.scrollY ||
+        window.pageYOffset ||
+        document.documentElement.scrollTop ||
+        0;
 
-      // Hysteresis chống chớp giật:
-      // - Khi chưa sticky: Kích hoạt khi đỉnh player trôi qua mép dưới navbar - 25px
-      // - Khi đang sticky: Trả về bình thường khi vị trí gốc tụt xuống dưới mép navbar + 15px
-      setIsScrolledPast((prev) => {
-        if (!prev) {
-          return rect.top <= navbarHeight - 25;
-        } else {
-          return rect.top < navbarHeight + 15;
-        }
-      });
+      setIsScrolledPast((prev) =>
+        evaluateMobileStickyScroll({
+          wasSticky: prev,
+          rectTop: rect.top,
+          navbarHeight,
+          scrollY,
+        }),
+      );
     };
 
     const handleScroll = () => {

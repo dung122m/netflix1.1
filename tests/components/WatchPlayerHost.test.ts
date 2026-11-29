@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { filterDualServers } from "@/services/movies/service";
 import {
   canServerUseNanaflixPlayer,
+  evaluateMobileStickyScroll,
   resolveActiveEpisode,
   resolveEpisodeStreams,
 } from "@/components/cinema/cinemaStreamHelpers";
@@ -280,5 +281,37 @@ describe("Nanaflix Multi-Source & Multi-Server Switching Regression Tests", () =
     assert.equal(resolveActiveEpisode(episodes, undefined, "tap-78"), undefined);
     assert.equal(resolveActiveEpisode(episodes, undefined, "tap-2")?.slug, "tap-2");
     assert.equal(resolveActiveEpisode(episodes, undefined, undefined)?.slug, "tap-1");
+  });
+
+  test("11. evaluateMobileStickyScroll activates on scroll-down and always unsticks when returning to top", () => {
+    const navbarHeight = 56;
+
+    // 1. Ở đỉnh trang (scrollY = 0, sentinel nằm ngay dưới navbar ở rectTop = 56): chưa sticky
+    assert.equal(
+      evaluateMobileStickyScroll({ wasSticky: false, rectTop: 56, navbarHeight, scrollY: 0 }),
+      false,
+    );
+
+    // 2. Cuộn xuống qua ngưỡng kích hoạt (rectTop = 20 <= 56 - 32): bật sticky
+    assert.equal(
+      evaluateMobileStickyScroll({ wasSticky: false, rectTop: 20, navbarHeight, scrollY: 36 }),
+      true,
+    );
+
+    // 3. Cuộn ngược lại trong vùng hysteresis (rectTop = 40 < 56 - 8): giữ sticky ổn định không chớp
+    assert.equal(
+      evaluateMobileStickyScroll({ wasSticky: true, rectTop: 40, navbarHeight, scrollY: 16 }),
+      true,
+    );
+
+    // 4. Cuộn gần tới đỉnh (rectTop = 50 >= 56 - 8) và về hẳn đỉnh (scrollY = 0, rectTop = 56): PHẢI nhả sticky
+    assert.equal(
+      evaluateMobileStickyScroll({ wasSticky: true, rectTop: 50, navbarHeight, scrollY: 6 }),
+      false,
+    );
+    assert.equal(
+      evaluateMobileStickyScroll({ wasSticky: true, rectTop: 56, navbarHeight, scrollY: 0 }),
+      false,
+    );
   });
 });
