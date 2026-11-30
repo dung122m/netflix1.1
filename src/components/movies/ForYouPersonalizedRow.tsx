@@ -34,9 +34,10 @@ export interface ForYouMovieItem {
 export interface ForYouPersonalizedRowProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   fallbackMovies?: any[];
+  fallbackContext?: string;
 }
 
-const CACHE_KEY_NAME = "nanaflix_foryou_cache_v10";
+const CACHE_KEY_NAME = "nanaflix_foryou_cache_v11";
 const CACHE_TTL = 30 * 60 * 1000; // 30 phút TTL (người dùng quay lại trang chủ không gọi lại API)
 
 // Chuyển đổi dữ liệu catalog sẵn có thành định dạng For You
@@ -124,21 +125,25 @@ function getCachedData(expectedUid?: string): CachedPayload | null {
   return null;
 }
 
-function ForYouPersonalizedRowInner({ fallbackMovies }: ForYouPersonalizedRowProps = {}) {
+function ForYouPersonalizedRowInner({
+  fallbackMovies,
+  fallbackContext,
+}: ForYouPersonalizedRowProps = {}) {
   const { user } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
-  // Nguồn fallback: Catalog từ prop có sẵn (do Server Component truyền vào từ real DB/API)
+  // Nguồn fallback: Kết quả ForYou SSR cho guest (không dùng danh sách Thịnh Hành)
   const catalogFallback = useMemo(() => {
     return mapToForYouItems(fallbackMovies || []);
   }, [fallbackMovies]);
+  const defaultContextText = fallbackContext || "Tuyển chọn chuẩn gu cho bạn";
 
-  // Khởi tạo ngay lập tức không để trống: ưu tiên catalog fallback
+  // Khởi tạo ngay lập tức không để trống nếu đã có fallback từ SSR
   const [movies, setMovies] = useState<ForYouMovieItem[]>(() => {
     return catalogFallback.slice(0, 16);
   });
-  const [contextText, setContextText] = useState<string>("Tuyển chọn chuẩn gu cho bạn");
-  const [loading, setLoading] = useState<boolean>(false);
+  const [contextText, setContextText] = useState<string>(defaultContextText);
+  const [loading, setLoading] = useState<boolean>(() => catalogFallback.length === 0);
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
 
   const [refreshCount, setRefreshCount] = useState<number>(0);
@@ -159,6 +164,7 @@ function ForYouPersonalizedRowInner({ fallbackMovies }: ForYouPersonalizedRowPro
   const moviesRef = useRef<ForYouMovieItem[]>(movies);
   moviesRef.current = movies;
   const inFlightRef = useRef(false);
+  const pendingRefetchRef = useRef<{ forceRefresh: boolean; nextSeed?: number } | null>(null);
   const lastFingerprintRef = useRef("");
 
   const favoriteGenres = useMemo(() => profile?.favoriteGenres || [], [profile?.favoriteGenres]);
@@ -170,12 +176,13 @@ function ForYouPersonalizedRowInner({ fallbackMovies }: ForYouPersonalizedRowPro
     const cached = getCachedData(user?.uid);
     if (cached && cached.items.length >= 8) {
       setMovies(cached.items);
-      setContextText(cached.context || "Tuyển chọn chuẩn gu cho bạn");
+      setContextText(cached.context || defaultContextText);
+      setLoading(false);
     } else {
       setMovies(catalogFallback.slice(0, 16));
-      setContextText("Tuyển chọn chuẩn gu cho bạn");
+      setContextText(defaultContextText);
     }
-  }, [user?.uid, catalogFallback]);
+  }, [user?.uid, catalogFallback, defaultContextText]);
 
   // 2. Fetch danh sách phim đề xuất chạy ở background (SWR pattern)
   const fetchRecommendations = useCallback(async (forceRefresh = false, nextSeed?: number) => {
@@ -198,16 +205,47 @@ function ForYouPersonalizedRowInner({ fallbackMovies }: ForYouPersonalizedRowPro
 
     const watchedSlugs = history.map((h) => h.slug).filter(Boolean);
 
-    // Tính Taste Profile Hash (Top 3 thể loại & định dạng) thay vì băm theo danh sách slug phim
-    // Giữ cache ổn định khi người dùng xem thêm phim cùng thể loại, triệt tiêu việc gọi lại API Serverless
+    // Tính Taste Profile Hash (Top 3 thể loại, top 2 quốc gia, định dạng & live-action/animation)
+    // Giữ cache ổn định khi người dùng xem thêm phim cùng gu, triệt tiêu việc gọi lại API Serverless
     const genreFrequency: Record<string, number> = {};
+    const countryFrequency: Record<string, number> = {};
     const typeFrequency: Record<string, number> = {};
+    let animCount = 0;
+    let liveActionCount = 0;
+
     for (const h of historyItems.slice(0, 15)) {
+      const catStr = String(h.category || "").toLowerCase();
+      const typeStr = String(h.type || "").toLowerCase();
+      const titleStr = String(h.title || "").toLowerCase();
+      const slugStr = String(h.slug || "").toLowerCase();
+
+      if (
+        typeStr.includes("hoat-hinh") ||
+        typeStr.includes("hoathinh") ||
+        catStr.includes("hoạt hình") ||
+        catStr.includes("hoat hinh") ||
+        catStr.includes("anime") ||
+        titleStr.includes("anime") ||
+        slugStr.includes("anime")
+      ) {
+        animCount += 1;
+      } else if ((h.durationSeconds && h.durationSeconds >= 1800) || h.episodeName || h.episodeSlug || catStr) {
+        liveActionCount += 1;
+      }
+
       if (h.category) {
         for (const rawCat of String(h.category).split(",")) {
           const cat = rawCat.toLowerCase().trim();
           if (cat) {
             genreFrequency[cat] = (genreFrequency[cat] || 0) + 1;
+          }
+        }
+      }
+      if (h.country) {
+        for (const rawCtry of String(h.country).split(",")) {
+          const ctry = rawCtry.toLowerCase().trim();
+          if (ctry) {
+            countryFrequency[ctry] = (countryFrequency[ctry] || 0) + 1;
           }
         }
       }
@@ -222,6 +260,12 @@ function ForYouPersonalizedRowInner({ fallbackMovies }: ForYouPersonalizedRowPro
       .map(([g]) => g)
       .sort()
       .join(",");
+    const topCountries = Object.entries(countryFrequency)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 2)
+      .map(([c]) => c)
+      .sort()
+      .join(",");
     const topTypes = Object.entries(typeFrequency)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 2)
@@ -229,11 +273,24 @@ function ForYouPersonalizedRowInner({ fallbackMovies }: ForYouPersonalizedRowPro
       .sort()
       .join(",");
 
-    const tasteProfileHash = `g:${topGenres || "none"}|t:${topTypes || "none"}`;
+    const totalFmt = animCount + liveActionCount;
+    const formatPref =
+      totalFmt > 0
+        ? animCount / totalFmt < 0.25
+          ? "live_action_preferred"
+          : animCount / totalFmt >= 0.45
+            ? "animation_preferred"
+            : "mixed"
+        : "";
+
+    const tasteProfileHash = `g:${topGenres || "none"}|c:${topCountries || "none"}|t:${topTypes || "none"}|f:${formatPref || "none"}`;
     const currentFingerprint = `${user?.uid || "guest"}_${genresKey}_${tasteProfileHash}_seed${currentSeed}`;
 
     if (typeof document !== "undefined" && document.hidden) return;
-    if (inFlightRef.current) return;
+    if (inFlightRef.current) {
+      pendingRefetchRef.current = { forceRefresh, nextSeed };
+      return;
+    }
     if (!forceRefresh && lastFingerprintRef.current === currentFingerprint && moviesRef.current.length >= 8) return;
 
     // Kiểm tra cache đã nạp trong memory (Fresh Cache Hit) - chỉ dùng khi đúng fingerprint của user hiện tại
@@ -255,18 +312,22 @@ function ForYouPersonalizedRowInner({ fallbackMovies }: ForYouPersonalizedRowPro
       }
     }
 
-    // Khách chưa có lịch sử xem & chưa có thể loại yêu thích (không có tín hiệu cá nhân hóa):
-    // Dùng thẳng catalogFallback từ SSR để tránh bắn request /api/recommendations/for-you?seed=0 vô ích cho 100% khách vãng lai
+    // Khách vãng lai chưa có lịch sử xem & đã có dữ liệu ForYou SSR (từ GUEST_THEMES, không phải Thịnh Hành):
+    // Dùng thẳng kết quả ForYou SSR để tránh bắn request ?seed=0 dư thừa cho khách mới
     if (
       !forceRefresh &&
+      !user?.uid &&
       !topGenres &&
+      !topCountries &&
       !topTypes &&
       favoriteGenres.length === 0 &&
       currentSeed === 0 &&
+      Boolean(fallbackContext) &&
       catalogFallback.length >= 8
     ) {
       lastFingerprintRef.current = currentFingerprint;
       setMovies(catalogFallback.slice(0, 16));
+      setContextText(defaultContextText);
       setLoading(false);
       setIsUpdating(false);
       return;
@@ -283,8 +344,8 @@ function ForYouPersonalizedRowInner({ fallbackMovies }: ForYouPersonalizedRowPro
     }
 
     try {
-      // Tối ưu hóa: Chuyển sang GET có Edge Cache CDN 1 giờ trên Vercel.
-      // Gom toàn bộ thể loại (profile favorite + top history), deduplicate và sort cố định
+      // Tối ưu hóa: Chuyển sang GET có Edge Cache CDN 6 giờ trên Vercel.
+      // Gom toàn bộ thể loại (profile favorite + top history), quốc gia, định dạng, deduplicate và sort cố định
       const combinedGenres = Array.from(
         new Set([
           ...favoriteGenres.map((g) => g.trim().toLowerCase()),
@@ -298,8 +359,14 @@ function ForYouPersonalizedRowInner({ fallbackMovies }: ForYouPersonalizedRowPro
       if (combinedGenres.length > 0) {
         params.set("genres", combinedGenres.join(","));
       }
+      if (topCountries) {
+        params.set("countries", topCountries);
+      }
       if (topTypes) {
         params.set("types", topTypes);
+      }
+      if (formatPref) {
+        params.set("format", formatPref);
       }
       if (currentSeed > 0) {
         params.set("seed", String(currentSeed));
@@ -357,9 +424,17 @@ function ForYouPersonalizedRowInner({ fallbackMovies }: ForYouPersonalizedRowPro
       setLoading(false);
       setIsUpdating(false);
       inFlightRef.current = false;
+      const pending = pendingRefetchRef.current;
+      pendingRefetchRef.current = null;
+      if (pending) {
+        fetchRecommendationsRef.current(pending.forceRefresh, pending.nextSeed);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [genresKey, user?.uid, refreshCount]);
+  }, [genresKey, user?.uid, refreshCount, fallbackContext, catalogFallback.length]);
+
+  const fetchRecommendationsRef = useRef(fetchRecommendations);
+  fetchRecommendationsRef.current = fetchRecommendations;
 
   useEffect(() => {
     fetchRecommendations();

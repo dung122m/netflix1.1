@@ -4,11 +4,9 @@ import React from "react";
 import { Search } from "lucide-react";
 import type { FootballMatch } from "@/services/live/football/service";
 import type { LiveMatchScore } from "@/services/live/football/types";
-import { LeagueStandings } from "./LeagueStandings";
 import { MatchCard } from "./MatchCard";
 
 export interface LiveMatchGroupsListProps {
-  activeSection: "matches" | "match-center" | "standings";
   liveMatchesList: FootballMatch[];
   upcomingMatchesList: FootballMatch[];
   filteredCount: number;
@@ -16,17 +14,15 @@ export interface LiveMatchGroupsListProps {
   searchQuery: string;
   hasActiveFilters: boolean;
   isLoading?: boolean;
-  onCloseStandings: () => void;
   onSelectMatch: (match: FootballMatch) => void;
   onResetFilters: () => void;
 }
 
 /**
- * Renders either the League Standings panel or the grouped Live / Upcoming
- * sports match discovery grids and empty-filter state.
+ * Renders the grouped Live / Upcoming sports match discovery grids
+ * and empty-filter state.
  */
 export function LiveMatchGroupsList({
-  activeSection,
   liveMatchesList,
   upcomingMatchesList,
   filteredCount,
@@ -34,21 +30,9 @@ export function LiveMatchGroupsList({
   searchQuery,
   hasActiveFilters,
   isLoading = false,
-  onCloseStandings,
   onSelectMatch,
   onResetFilters,
 }: LiveMatchGroupsListProps) {
-  if (activeSection === "standings") {
-    return (
-      <div className="pt-1">
-        <LeagueStandings
-          initialLeague="eng.1"
-          defaultOpen={true}
-          onClose={onCloseStandings}
-        />
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-4 sm:space-y-6">

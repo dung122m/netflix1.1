@@ -22,9 +22,6 @@ export interface UseLiveFootballFiltersOptions {
   selectedSport?: string;
   onSportChange?: (sport: string) => void;
   onMatchesCountChange?: (count: number) => void;
-  onActiveSectionChange?: (
-    section: "matches" | "match-center" | "standings",
-  ) => void;
   onPopstateMatchFound: (match: FootballMatch | null) => void;
 }
 
@@ -40,7 +37,6 @@ export function useLiveFootballFilters({
   selectedSport,
   onSportChange,
   onMatchesCountChange,
-  onActiveSectionChange,
   onPopstateMatchFound,
 }: UseLiveFootballFiltersOptions) {
   const searchParams = useSearchParams();
@@ -560,11 +556,10 @@ export function useLiveFootballFilters({
 
   const handleStatusChange = useCallback(
     (status: MatchStatusFilter) => {
-      onActiveSectionChange?.("matches");
       setSelectedStatus(status);
       updateUrl({ status: status === "all" ? null : status });
     },
-    [onActiveSectionChange, updateUrl],
+    [updateUrl],
   );
 
   const handleSearchChange = useCallback(
@@ -576,11 +571,10 @@ export function useLiveFootballFilters({
   );
 
   const handleFeaturedToggle = useCallback(() => {
-    onActiveSectionChange?.("matches");
     const next = !onlyFeatured;
     setOnlyFeatured(next);
     updateUrl({ featured: next });
-  }, [onActiveSectionChange, onlyFeatured, updateUrl]);
+  }, [onlyFeatured, updateUrl]);
 
   const handleResetFilters = useCallback(() => {
     setSelectedFootballGroup("all");

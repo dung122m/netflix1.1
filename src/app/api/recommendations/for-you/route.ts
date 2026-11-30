@@ -57,7 +57,25 @@ export async function GET(req: NextRequest) {
           .split(",")
           .map((t) => t.trim().toLowerCase())
           .filter(Boolean)
+          .sort()
       : [];
+
+    const rawCountries = searchParams.get("countries");
+    const countries = rawCountries
+      ? rawCountries
+          .split(",")
+          .map((c) => c.trim().toLowerCase())
+          .filter(Boolean)
+          .sort()
+      : [];
+
+    const rawFormat = searchParams.get("format");
+    const formatPreference: FormatPreference | undefined =
+      rawFormat === "live_action_preferred" ||
+      rawFormat === "animation_preferred" ||
+      rawFormat === "mixed"
+        ? rawFormat
+        : undefined;
 
     // Tạo synthetic history items nếu có types để phục vụ phân loại format/live-action/animation
     const syntheticHistory: WatchHistoryInputItem[] = types.map((t) => ({
@@ -67,6 +85,8 @@ export async function GET(req: NextRequest) {
 
     const result = await generateForYouRecommendations({
       genres,
+      countries,
+      formatPreference,
       historyItems: syntheticHistory,
       watchedSlugs: excludeSlugs,
       refreshSeed: seed,

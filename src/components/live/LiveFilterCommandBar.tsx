@@ -14,7 +14,6 @@ export interface LiveFilterCounts {
 }
 
 export interface LiveFilterCommandBarProps {
-  activeSection: "matches" | "match-center" | "standings";
   selectedStatus: MatchStatusFilter;
   onlyFeatured: boolean;
   searchQuery: string;
@@ -23,17 +22,15 @@ export interface LiveFilterCommandBarProps {
   hasActiveFilters: boolean;
   onStatusChange: (status: MatchStatusFilter) => void;
   onFeaturedToggle: () => void;
-  onToggleStandings: () => void;
   onSearchChange: (query: string) => void;
   onResetFilters: () => void;
 }
 
 /**
- * Renders the unified sports filter capsule (All, Live, Upcoming, Featured, Standings),
+ * Renders the unified sports filter capsule (All, Live, Upcoming, Featured),
  * desktop inline search bar, collapsible mobile search field, and filter reset banner.
  */
 export function LiveFilterCommandBar({
-  activeSection,
   selectedStatus,
   onlyFeatured,
   searchQuery,
@@ -42,7 +39,6 @@ export function LiveFilterCommandBar({
   hasActiveFilters,
   onStatusChange,
   onFeaturedToggle,
-  onToggleStandings,
   onSearchChange,
   onResetFilters,
 }: LiveFilterCommandBarProps) {
@@ -67,14 +63,14 @@ export function LiveFilterCommandBar({
             <button
               type="button"
               onClick={() => onStatusChange("all")}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer min-h-[34px] sm:min-h-[36px] ${activeSection !== "standings" && selectedStatus === "all"
+              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer min-h-[34px] sm:min-h-[36px] ${selectedStatus === "all"
                 ? "bg-white/15 text-white font-bold shadow-sm"
                 : "text-zinc-400 hover:text-white hover:bg-white/5"
                 }`}
             >
               <span>Tất cả</span>
               <span
-                className={`tabular-nums text-[11px] ${activeSection !== "standings" && selectedStatus === "all"
+                className={`tabular-nums text-[11px] ${selectedStatus === "all"
                   ? "opacity-90 font-normal"
                   : "opacity-60"
                   }`}
@@ -87,7 +83,7 @@ export function LiveFilterCommandBar({
               <button
                 type="button"
                 onClick={() => onStatusChange("live")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer min-h-[36px] ${activeSection !== "standings" && selectedStatus === "live"
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer min-h-[36px] ${selectedStatus === "live"
                   ? "bg-white/15 text-white font-bold shadow-sm"
                   : "text-zinc-300 hover:text-white hover:bg-white/5"
                   }`}
@@ -105,7 +101,7 @@ export function LiveFilterCommandBar({
               <button
                 type="button"
                 onClick={() => onStatusChange("upcoming")}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer min-h-[36px] ${activeSection !== "standings" && selectedStatus === "upcoming"
+                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer min-h-[36px] ${selectedStatus === "upcoming"
                   ? "bg-white/15 text-white font-bold shadow-sm"
                   : "text-zinc-400 hover:text-white hover:bg-white/5"
                   }`}
@@ -122,7 +118,7 @@ export function LiveFilterCommandBar({
               <button
                 type="button"
                 onClick={() => onStatusChange("finished")}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer min-h-[36px] ${activeSection !== "standings" && selectedStatus === "finished"
+                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer min-h-[36px] ${selectedStatus === "finished"
                   ? "bg-white/15 text-white font-bold shadow-sm"
                   : "text-zinc-400 hover:text-white hover:bg-white/5"
                   }`}
@@ -140,7 +136,7 @@ export function LiveFilterCommandBar({
               onClick={onFeaturedToggle}
               aria-pressed={onlyFeatured}
               aria-label="Chỉ hiện các trận cầu tâm điểm / đại chiến hấp dẫn nhất"
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer min-h-[36px] ${activeSection !== "standings" && onlyFeatured
+              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer min-h-[36px] ${onlyFeatured
                 ? "bg-white/15 text-white font-bold shadow-sm"
                 : "text-zinc-400 hover:text-white hover:bg-white/5"
                 }`}
@@ -151,19 +147,6 @@ export function LiveFilterCommandBar({
                   ({counts.featured})
                 </span>
               )}
-            </button>
-
-            <div className="w-[1px] h-4 bg-white/10 mx-0.5 shrink-0" />
-
-            <button
-              type="button"
-              onClick={onToggleStandings}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer min-h-[36px] ${activeSection === "standings"
-                ? "bg-white/15 text-white font-bold shadow-sm"
-                : "text-zinc-400 hover:text-white hover:bg-white/5"
-                }`}
-            >
-              <span>Bảng xếp hạng</span>
             </button>
           </div>
         </div>

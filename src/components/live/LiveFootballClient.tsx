@@ -83,9 +83,6 @@ export function LiveFootballClient({
       isTheaterMode: Boolean(selectedMatch),
     });
 
-  const [activeSection, setActiveSection] = useState<
-    "matches" | "match-center" | "standings"
-  >("matches");
   const [sidePanelTab, setSidePanelTab] = useState<"timeline" | "matches">("matches");
   // Khởi tạo null ban đầu để đảm bảo SSR và Client Hydration đồng nhất 100% (tránh Hydration failed)
   const [matchSummary, setMatchSummary] = useState<NormalizedMatchSummary | null>(null);
@@ -362,7 +359,6 @@ export function LiveFootballClient({
     selectedSport,
     onSportChange,
     onMatchesCountChange,
-    onActiveSectionChange: setActiveSection,
     onPopstateMatchFound: handlePopstateMatchFound,
   });
 
@@ -529,7 +525,6 @@ export function LiveFootballClient({
           ) : (
             <>
               <LiveFilterCommandBar
-                activeSection={activeSection}
                 selectedStatus={selectedStatus}
                 onlyFeatured={onlyFeatured}
                 searchQuery={searchQuery}
@@ -538,16 +533,10 @@ export function LiveFootballClient({
                 hasActiveFilters={hasActiveFilters}
                 onStatusChange={handleStatusChange}
                 onFeaturedToggle={handleFeaturedToggle}
-                onToggleStandings={() =>
-                  setActiveSection((prev) =>
-                    prev === "standings" ? "matches" : "standings",
-                  )
-                }
                 onSearchChange={handleSearchChange}
                 onResetFilters={handleResetFilters}
               />
               <LiveMatchGroupsList
-                activeSection={activeSection}
                 liveMatchesList={liveMatchesList}
                 upcomingMatchesList={upcomingMatchesList}
                 filteredCount={filteredMatches.length}
@@ -555,7 +544,6 @@ export function LiveFootballClient({
                 searchQuery={searchQuery}
                 hasActiveFilters={hasActiveFilters}
                 isLoading={isMatchesRefreshing}
-                onCloseStandings={() => setActiveSection("matches")}
                 onSelectMatch={handleSelectMatch}
                 onResetFilters={handleResetFilters}
               />

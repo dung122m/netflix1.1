@@ -11,6 +11,7 @@ import { CuratedMovieSection } from "@/components/movies/CuratedMovieSection";
 import { TmdbTopTrending, type TmdbTrendingMovieItem } from "@/components/movies/TmdbTopTrending";
 import { CommunityTopTrending } from "@/components/movies/CommunityTopTrending";
 import { ForYouPersonalizedRow } from "@/components/movies/ForYouPersonalizedRow";
+import { generateForYouRecommendations } from "@/services/movies/forYouService";
 import { getR2BannerUrl } from "@/lib/r2";
 import { pruneMovieForClient } from "@/lib/movieMedia";
 
@@ -306,7 +307,7 @@ function selectFeaturedMovies(pool: AnyMovie[], count: number = 7): AnyMovie[] {
 // ==========================================
 export default async function HomePage() {
   // TRANG CHỦ THUẦN TÚY (LANDING PAGE) — giới hạn timeout SSR để không bao giờ kẹt loading.tsx
-  const [response, weekTrending, communityTrending] = await Promise.all([
+  const [response, weekTrending, communityTrending, forYouInitialResult] = await Promise.all([
     movieApi.getMovies({
       page: 1,
       limit: 24,
@@ -320,6 +321,10 @@ export default async function HomePage() {
     Promise.race([
       getTopTrendingCommunitySupabase(10, "total").catch(() => []),
       new Promise<[]>((resolve) => setTimeout(() => resolve([]), 5000)),
+    ]),
+    Promise.race([
+      generateForYouRecommendations({ refreshSeed: 0 }).catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
     ]),
   ]);
 
@@ -384,7 +389,14 @@ export default async function HomePage() {
     } as TmdbTrendingMovieItem;
   });
   const compactCuratedMovies = movies.slice(0, 12).map((m: AnyMovie) => pruneMovieForClient(m));
-  const compactFallbackMovies = movies.slice(0, 24).map((m: AnyMovie) => pruneMovieForClient(m));
+  const compactForYouFallback =
+    forYouInitialResult?.success && Array.isArray(forYouInitialResult.items) && forYouInitialResult.items.length > 0
+      ? forYouInitialResult.items.slice(0, 24).map((m) => pruneMovieForClient(m as AnyMovie))
+      : [];
+  const forYouInitialContext =
+    forYouInitialResult?.success && forYouInitialResult.context
+      ? forYouInitialResult.context
+      : undefined;
 
   return (
     <div className="page-cinema-container min-h-dvh pb-0 w-full max-w-full overflow-x-clip">
@@ -405,7 +417,10 @@ export default async function HomePage() {
         <div className="px-4 md:px-8 relative z-10 space-y-8 sm:space-y-12">
           {/* 5. HÀNG PHIM DÀNH RIÊNG CHO BẠN (AI PERSONALIZED RECOMMENDATIONS) */}
           <div className="cv-auto-section">
-            <ForYouPersonalizedRow fallbackMovies={compactFallbackMovies} />
+            <ForYouPersonalizedRow
+              fallbackMovies={compactForYouFallback}
+              fallbackContext={forYouInitialContext}
+            />
           </div>
 
           {/* 6. BẢNG XẾP HẠNG PHIM THỊNH HÀNH & TOP 10 CỘNG ĐỒNG */}
