@@ -6,7 +6,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { subscribeUserProfile } from "@/services/userService";
+import { subscribeUserProfile, getCachedUserProfile } from "@/services/userService";
 import { UserProfile } from "@/types/user";
 import { getWatchHistory } from "@/lib/watchHistory";
 import { normalizeMovie, formatGenreName } from "@/lib/movieMedia";
@@ -83,6 +83,58 @@ interface CachedPayload {
 
 let memoryCachedData: CachedPayload | null = null;
 
+interface ForYouApiResponse {
+  items?: ForYouMovieItem[];
+  context?: string;
+}
+
+const ENDPOINT_DEDUPE_TTL_MS = 5 * 60 * 1000;
+const inFlightForYouRequests = new Map<string, Promise<ForYouApiResponse | null>>();
+const resolvedForYouEndpoints = new Map<string, { data: ForYouApiResponse; ts: number }>();
+
+async function fetchForYouEndpointShared(
+  endpoint: string,
+  forceRefresh: boolean
+): Promise<ForYouApiResponse | null> {
+  if (!forceRefresh) {
+    const resolved = resolvedForYouEndpoints.get(endpoint);
+    if (resolved && Date.now() - resolved.ts < ENDPOINT_DEDUPE_TTL_MS) {
+      return resolved.data;
+    }
+  }
+
+  const existing = inFlightForYouRequests.get(endpoint);
+  if (existing) {
+    return existing;
+  }
+
+  const promise = (async (): Promise<ForYouApiResponse | null> => {
+    try {
+      const res = await fetch(endpoint, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as ForYouApiResponse;
+      if (data && Array.isArray(data.items) && data.items.length > 0) {
+        if (resolvedForYouEndpoints.size >= 30) {
+          const oldest = resolvedForYouEndpoints.keys().next().value;
+          if (oldest) resolvedForYouEndpoints.delete(oldest);
+        }
+        resolvedForYouEndpoints.set(endpoint, { data, ts: Date.now() });
+      }
+      return data;
+    } catch {
+      return null;
+    } finally {
+      inFlightForYouRequests.delete(endpoint);
+    }
+  })();
+
+  inFlightForYouRequests.set(endpoint, promise);
+  return promise;
+}
+
 // Lấy cache từ memory, sessionStorage hoặc localStorage (0ms, tránh parse lặp lại)
 function getCachedData(expectedUid?: string): CachedPayload | null {
   if (typeof window === "undefined") return null;
@@ -129,7 +181,8 @@ function ForYouPersonalizedRowInner({
   fallbackMovies,
   fallbackContext,
 }: ForYouPersonalizedRowProps = {}) {
-  const { user } = useAuth();
+  const { user, cachedUser, loading: authLoading } = useAuth();
+  const activeUid = user?.uid || cachedUser?.uid;
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
   // Nguồn fallback: Kết quả ForYou SSR cho guest (không dùng danh sách Thịnh Hành)
@@ -149,17 +202,21 @@ function ForYouPersonalizedRowInner({
   const [refreshCount, setRefreshCount] = useState<number>(0);
 
 
-  // 1. Theo dõi thông tin profile người dùng
+  // 1. Theo dõi thông tin profile người dùng (nạp ngay cache local để có favoriteGenres 0ms)
   useEffect(() => {
-    if (!user?.uid) {
+    if (!activeUid) {
       setProfile(null);
       return;
     }
-    const unsub = subscribeUserProfile(user.uid, (p) => {
+    const cachedProf = getCachedUserProfile(activeUid);
+    if (cachedProf) {
+      setProfile((prev) => prev || cachedProf);
+    }
+    const unsub = subscribeUserProfile(activeUid, (p) => {
       if (p) setProfile(p);
     });
     return () => unsub();
-  }, [user?.uid]);
+  }, [activeUid]);
 
   const moviesRef = useRef<ForYouMovieItem[]>(movies);
   moviesRef.current = movies;
@@ -172,8 +229,9 @@ function ForYouPersonalizedRowInner({
 
   // Nạp cache từ memory / localStorage hoặc reset về catalogFallback khi đổi tài khoản / đăng xuất
   useEffect(() => {
+    if (authLoading && !activeUid) return;
     setRefreshCount(0);
-    const cached = getCachedData(user?.uid);
+    const cached = getCachedData(activeUid);
     if (cached && cached.items.length >= 8) {
       setMovies(cached.items);
       setContextText(cached.context || defaultContextText);
@@ -182,10 +240,11 @@ function ForYouPersonalizedRowInner({
       setMovies(catalogFallback.slice(0, 16));
       setContextText(defaultContextText);
     }
-  }, [user?.uid, catalogFallback, defaultContextText]);
+  }, [activeUid, authLoading, catalogFallback, defaultContextText]);
 
   // 2. Fetch danh sách phim đề xuất chạy ở background (SWR pattern)
   const fetchRecommendations = useCallback(async (forceRefresh = false, nextSeed?: number) => {
+    if (!forceRefresh && authLoading && !activeUid) return;
     const currentSeed = nextSeed !== undefined ? nextSeed : refreshCount;
     const history = getWatchHistory();
     
@@ -283,8 +342,12 @@ function ForYouPersonalizedRowInner({
             : "mixed"
         : "";
 
+    const effectiveProfile = profile || (activeUid ? getCachedUserProfile(activeUid) : null);
+    const effectiveFavoriteGenres = effectiveProfile?.favoriteGenres || [];
+    const effectiveGenresKey = effectiveFavoriteGenres.slice().sort().join(",");
+
     const tasteProfileHash = `g:${topGenres || "none"}|c:${topCountries || "none"}|t:${topTypes || "none"}|f:${formatPref || "none"}`;
-    const currentFingerprint = `${user?.uid || "guest"}_${genresKey}_${tasteProfileHash}_seed${currentSeed}`;
+    const currentFingerprint = `${activeUid || "guest"}_${effectiveGenresKey}_${tasteProfileHash}_seed${currentSeed}`;
 
     if (typeof document !== "undefined" && document.hidden) return;
     if (inFlightRef.current) {
@@ -295,7 +358,7 @@ function ForYouPersonalizedRowInner({
 
     // Kiểm tra cache đã nạp trong memory (Fresh Cache Hit) - chỉ dùng khi đúng fingerprint của user hiện tại
     if (!forceRefresh) {
-      const cached = getCachedData(user?.uid);
+      const cached = getCachedData(activeUid);
       if (
         cached &&
         cached.fingerprint === currentFingerprint &&
@@ -316,11 +379,11 @@ function ForYouPersonalizedRowInner({
     // Dùng thẳng kết quả ForYou SSR để tránh bắn request ?seed=0 dư thừa cho khách mới
     if (
       !forceRefresh &&
-      !user?.uid &&
+      !activeUid &&
       !topGenres &&
       !topCountries &&
       !topTypes &&
-      favoriteGenres.length === 0 &&
+      effectiveFavoriteGenres.length === 0 &&
       currentSeed === 0 &&
       Boolean(fallbackContext) &&
       catalogFallback.length >= 8
@@ -348,7 +411,7 @@ function ForYouPersonalizedRowInner({
       // Gom toàn bộ thể loại (profile favorite + top history), quốc gia, định dạng, deduplicate và sort cố định
       const combinedGenres = Array.from(
         new Set([
-          ...favoriteGenres.map((g) => g.trim().toLowerCase()),
+          ...effectiveFavoriteGenres.map((g) => g.trim().toLowerCase()),
           ...(topGenres ? topGenres.split(",").map((g) => g.trim().toLowerCase()) : []),
         ])
       )
@@ -377,43 +440,37 @@ function ForYouPersonalizedRowInner({
         ? `/api/recommendations/for-you?${queryString}`
         : `/api/recommendations/for-you?seed=${currentSeed}`;
 
-      const res = await fetch(endpoint, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-      });
+      const data = await fetchForYouEndpointShared(endpoint, forceRefresh);
 
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.items) && data.items.length > 0) {
-          // Lọc client-side các phim đã xem để Edge CDN cache dùng chung tối đa giữa các user cùng gu
-          const watchedSet = new Set((watchedSlugs || []).map((s) => s.toLowerCase().trim()));
-          const filtered = data.items.filter(
-            (m: ForYouMovieItem) => m?.slug && !watchedSet.has(m.slug.toLowerCase().trim())
-          );
-          const finalItems = filtered.length >= 8 ? filtered : data.items;
+      if (data && Array.isArray(data.items) && data.items.length > 0) {
+        // Lọc client-side các phim đã xem để Edge CDN cache dùng chung tối đa giữa các user cùng gu
+        const watchedSet = new Set((watchedSlugs || []).map((s) => s.toLowerCase().trim()));
+        const filtered = data.items.filter(
+          (m: ForYouMovieItem) => m?.slug && !watchedSet.has(m.slug.toLowerCase().trim())
+        );
+        const finalItems = filtered.length >= 8 ? filtered : data.items;
 
-          if (finalItems.length >= 8) {
-            // Cập nhật mượt mà dữ liệu mới
-            setMovies(finalItems);
-            if (data.context) {
-              setContextText(data.context);
-            }
-            // Lưu vào memory cache, sessionStorage và localStorage (TTL 30 phút)
-            const payload: CachedPayload = {
-              items: finalItems,
-              context: data.context || "Tuyển chọn chuẩn gu cho bạn",
-              timestamp: Date.now(),
-              fingerprint: currentFingerprint,
-              uid: user?.uid || null,
-            };
-            memoryCachedData = payload;
-            if (typeof window !== "undefined") {
-              try {
-                const serialized = JSON.stringify(payload);
-                sessionStorage.setItem(CACHE_KEY_NAME, serialized);
-                localStorage.setItem(CACHE_KEY_NAME, serialized);
-              } catch {}
-            }
+        if (finalItems.length >= 8) {
+          // Cập nhật mượt mà dữ liệu mới
+          setMovies(finalItems);
+          if (data.context) {
+            setContextText(data.context);
+          }
+          // Lưu vào memory cache, sessionStorage và localStorage (TTL 30 phút)
+          const payload: CachedPayload = {
+            items: finalItems,
+            context: data.context || "Tuyển chọn chuẩn gu cho bạn",
+            timestamp: Date.now(),
+            fingerprint: currentFingerprint,
+            uid: activeUid || null,
+          };
+          memoryCachedData = payload;
+          if (typeof window !== "undefined") {
+            try {
+              const serialized = JSON.stringify(payload);
+              sessionStorage.setItem(CACHE_KEY_NAME, serialized);
+              localStorage.setItem(CACHE_KEY_NAME, serialized);
+            } catch {}
           }
         }
       }
@@ -431,7 +488,7 @@ function ForYouPersonalizedRowInner({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [genresKey, user?.uid, refreshCount, fallbackContext, catalogFallback.length]);
+  }, [genresKey, activeUid, authLoading, refreshCount, fallbackContext, catalogFallback.length]);
 
   const fetchRecommendationsRef = useRef(fetchRecommendations);
   fetchRecommendationsRef.current = fetchRecommendations;
@@ -440,18 +497,18 @@ function ForYouPersonalizedRowInner({
     fetchRecommendations();
   }, [fetchRecommendations]);
 
-  // Tự động cập nhật ngay hàng phim gợi ý khi đăng nhập/đăng xuất hoặc đồng bộ lịch sử Cloud hoàn tất
+  // Tự động cập nhật ngay hàng phim gợi ý khi đăng nhập/đăng xuất hoặc đồng bộ lịch sử thay đổi gu
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const handleAuthOrHistorySynced = () => {
-      if (memoryCachedData && (memoryCachedData.uid || null) !== (user?.uid || null)) {
+      if (memoryCachedData && (memoryCachedData.uid || null) !== (activeUid || null)) {
         memoryCachedData = null;
+        lastFingerprintRef.current = "";
       }
-      lastFingerprintRef.current = "";
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         fetchRecommendations(false);
-      }, 80);
+      }, 120);
     };
     window.addEventListener("nanaflix-auth-synced", handleAuthOrHistorySynced);
     window.addEventListener("watch-history-updated", handleAuthOrHistorySynced);
@@ -460,7 +517,7 @@ function ForYouPersonalizedRowInner({
       window.removeEventListener("nanaflix-auth-synced", handleAuthOrHistorySynced);
       window.removeEventListener("watch-history-updated", handleAuthOrHistorySynced);
     };
-  }, [fetchRecommendations, user?.uid]);
+  }, [fetchRecommendations, activeUid]);
 
   const handleRefreshClick = () => {
     const next = refreshCount + 1;
@@ -468,7 +525,7 @@ function ForYouPersonalizedRowInner({
     fetchRecommendations(true, next);
   };
 
-  const displayName = profile?.displayName || user?.displayName || "Bạn";
+  const displayName = profile?.displayName || user?.displayName || cachedUser?.displayName || "Bạn";
 
   const normalizedMovies = useMemo(() => {
     return (movies || []).map((m) => {
@@ -486,7 +543,7 @@ function ForYouPersonalizedRowInner({
     <section className="relative select-none">
       {/* HEADER SECTION */}
       <SectionHeader
-        title={`Dành Riêng Cho ${user ? displayName : "Bạn"}`}
+        title={`Dành Riêng Cho ${activeUid ? displayName : "Bạn"}`}
         subtitle={contextText}
         actions={
           <div className="flex items-center justify-between sm:justify-end gap-2">

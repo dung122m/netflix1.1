@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 import Image, { ImageProps } from "next/image";
-import { useMoviePosterFallback } from "@/hooks/useMoviePosterFallback";
+import { useMoviePosterFallback, persistPosterCacheEntry } from "@/hooks/useMoviePosterFallback";
 import { isSlowProviderSourceUrl } from "@/lib/movieMedia";
 
 export interface MoviePosterImageProps extends Omit<ImageProps, "src" | "alt"> {
@@ -16,13 +16,15 @@ export interface MoviePosterImageProps extends Omit<ImageProps, "src" | "alt"> {
   tmdbId?: string | number;
   preferBackdrop?: boolean;
   fallbackSrc?: string;
+  onPosterResolved?: (resolvedUrl: string) => void;
+  onImageLoadedChange?: (loaded: boolean) => void;
 }
 
 /**
  * Component hiển thị Poster / Backdrop chuẩn thống nhất cho toàn dự án:
- * 1. Ưu tiên tuyệt đối TMDb CDN chính hãng (`image.tmdb.org`) siêu nhẹ (~35KB WebP, 0ms CPU, 0đ R2).
- * 2. Nếu là nguồn phimimg/nguonc, tự động kích hoạt tra cứu TMDb qua `useMoviePosterFallback`.
- * 3. CHỈ KHI TMDb hoàn toàn không có ảnh và ảnh gốc gặp lỗi (`onError`), mới dùng R2 proxy làm cứu cánh cuối cùng.
+ * 1. Ưu tiên tuyệt đối TMDb CDN chính hãng (`image.tmdb.org`).
+ * 2. Nếu là nguồn phimimg/nguonc hoặc rỗng, tự động nâng cấp qua `useMoviePosterFallback`.
+ * 3. Dùng `<img>` nhẹ cho mode `fill` để tránh overhead wrapper trên hàng trăm thẻ phim.
  */
 export function MoviePosterImage({
   src,
@@ -35,7 +37,17 @@ export function MoviePosterImage({
   tmdbId,
   preferBackdrop = false,
   fallbackSrc = "/default-poster.jpg",
-  className,
+  unoptimized = true,
+  fill,
+  sizes,
+  priority,
+  loading,
+  decoding = "async",
+  quality: _quality,
+  onPosterResolved,
+  onImageLoadedChange,
+  onLoad,
+  className = "",
   ...rest
 }: MoviePosterImageProps) {
   const rawSrc = src ? String(src).trim() : "";
@@ -55,34 +67,76 @@ export function MoviePosterImage({
     upgradePhimimg: true,
   });
 
-  const [hasError, setHasError] = useState(false);
-  const targetSrc = displaySrc || rawSrc || fallbackSrc;
-  const [currentSrc, setCurrentSrc] = useState<string>(targetSrc);
+  const [failedState, setFailedState] = useState<{ src: string; triggered: boolean } | null>(null);
+  const candidateSrc = displaySrc || rawSrc || fallbackSrc;
+  const hasError = Boolean(candidateSrc && failedState?.src === candidateSrc);
+  const finalSrc = hasError || !candidateSrc ? fallbackSrc : candidateSrc;
 
-  useEffect(() => {
-    if (displaySrc && displaySrc !== currentSrc) {
-      setCurrentSrc(displaySrc);
-      setHasError(false);
-    }
-  }, [displaySrc, currentSrc]);
+  const checkCompleteRef = useCallback(
+    (node: HTMLImageElement | null) => {
+      if (node && node.complete && node.naturalWidth > 0) {
+        onImageLoadedChange?.(true);
+      }
+    },
+    [onImageLoadedChange]
+  );
 
   const handleImageError = useCallback(() => {
-    // 1. Nếu ảnh lỗi và chưa gọi TMDb fallback, kích hoạt fallback
-    if (!isBrokenOrEmpty && displaySrc === rawSrc) {
+    if (!isBrokenOrEmpty && failedState?.src !== candidateSrc) {
       triggerFallback();
-      return;
     }
+    setFailedState({ src: candidateSrc, triggered: true });
+    onImageLoadedChange?.(false);
+  }, [isBrokenOrEmpty, failedState?.src, candidateSrc, triggerFallback, onImageLoadedChange]);
 
-    setHasError(true);
-  }, [isBrokenOrEmpty, displaySrc, rawSrc, triggerFallback]);
+  const handleImageLoad = useCallback(
+    (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+      const loadedUrl = e.currentTarget?.currentSrc || e.currentTarget?.src || finalSrc;
+      if (loadedUrl && loadedUrl.includes("image.tmdb.org") && slug) {
+        persistPosterCacheEntry(slug, loadedUrl);
+        onPosterResolved?.(loadedUrl);
+      }
+      onImageLoadedChange?.(true);
+      onLoad?.(e);
+    },
+    [finalSrc, slug, onPosterResolved, onImageLoadedChange, onLoad]
+  );
 
-  const finalSrc = hasError || !currentSrc ? fallbackSrc : currentSrc;
+  if (!finalSrc) {
+    return null;
+  }
+
+  if (fill) {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img
+        ref={checkCompleteRef}
+        src={finalSrc}
+        alt={alt}
+        sizes={sizes}
+        loading={priority ? "eager" : loading || "lazy"}
+        decoding={decoding}
+        fetchPriority={priority ? "high" : "auto"}
+        referrerPolicy="no-referrer"
+        className={`absolute inset-0 w-full h-full ${className}`}
+        onLoad={handleImageLoad}
+        onError={handleImageError}
+      />
+    );
+  }
 
   return (
     <Image
       src={finalSrc}
       alt={alt}
+      unoptimized={unoptimized}
+      sizes={sizes}
+      priority={priority}
+      loading={loading}
+      decoding={decoding}
+      referrerPolicy="no-referrer"
       className={className}
+      onLoad={handleImageLoad}
       onError={handleImageError}
       {...rest}
     />

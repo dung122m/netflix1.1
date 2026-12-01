@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
 import {
   Check,
   Film,
@@ -13,37 +12,29 @@ import {
 import { isInWatchlist, toggleWatchlist, subscribeToWatchlist } from "@/lib/watchlist";
 import { formatEpisodeName, isFullEpisodeLabel } from "@/lib/formatEpisode";
 import {
+  pickBestMoviePoster,
+  pickBestMovieThumb,
   toOptimizedCardPosterUrl,
   formatCountryName,
   COUNTRY_DISPLAY_MAP,
 } from "@/lib/movieMedia";
+import { MoviePosterImage } from "@/components/ui/MoviePosterImage";
+import { extractYoutubeId } from "@/lib/trailerHelper";
+import { clientSynopsisCache, fetchMovieSynopsisShared } from "@/services/synopsisService";
+
 const TrailerModal = dynamic(
   () => import("@/components/modals/TrailerModal").then((m) => m.TrailerModal),
   { ssr: false }
 );
-import { extractYoutubeId } from "@/lib/trailerHelper";
-import { GLOBAL_POSTER_CACHE, persistPosterCacheEntry, enqueuePosterBatchFallback } from "@/hooks/useMoviePosterFallback";
 
-// Bộ nhớ đệm client (giữ nguyên cho các component khác như HeroFeatured)
-import { clientSynopsisCache } from "@/services/synopsisService";
-export { clientSynopsisCache };
+export { clientSynopsisCache, fetchMovieSynopsisShared, COUNTRY_DISPLAY_MAP, formatCountryName, extractYoutubeId };
 export const clientTrailerCache = new Map<string, string>();
-
-// Bộ nhớ đệm toàn cục lưu các ảnh đã tải thành công trong phiên (persists across unmount/remount)
-export const GLOBAL_LOADED_IMAGES = new Set<string>();
-
-// Re-export bảng ánh xạ quốc gia và hàm chuẩn hóa
-export { COUNTRY_DISPLAY_MAP, formatCountryName };
-
-import { fetchMovieSynopsisShared } from "@/services/synopsisService";
-export { fetchMovieSynopsisShared };
-export { extractYoutubeId };
 
 export interface MediaCardProps {
   slug: string;
   title: string;
   origin_name?: string;
-  imageUrl: string;
+  imageUrl?: string;
   posterUrl?: string;
   thumbUrl?: string;
   genre?: string;
@@ -80,13 +71,27 @@ export interface MediaCardProps {
   onRemove?: (e: React.MouseEvent) => void;
   removeTooltip?: string;
   updatedTimeAgo?: string;
+  /** Nhãn phụ sau năm phát hành (ví dụ thể loại ở BXH: "2026 • Phiêu Lưu") */
+  secondaryTag?: string;
+  /** Nhãn trạng thái tuỳ biến ở dòng phụ (ví dụ Tiếp tục xem: "Đã xem 4%" hoặc "Tập 77") */
+  statusText?: string;
+  /** Nhãn metadata bên phải ở dòng phụ (ví dụ Tiếp tục xem: "Còn 2g 46p") */
+  rightMetaText?: string;
+  /** Bật/tắt nút Yêu thích & Trailer khi hover (mặc định bật ở trang duyệt phim, tắt ở BXH/Tiếp tục xem) */
+  showQuickActions?: boolean;
+  /** Ẩn huy hiệu tập nổi trên poster (dùng khi dòng phụ đã hiển thị tên tập) */
+  hideEpisodeBadge?: boolean;
+  /** Tắt hiệu ứng nhấc thẻ nội bộ khi thẻ cha bên ngoài tự xử lý (ví dụ NumberedRankCard) */
+  disableHoverLift?: boolean;
+  /** Callback khi MoviePosterImage phân giải được URL TMDb tối ưu */
+  onPosterResolved?: (resolvedUrl: string) => void;
 }
 
 const MediaCardInner: React.FC<MediaCardProps> = ({
   slug,
   title,
   origin_name,
-  imageUrl,
+  imageUrl = "",
   posterUrl,
   thumbUrl,
   tmdbId,
@@ -115,168 +120,50 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
   onRemove,
   removeTooltip,
   updatedTimeAgo,
+  secondaryTag,
+  statusText,
+  rightMetaText,
+  showQuickActions = true,
+  hideEpisodeBadge = false,
+  disableHoverLift = false,
+  onPosterResolved,
 }) => {
   const isCardActive = Boolean(isActive || selected);
-  const router = useRouter();
   const [inList, setInList] = useState(false);
+  const [loadedPosterSlug, setLoadedPosterSlug] = useState<string | null>(null);
+  const isPosterLoaded = loadedPosterSlug === slug;
+  const handleImageLoadedChange = useCallback(
+    (loaded: boolean) => {
+      setLoadedPosterSlug(loaded ? slug : null);
+    },
+    [slug]
+  );
 
-  // Danh sách ảnh ứng viên cho Poster đứng 2:3 theo thứ tự ưu tiên: TMDb CDN -> Poster dọc WebP -> Thumb gốc
-  const imageCandidates = React.useMemo(() => {
-    const list: string[] = [];
-    const addUrl = (u?: string) => {
-      if (!u || typeof u !== "string" || !u.trim()) return;
-      const clean = toOptimizedCardPosterUrl(u);
-      if (
-        clean &&
-        !list.includes(clean) &&
-        !clean.includes("/undefined") &&
-        !clean.includes("/null") &&
-        !clean.startsWith("/default-")
-      ) {
-        list.push(clean);
-      }
-    };
-
-    // 0. Nếu bộ nhớ RAM GLOBAL_POSTER_CACHE đã có link TMDb từ phiên này -> Gắn ngay lên đầu
-    const cachedTmdb =
-      (slug && GLOBAL_POSTER_CACHE.get(slug)) ||
-      (tmdbId && GLOBAL_POSTER_CACHE.get(`v3:tmdb:${tmdbId}:${itemType || "movie"}`)) ||
-      (tmdbId && GLOBAL_POSTER_CACHE.get(`tmdb:${tmdbId}`)) ||
-      GLOBAL_POSTER_CACHE.get(`${title || ""}_${year || ""}`.trim());
-    if (cachedTmdb) {
-      addUrl(cachedTmdb);
-    }
-
-    // 1. Poster dọc chuẩn (ưu tiên -poster.webp nếu có -thumb.webp)
-    if (posterUrl && posterUrl.includes("-thumb.webp")) {
-      addUrl(posterUrl.replace("-thumb.webp", "-poster.webp"));
-    }
-    addUrl(posterUrl);
-
-    // 2. Thêm thumbUrl và imageUrl làm phương án dự phòng
-    if (thumbUrl && thumbUrl.includes("-thumb.webp")) {
-      addUrl(thumbUrl.replace("-thumb.webp", "-poster.webp"));
-    }
-    addUrl(thumbUrl);
-    addUrl(imageUrl);
-
-    // Sắp xếp ưu tiên:
-    // 0. Ảnh đã từng nạp thành công trong phiên (0ms cache hit)
-    // 1. TMDb CDN chính chủ siêu nhẹ & cực nhanh (image.tmdb.org)
-    // 2. Biến thể WebP chuẩn nhẹ
-    return list.sort((a, b) => {
-      const aLoaded = GLOBAL_LOADED_IMAGES.has(a);
-      const bLoaded = GLOBAL_LOADED_IMAGES.has(b);
-      if (aLoaded && !bLoaded) return -1;
-      if (!aLoaded && bLoaded) return 1;
-
-      const aTmdb = a.includes("image.tmdb.org");
-      const bTmdb = b.includes("image.tmdb.org");
-      if (aTmdb && !bTmdb) return -1;
-      if (!aTmdb && bTmdb) return 1;
-
-      const aWebp = a.includes(".webp");
-      const bWebp = b.includes(".webp");
-      if (aWebp && !bWebp) return -1;
-      if (!aWebp && bWebp) return 1;
-
-      return 0;
-    });
-  }, [posterUrl, imageUrl, thumbUrl, slug, title, tmdbId, year, itemType]);
-
-  const triedUrlsRef = useRef<Set<string>>(new Set());
-  const imgRef = useRef<HTMLImageElement | null>(null);
-  const cardContainerRef = useRef<HTMLDivElement>(null);
-
-  const initialCandidate = imageCandidates[0] || "";
-
-  const [currentSrc, setCurrentSrc] = useState<string>(() => initialCandidate);
-  const [isImageLoaded, setIsImageLoaded] = useState<boolean>(() => {
-    return Boolean(
-      (initialCandidate && GLOBAL_LOADED_IMAGES.has(initialCandidate)) ||
-      (posterUrl && GLOBAL_LOADED_IMAGES.has(posterUrl)) ||
-      (imageUrl && GLOBAL_LOADED_IMAGES.has(imageUrl)) ||
-      (thumbUrl && GLOBAL_LOADED_IMAGES.has(thumbUrl))
+  // Chọn poster dọc tối ưu nhất từ props (100% deterministic giữa SSR và Client)
+  const initialPoster = React.useMemo(() => {
+    const best = pickBestMoviePoster(
+      {
+        poster_url: posterUrl,
+        thumb_url: thumbUrl,
+        imageUrl,
+        name: title,
+        origin_name,
+        slug,
+      },
+      ""
     );
-  });
-  const [hasError, setHasError] = useState(() => !initialCandidate && imageCandidates.length === 0);
-
-  const checkImageComplete = useCallback((node: HTMLImageElement | null) => {
-    imgRef.current = node;
-    if (node && node.complete && node.naturalWidth > 0) {
-      const actualSrc = node.currentSrc || node.src || currentSrc;
-      if (actualSrc) {
-        GLOBAL_LOADED_IMAGES.add(actualSrc);
-      }
-      setIsImageLoaded(true);
+    if (best && !best.includes("/api/img-thumb") && !best.includes("/default-")) {
+      return toOptimizedCardPosterUrl(best);
     }
-  }, [currentSrc]);
-
-  // Đồng bộ khi card được tái sử dụng cho phim khác hoặc khi danh sách ứng viên thay đổi
-  const prevSlugRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (prevSlugRef.current === slug) return;
-    prevSlugRef.current = slug;
-
-    triedUrlsRef.current.clear();
-    const candidate = imageCandidates.find((u) => !triedUrlsRef.current.has(u)) || "";
-
-    if (candidate) {
-      setHasError(false);
-      setCurrentSrc(candidate);
-      setIsImageLoaded(
-        Boolean(
-          GLOBAL_LOADED_IMAGES.has(candidate) ||
-          (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0)
-        )
-      );
-    } else {
-      setCurrentSrc("");
-      setHasError(false);
-      setIsImageLoaded(true);
-
-      // Kích hoạt batch fallback ngầm (chỉ chạy tối đa 1 lần duy nhất cho mỗi slug khi không có ảnh nào)
-      enqueuePosterBatchFallback(
-        { slug, title, origin_name, year, tmdbId, type: itemType },
-        (resolvedUrl) => {
-          if (resolvedUrl && resolvedUrl.includes("image.tmdb.org")) {
-            setCurrentSrc(toOptimizedCardPosterUrl(resolvedUrl));
-            setHasError(false);
-          }
-        }
-      );
-    }
-  }, [slug, imageCandidates, title, origin_name, year, tmdbId, itemType]);
-
-  const handleImageError = useCallback(() => {
-    if (currentSrc) {
-      triedUrlsRef.current.add(currentSrc);
-      GLOBAL_LOADED_IMAGES.delete(currentSrc);
-    }
-
-    // Thử ứng viên kế tiếp trong danh sách candidates
-    const nextCandidate = imageCandidates.find((url) => !triedUrlsRef.current.has(url));
-    if (nextCandidate) {
-      setCurrentSrc(nextCandidate);
-      setIsImageLoaded(GLOBAL_LOADED_IMAGES.has(nextCandidate));
-      return;
-    }
-
-    // Toàn bộ candidates đều thất bại → Hiện Poster Canvas typography (0 black hole)
-    setHasError(true);
-    setIsImageLoaded(true);
-
-    // Kích hoạt fallback ngầm nếu toàn bộ candidates đều thất bại
-    enqueuePosterBatchFallback(
-      { slug, title, origin_name, year, tmdbId, type: itemType },
-      (resolvedUrl) => {
-        if (resolvedUrl && resolvedUrl.includes("image.tmdb.org")) {
-          setCurrentSrc(resolvedUrl);
-          setHasError(false);
-        }
-      }
+    const fallbackThumb = pickBestMovieThumb(
+      { poster_url: posterUrl, thumb_url: thumbUrl, imageUrl },
+      ""
     );
-  }, [currentSrc, imageCandidates, slug, title, origin_name, year, tmdbId, itemType]);
+    if (fallbackThumb && !fallbackThumb.includes("/api/img-thumb") && !fallbackThumb.includes("/default-")) {
+      return toOptimizedCardPosterUrl(fallbackThumb);
+    }
+    return "";
+  }, [posterUrl, thumbUrl, imageUrl, title, origin_name, slug]);
 
   // Trạng thái Trailer & Modal Trailer (Chỉ kích hoạt khi bấm nút xem Trailer)
   const [trailerUrl, setTrailerUrl] = useState<string>(
@@ -288,20 +175,15 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
   const [showTrailerModal, setShowTrailerModal] = useState(false);
   const [isLoadingTrailer, setIsLoadingTrailer] = useState(false);
 
-  const baseCardRef = useRef<HTMLAnchorElement>(null);
-  const [isNavigating, setIsNavigating] = useState(false);
-
   // Đồng bộ Watchlist qua 1 shared listener duy nhất
   useEffect(() => {
+    if (!showQuickActions) return;
     setInList(isInWatchlist(slug));
     const unsubscribe = subscribeToWatchlist(slug, (newInList) => {
       setInList(newInList);
     });
-
-    return () => {
-      unsubscribe();
-    };
-  }, [slug]);
+    return () => unsubscribe();
+  }, [slug, showQuickActions]);
 
   // Phím ESC đóng Trailer Modal
   useEffect(() => {
@@ -326,7 +208,10 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
     return "";
   })();
 
-  const displayTime = time && typeof time === "string" && time.trim() && time.trim() !== "Đang cập nhật" && time.trim() !== "N/A" ? time.trim() : "";
+  const displayTime =
+    time && typeof time === "string" && time.trim() && time.trim() !== "Đang cập nhật" && time.trim() !== "N/A"
+      ? time.trim()
+      : "";
 
   const isEpisode = itemType === "episode" || Boolean(episodeSlug) || slug.includes("__ep__");
   const sSlug = seriesSlug || (slug.includes("__ep__") ? slug.split("__ep__")[0] : slug);
@@ -339,7 +224,7 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
   }, [isEpisode, epSlug, sSlug, slug]);
 
   const episodeBadgeText = React.useMemo(() => {
-    if (!isEpisode) return null;
+    if (hideEpisodeBadge || !isEpisode) return null;
     if (episodeName) {
       const trimmed = episodeName.trim();
       if (isFullEpisodeLabel(trimmed) || /^tap-full$/i.test(trimmed)) return null;
@@ -348,9 +233,8 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
     if (!epSlug || /^(full|tap-full)$/i.test(epSlug.trim())) return null;
     const numMatch = epSlug.match(/(\d+)/);
     return numMatch ? `Tập ${numMatch[1]}` : null;
-  }, [isEpisode, episodeName, epSlug]);
+  }, [hideEpisodeBadge, isEpisode, episodeName, epSlug]);
 
-  // Bấm nút thêm/bỏ khỏi Watchlist
   const handleToggleList = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -359,8 +243,8 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
       title,
       origin_name,
       tmdbId,
-      imageUrl: currentSrc || imageUrl,
-      poster: posterUrl || currentSrc || imageUrl,
+      imageUrl: initialPoster || imageUrl,
+      poster: posterUrl || initialPoster || imageUrl,
       year: displayYear,
       genre,
       time: displayTime,
@@ -376,29 +260,15 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
     setInList(nextState);
   };
 
-  // Điều hướng chuyển trang khi click Movie Card
   const handleCardClick = (e: React.MouseEvent) => {
-    // Để trình duyệt xử lý tự nhiên khi mở tab mới (Ctrl, Cmd, Shift, Alt, chuột giữa)
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
       return;
     }
-
-    // Nếu người dùng bật prefers-reduced-motion -> điều hướng trực tiếp không cần animation delay
-    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-
-    e.preventDefault();
-    if (isNavigating) return;
-
-    setIsNavigating(true);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("app:loading-start"));
     }
-    router.push(targetHref);
   };
 
-  // Xử lý khi nhấn nút Trailer: Tải trailer theo nhu cầu (nếu chưa có) và mở TrailerModal
   const handleTrailerClick = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -424,8 +294,6 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
 
   const modalTrailerUrl = trailerUrl || clientTrailerCache.get(slug) || null;
 
-
-  // Nhãn chất lượng bản phim: loại bỏ hẳn chữ "Rạp", HD, FHD, Vietsub... để poster luôn sạch sẽ, chuẩn điện ảnh cao cấp
   const displayQualityBadge = (() => {
     if (!quality || typeof quality !== "string") return "";
     const clean = quality.trim().toUpperCase();
@@ -434,255 +302,259 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
     return "";
   })();
 
+  const cardType =
+    itemType === "series" ||
+    itemType === "episode" ||
+    Boolean(episodeSlug) ||
+    initialTypeName === "Phim bộ" ||
+    initialTypeName === "series"
+      ? "series"
+      : "movie";
+
   return (
-    <div
-      ref={cardContainerRef}
-      className="group/card relative flex flex-col w-full select-none cursor-pointer"
-    >
-      {/* ========================================================================= */}
-      {/* 1. KHỐI POSTER NGHỆ THUẬT (2:3 POSTER ARTWORK CANVAS - CLEAN & ELEVATED)   */}
-      {/* ========================================================================= */}
+    <div className="group/card relative flex flex-col w-full select-none cursor-pointer">
       <div
-        className={`relative isolate aspect-[2/3] w-full rounded-xl overflow-hidden bg-zinc-950 bg-gradient-to-br from-zinc-800/70 via-zinc-900 to-zinc-950 transition-shadow duration-200 ease-out ${isCardActive
-          ? "shadow-[inset_0_0_0_2px_#22c55e]"
-          : "group-hover/card:ring-1 group-hover/card:ring-white/20"
-          }`}
-        data-card-active={isCardActive ? "true" : undefined}
+        className={`flex flex-col w-full ${
+          disableHoverLift
+            ? ""
+            : "group-hover/card:scale-[1.025] group-hover/card:-translate-y-1 transition-transform duration-200 ease-out motion-reduce:transform-none"
+        }`}
       >
-        {/* LỚP DỊU MÉP TRONG (LÀM MỀM POSTER NỀN SÁNG TRÊN DARK MODE MÀ KHÔNG TỐN GPU) */}
+        {/* 1. KHỐI POSTER NGHỆ THUẬT (2:3 CHUẨN BXH MƯỢT MÀ, PURE GPU COMPOSITOR) */}
         <div
-          className="pointer-events-none absolute inset-0 z-[3] rounded-xl ring-1 ring-inset ring-black/25"
-          aria-hidden="true"
-        />
-        {/* LIÊN KẾT CHÍNH PHỦ TOÀN BỘ POSTER (A11Y + KEYBOARD FOCUS + CLICK MỞ PHIM) */}
-        <Link
-          ref={baseCardRef}
-          href={targetHref}
-          prefetch={false}
-          onClick={handleCardClick}
-          tabIndex={0}
-          aria-label={`Xem phim ${title}`}
-          className={`block absolute inset-0 z-0 outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-inset rounded-xl ${isNavigating ? "movie-card-navigating" : ""
-            }`}
+          className={`relative isolate aspect-[2/3] w-full rounded-xl overflow-hidden bg-zinc-950 bg-gradient-to-br from-zinc-800/70 via-zinc-900 to-zinc-950 ${
+            isCardActive ? "shadow-[inset_0_0_0_2px_#22c55e]" : ""
+          }`}
+          data-card-active={isCardActive ? "true" : undefined}
         >
-          {/* LỚP NỀN POSTER: DYNAMIC TYPOGRAPHY POSTER CANVAS & SKELETON (LUÔN RENDER DƯỚI ẢNH CHỐNG GIẬT LAYOUT VÀ NHÁY) */}
-          <div
-            className="absolute inset-0 z-0 flex flex-col items-center justify-between p-3.5 bg-gradient-to-b from-zinc-850 via-zinc-900 to-zinc-950 select-none overflow-hidden text-center"
-            aria-hidden="true"
+          <Link
+            href={targetHref}
+            prefetch={false}
+            onClick={handleCardClick}
+            tabIndex={0}
+            aria-label={`Xem phim ${title}`}
+            className="block absolute inset-0 z-0 outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-inset rounded-xl"
           >
-            {/* 1. Header: Logo Nanaflix nhỏ tinh tế */}
-            <div className="w-full flex items-center justify-center pt-1">
-              <div className="inline-flex items-center gap-1.5 poster-placeholder-logo opacity-80">
-                <div className="w-4.5 h-3.5 rounded-[3px] bg-[#EA1D24] flex items-center justify-center shadow-sm">
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="w-2 h-2 text-[#FFF200] fill-current"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                  </svg>
+            {/* LỚP NỀN POSTER TYPOGRAPHY CANVAS (CHỈ RENDER KHI CHƯA TẢI XONG HOẶC LỖI ẢNH) */}
+            {!isPosterLoaded && (
+              <div
+                className="absolute inset-0 z-0 flex flex-col items-center justify-between p-3.5 bg-gradient-to-b from-zinc-850 via-zinc-900 to-zinc-950 select-none overflow-hidden text-center"
+                aria-hidden="true"
+              >
+                <div className="w-full flex items-center justify-center pt-1">
+                  <div className="inline-flex items-center gap-1.5 poster-placeholder-logo opacity-80">
+                    <div className="w-4.5 h-3.5 rounded-[3px] bg-[#EA1D24] flex items-center justify-center shadow-sm">
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="w-2 h-2 text-[#FFF200] fill-current"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                      </svg>
+                    </div>
+                    <span className="text-white font-black text-[11px] tracking-tight drop-shadow-sm">Nanaflix</span>
+                  </div>
                 </div>
-                <span className="text-white font-black text-[11px] tracking-tight drop-shadow-sm">Nanaflix</span>
+
+                <div className="w-full my-auto px-1 flex flex-col items-center justify-center">
+                  <span className="text-white/95 font-bold text-xs sm:text-[13px] leading-snug line-clamp-3 text-center drop-shadow">
+                    {title}
+                  </span>
+                  {origin_name && origin_name !== title && (
+                    <span className="text-zinc-500 text-[10px] italic line-clamp-1 mt-1 font-medium">
+                      {origin_name}
+                    </span>
+                  )}
+                </div>
+
+                <div className="w-full flex items-center justify-center gap-1.5 text-[10px] text-zinc-400 pb-1 font-sans tabular-nums">
+                  {displayYear && <span>{displayYear}</span>}
+                  {genre && (
+                    <>
+                      <span className="text-zinc-600">•</span>
+                      <span className="truncate max-w-[80px]">{genre}</span>
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* 2. Body: Tên phim nổi bật (Typography Poster) */}
-            <div className="w-full my-auto px-1 flex flex-col items-center justify-center">
-              <span className="text-white/95 font-bold text-xs sm:text-[13px] leading-snug line-clamp-3 text-center drop-shadow">
-                {title}
-              </span>
-              {origin_name && origin_name !== title && (
-                <span className="text-zinc-500 text-[10px] italic line-clamp-1 mt-1 font-medium">
-                  {origin_name}
-                </span>
-              )}
-            </div>
-
-            {/* 3. Footer: Năm & Thể loại */}
-            <div className="w-full flex items-center justify-center gap-1.5 text-[10px] text-zinc-400 pb-1 font-sans tabular-nums">
-              {year && <span>{year}</span>}
-              {genre && (
-                <>
-                  <span className="text-zinc-600">•</span>
-                  <span className="truncate max-w-[80px]">{genre}</span>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* THẺ ẢNH CHÍNH PHỦ LÊN TRÊN CANVAS NỀN */}
-          {currentSrc && !hasError && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              key={slug}
-              ref={checkImageComplete}
-              src={currentSrc}
+            <MoviePosterImage
+              src={initialPoster}
               alt={title}
+              title={title}
+              origin_name={origin_name}
+              slug={slug}
+              year={year}
+              type={cardType}
+              tmdbId={tmdbId}
+              fill
+              sizes="(max-width: 640px) 160px, (max-width: 768px) 200px, 240px"
+              priority={priority}
               loading={priority ? "eager" : "lazy"}
               decoding="async"
-              fetchPriority={priority ? "high" : "auto"}
-              referrerPolicy="no-referrer"
-              className={`relative z-[1] w-full h-full object-cover object-center brightness-[0.96] group-hover/card:scale-[1.03] transition-[transform,opacity] duration-300 ease-out motion-reduce:transform-none ${
-                isImageLoaded ? "opacity-100" : "opacity-0"
-              }`}
-              onLoad={(e) => {
-                const target = e.currentTarget;
-                const loadedSrc = target.currentSrc || target.src || currentSrc;
-                if (loadedSrc) {
-                  GLOBAL_LOADED_IMAGES.add(loadedSrc);
-                  if (loadedSrc.includes("image.tmdb.org") && slug) {
-                    persistPosterCacheEntry(slug, loadedSrc);
-                  }
-                }
-                if (currentSrc) {
-                  GLOBAL_LOADED_IMAGES.add(currentSrc);
-                }
-                setIsImageLoaded(true);
-              }}
-              onError={handleImageError}
+              quality={85}
+              fallbackSrc=""
+              onPosterResolved={onPosterResolved}
+              onImageLoadedChange={handleImageLoadedChange}
+              className="relative z-[1] object-cover object-center group-hover/card:scale-105 transition-transform duration-500 ease-out motion-reduce:transform-none"
             />
-          )}
-        </Link>
+          </Link>
 
-        {/* HUY HIỆU CHẤT LƯỢNG BẢN PHIM GÓC TRÊN TRÁI POSTER (CHỈ HIỆN VỚI BẢN ĐẶC BIỆT: CAM / 4K) */}
-        {displayQualityBadge && (
-          <div className="absolute top-2 left-2 z-10 pointer-events-none">
-            <span
-              className={`inline-flex items-center px-1.5 py-0.5 rounded-[4px] text-[10px] font-extrabold uppercase tracking-wider shadow select-none ${displayQualityBadge === "CAM"
-                ? "bg-amber-500 text-black font-black"
-                : "bg-black/90 text-zinc-100"
+          {/* HUY HIỆU CHẤT LƯỢNG ĐẶC BIỆT (CAM / 4K) */}
+          {displayQualityBadge && (
+            <div className="absolute top-2 right-2 z-10 pointer-events-none">
+              <span
+                className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                  displayQualityBadge === "CAM"
+                    ? "bg-amber-950/90 text-amber-300"
+                    : "bg-black/85 text-zinc-100"
                 }`}
-            >
-              {displayQualityBadge}
-            </span>
-          </div>
-        )}
+              >
+                {displayQualityBadge}
+              </span>
+            </div>
+          )}
 
-        {/* HUY HIỆU TẬP PHIM (NẾU LÀ EPISODE) */}
-        {isEpisode && episodeBadgeText && (
-          <div className={`absolute ${displayQualityBadge ? "top-7.5 left-2" : "top-2 left-2"} z-10 pointer-events-none`}>
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] text-[11px] font-bold bg-amber-500 text-black shadow select-none">
-              {episodeBadgeText}
-            </span>
-          </div>
-        )}
+          {/* HUY HIỆU TẬP PHIM */}
+          {episodeBadgeText && (
+            <div className="absolute top-2 left-2 z-10 pointer-events-none">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] text-[11px] font-bold bg-amber-500 text-black shadow select-none">
+                {episodeBadgeText}
+              </span>
+            </div>
+          )}
 
+          {/* NÚT XOÁ (LỊCH SỬ / TIẾP TỤC XEM / YÊU THÍCH) */}
+          {onRemove && (
+            <div className="absolute top-2 right-2 z-20 pointer-events-auto">
+              <button
+                type="button"
+                onClick={onRemove}
+                title={removeTooltip || "Xóa"}
+                aria-label={removeTooltip || `Xóa ${title}`}
+                className="w-7 h-7 rounded-full bg-black/85 hover:bg-netflix-red hover:text-white text-zinc-300 flex items-center justify-center shadow-lg transition-transform transition-colors duration-200 hover:scale-110 active:scale-90 cursor-pointer opacity-100 sm:opacity-0 sm:group-hover/card:opacity-100 focus-visible:opacity-100"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
-        {/* NÚT XOÁ (NẾU ĐƯỢC TRUYỀN onRemove) */}
-        {onRemove && (
-          <div className="absolute top-2 right-2 z-20 pointer-events-auto">
-            <button
-              type="button"
-              onClick={onRemove}
-              title={removeTooltip || "Xóa"}
-              aria-label={removeTooltip || `Xóa ${title}`}
-              className="w-7 h-7 rounded-full bg-black/85 hover:bg-netflix-red hover:text-white text-zinc-300 flex items-center justify-center shadow-lg transition-transform transition-colors duration-200 hover:scale-110 active:scale-90 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
+          {/* THANH TIẾN ĐỘ PHÁT */}
+          {typeof progressPercent === "number" && progressPercent >= 0 && (
+            <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/20 z-10 overflow-hidden">
+              <div
+                className="h-full bg-netflix-red rounded-r-full transition-[width] duration-500"
+                style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }}
+              />
+            </div>
+          )}
 
-        {/* THANH TIẾN ĐỘ XEM THEO THEME DƯỚI ĐÁY POSTER */}
-        {typeof progressPercent === "number" && progressPercent >= 0 && (
-          <div className="absolute bottom-0 left-0 right-0 h-[3.5px] bg-white/20 z-10 overflow-hidden">
-            <div
-              className="h-full bg-netflix-red rounded-r-full transition-[width] duration-500"
-              style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }}
-            />
-          </div>
-        )}
+          {/* CỤM HÀNH ĐỘNG NHANH (KHI BẬT showQuickActions) */}
+          {showQuickActions && (
+            <>
+              <div className="absolute bottom-2.5 right-2.5 z-20 pointer-events-auto opacity-0 group-hover/card:opacity-100 focus-within:opacity-100 transition-opacity duration-200 hidden sm:flex items-center">
+                <button
+                  type="button"
+                  onClick={handleToggleList}
+                  title={inList ? "Bỏ khỏi Yêu thích" : "Lưu vào Yêu thích"}
+                  aria-label={inList ? `Bỏ lưu phim ${title} khỏi Yêu thích` : `Lưu phim ${title} vào Yêu thích`}
+                  className={`w-7 h-7 rounded-full flex items-center justify-center transition-transform transition-colors duration-150 hover:scale-110 active:scale-95 cursor-pointer shadow-md shadow-black/50 outline-none focus-visible:ring-2 focus-visible:ring-netflix-red ${
+                    inList
+                      ? "bg-netflix-red text-white hover:brightness-110"
+                      : "bg-black/85 hover:bg-netflix-red hover:text-white text-white"
+                  }`}
+                >
+                  {inList ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : <Bookmark className="w-3.5 h-3.5 transition-colors" />}
+                </button>
+              </div>
 
-        {/* NÚT LƯU YÊU THÍCH KHI HOVER TRÊN DESKTOP (GÓC DƯỚI PHẢI) */}
-        <div className="absolute bottom-2.5 right-2.5 z-20 pointer-events-auto opacity-0 group-hover/card:opacity-100 focus-within:opacity-100 transition-opacity duration-200 hidden sm:flex items-center">
-          <button
-            type="button"
-            onClick={handleToggleList}
-            title={inList ? "Bỏ khỏi Yêu thích" : "Lưu vào Yêu thích"}
-            aria-label={inList ? `Bỏ lưu phim ${title} khỏi Yêu thích` : `Lưu phim ${title} vào Yêu thích`}
-            className={`w-7 h-7 rounded-full flex items-center justify-center transition-transform transition-colors duration-150 hover:scale-110 active:scale-95 cursor-pointer shadow-md shadow-black/50 outline-none focus-visible:ring-2 focus-visible:ring-netflix-red ${inList
-              ? "bg-netflix-red text-white hover:brightness-110"
-              : "bg-black/85 hover:bg-netflix-red hover:text-white text-white"
-              }`}
-          >
-            {inList ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : <Bookmark className="w-3.5 h-3.5 transition-colors" />}
-          </button>
+              {(trailerUrl || hasTrailerState || isTrailerOnly) && (
+                <div className="absolute bottom-2.5 left-2.5 z-20 pointer-events-auto opacity-0 group-hover/card:opacity-100 focus-within:opacity-100 transition-opacity duration-200 hidden sm:flex">
+                  <button
+                    type="button"
+                    onClick={handleTrailerClick}
+                    disabled={isLoadingTrailer}
+                    title="Xem Trailer chính thức"
+                    aria-label={`Xem Trailer phim ${title}`}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/85 hover:bg-white hover:text-zinc-950 text-white text-[11px] font-bold transition-transform transition-colors duration-150 hover:scale-105 active:scale-95 cursor-pointer shadow-md shadow-black/50 outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    <Film className="w-3 h-3 text-current" />
+                    <span>{isLoadingTrailer ? "..." : "Trailer"}</span>
+                  </button>
+                </div>
+              )}
+            </>
+          )}
         </div>
 
-        {/* NÚT TRAILER KÍNH MỜ GÓC DƯỚI TRÁI KHI HOVER (CHỈ HIỆN KHI CÓ TRAILER) */}
-        {(trailerUrl || hasTrailerState || isTrailerOnly) && (
-          <div className="absolute bottom-2.5 left-2.5 z-20 pointer-events-auto opacity-0 group-hover/card:opacity-100 focus-within:opacity-100 transition-opacity duration-200 hidden sm:flex">
-            <button
-              type="button"
-              onClick={handleTrailerClick}
-              disabled={isLoadingTrailer}
-              title="Xem Trailer chính thức"
-              aria-label={`Xem Trailer phim ${title}`}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/85 hover:bg-white hover:text-zinc-950 text-white text-[11px] font-bold transition-transform transition-colors duration-150 hover:scale-105 active:scale-95 cursor-pointer shadow-md shadow-black/50 outline-none focus-visible:ring-2 focus-visible:ring-white"
-            >
-              <Film className="w-3 h-3 text-current" />
-              <span>{isLoadingTrailer ? "..." : "Trailer"}</span>
-            </button>
-          </div>
-        )}
-      </div>
+        {/* 2. THÔNG TIN PHIM DƯỚI POSTER */}
+        <div className="relative z-10 pt-2 sm:pt-2.5 px-0.5 flex flex-col w-full min-w-0">
+          {matchSnippet && (
+            <div className="flex items-center gap-1 text-[11px] text-amber-300 font-medium line-clamp-1 mb-1">
+              <span className="font-bold text-amber-300 shrink-0">Khớp:</span>
+              <span className="italic text-amber-200/90 truncate">{matchSnippet}</span>
+            </div>
+          )}
 
-      {/* ========================================================================= */}
-      {/* 2. KHỐI THÔNG TIN DƯỚI POSTER: CHUẨN 1 DÒNG DUY NHẤT NETFLIX / DISNEY+   */}
-      {/* ========================================================================= */}
-      <div className="relative z-10 pt-2.5 px-0.5 flex flex-col w-full min-w-0">
-        {/* ĐOẠN KHỚP TÌM KIẾM (NẾU ĐƯỢC GỌI TỪ TRANG TÌM KIẾM) */}
-        {matchSnippet && (
-          <div className="flex items-center gap-1 text-[11px] text-amber-300 font-medium line-clamp-1 mb-1">
-            <span className="font-bold text-amber-300 shrink-0">Khớp:</span>
-            <span className="italic text-amber-200/90 truncate">{matchSnippet}</span>
-          </div>
-        )}
-
-        {/* DÒNG 1 — TÊN PHIM: CHUẨN 1 DÒNG TRUNCATE DUY NHẤT, CÂN ĐỐI 100%, KHÔNG KHOẢNG TRỐNG THỪA */}
-        <Link
-          href={targetHref}
-          prefetch={false}
-          onClick={handleCardClick}
-          aria-label={title}
-          className="outline-none block w-full min-w-0"
-        >
-          <div className="min-h-[22px] flex items-center w-full min-w-0">
+          <Link
+            href={targetHref}
+            prefetch={false}
+            onClick={handleCardClick}
+            aria-label={title}
+            className="outline-none block w-full min-w-0"
+          >
             <h3
               title={title}
-              className="text-zinc-100 group-hover/card:text-netflix-red font-semibold text-[13px] sm:text-[14px] leading-snug truncate w-full transition-colors"
+              className="text-zinc-100 group-hover/card:text-netflix-red font-semibold text-xs sm:text-[13px] md:text-[14px] leading-snug truncate w-full transition-colors"
             >
               {title}
             </h3>
-          </div>
-        </Link>
+          </Link>
 
-        {/* DÒNG 2 — THÔNG TIN PHỤ: KHOẢNG CÁCH 6PX CHUẨN MỰC, BÁM SÁT TIÊU ĐỀ, METADATA THẲNG TĂM TẮP */}
-        {typeof progressPercent === "number" ? (
-          <div className="flex items-center justify-between text-[11px] sm:text-xs text-zinc-400 mt-1 select-none leading-none h-4">
-            <span className="text-netflix-red font-semibold">
-              {progressPercent > 0 ? `Đã xem ${progressPercent}%` : "Chưa xem"}
-            </span>
-            {updatedTimeAgo ? (
-              <span className="text-zinc-500 text-[10px]">{updatedTimeAgo}</span>
-            ) : null}
-          </div>
-        ) : (
-          <p
-            title={displayYear ? String(displayYear) : "Phim"}
-            className="text-[11px] sm:text-xs text-zinc-400 mt-1.5 block truncate w-full min-w-0 select-none leading-none h-4"
-          >
-            {displayYear ? (
-              <span className="font-medium text-zinc-400">{displayYear}</span>
-            ) : (
-              <span className="text-zinc-500">Phim</span>
-            )}
-          </p>
-        )}
+          {statusText !== undefined ? (
+            <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs mt-1 select-none leading-none h-4">
+              <span className="text-zinc-300 font-medium font-sans tabular-nums truncate">
+                {statusText}
+              </span>
+              {rightMetaText ? (
+                <span className="text-zinc-400 font-sans tabular-nums shrink-0">
+                  {rightMetaText}
+                </span>
+              ) : null}
+            </div>
+          ) : typeof progressPercent === "number" ? (
+            <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs mt-1 select-none leading-none h-4">
+              {progressPercent > 0 ? (
+                <span className="text-zinc-300 font-medium font-sans tabular-nums truncate">
+                  Đã xem {progressPercent}%
+                </span>
+              ) : (
+                <span className="text-zinc-400 font-medium truncate">Mới mở</span>
+              )}
+              {updatedTimeAgo ? (
+                <span className="text-zinc-400 font-sans tabular-nums shrink-0">{updatedTimeAgo}</span>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-zinc-400 mt-1 font-medium min-w-0 select-none leading-none h-4 font-sans tabular-nums">
+              {displayYear ? (
+                <span className="shrink-0">{displayYear}</span>
+              ) : (
+                <span className="text-zinc-500 shrink-0">{secondaryTag ? "Mới" : "Phim"}</span>
+              )}
+              {secondaryTag && (
+                <>
+                  <span className="text-zinc-600 shrink-0">•</span>
+                  <span className="text-zinc-400 truncate min-w-0">{secondaryTag}</span>
+                </>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* 3. MODAL TRAILER MÀN ẢNH RỘNG */}
-      {showTrailerModal && (
+      {showQuickActions && showTrailerModal && (
         <TrailerModal
           isOpen={true}
           onClose={() => setShowTrailerModal(false)}

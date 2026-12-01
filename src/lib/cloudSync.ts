@@ -77,9 +77,14 @@ function mergeHistoryEntry(
 ): { merged: WatchHistoryItem; needsUpload: boolean } {
   const localTs = Number(localCandidate.updatedAt) || 0;
   const cloudTs = Number(existingCloud.updatedAt) || 0;
+  const localTrackerWatched =
+    typeof window !== "undefined" && localCandidate.slug
+      ? getWatchedEpisodes(localCandidate.slug)
+      : [];
   const mergedWatched = Array.from(
     new Set(
       [
+        ...localTrackerWatched,
         ...(Array.isArray(existingCloud.watchedEpisodes) ? existingCloud.watchedEpisodes : []),
         ...(Array.isArray(localCandidate.watchedEpisodes) ? localCandidate.watchedEpisodes : []),
       ].filter(Boolean),

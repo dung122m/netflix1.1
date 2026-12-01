@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { toOptimizedCardPosterUrl, isSlowProviderSourceUrl } from "@/lib/movieMedia";
 
 // =========================================================================
@@ -299,42 +299,41 @@ export function useMoviePosterFallback({
     initialSrc && typeof initialSrc === "string" && !isSlowProviderSourceUrl(initialSrc)
       ? initialSrc.trim()
       : "";
+  const ssrSafeInitial = safeInitial ? toOptimizedCardPosterUrl(safeInitial) : "";
 
-  const resolveCurrent = useCallback((): string => {
-    if (cacheKey && GLOBAL_POSTER_CACHE.has(cacheKey)) {
-      return GLOBAL_POSTER_CACHE.get(cacheKey)!;
-    }
-    if (legacyKey && GLOBAL_POSTER_CACHE.has(legacyKey)) {
-      return GLOBAL_POSTER_CACHE.get(legacyKey)!;
-    }
-    return safeInitial ? toOptimizedCardPosterUrl(safeInitial) : "";
-  }, [cacheKey, legacyKey, safeInitial]);
-
-  const [displaySrc, setDisplaySrc] = useState<string>(resolveCurrent);
-  const prevResolvedRef = useRef(displaySrc);
+  // Khởi tạo đồng nhất giữa SSR và Client hydration; tự động reset khi cacheKey đổi
+  const [upgradedState, setUpgradedState] = useState<{ key: string; url: string }>({
+    key: "",
+    url: "",
+  });
+  const upgradedUrl = upgradedState.key === cacheKey ? upgradedState.url : "";
+  const displaySrc = ssrSafeInitial || upgradedUrl;
 
   useEffect(() => {
-    const next = resolveCurrent();
-    if (prevResolvedRef.current !== next) {
-      prevResolvedRef.current = next;
-      setDisplaySrc(next);
-    }
-  }, [resolveCurrent]);
+    if (ssrSafeInitial) return;
 
-  // Nâng cấp sang TMDb qua batch debounce (chỉ chạy khi chưa có ảnh an toàn, tránh hot-swap nháy UI)
-  useEffect(() => {
-    if (!enabled || displaySrc || (!slug && !title)) return;
+    const cached =
+      (cacheKey && GLOBAL_POSTER_CACHE.get(cacheKey)) ||
+      (legacyKey && GLOBAL_POSTER_CACHE.get(legacyKey)) ||
+      "";
+    if (cached) {
+      setUpgradedState((prev) =>
+        prev.key === cacheKey && prev.url === cached ? prev : { key: cacheKey, url: cached }
+      );
+      return;
+    }
+
+    if (!enabled || (!slug && !title)) return;
     enqueuePosterBatchFallback(
       { slug, title, origin_name, year, type, tmdbId: cleanTmdbId || undefined },
       (resolvedUrl) => {
         if (resolvedUrl && resolvedUrl.includes("image.tmdb.org")) {
           const optimized = toOptimizedCardPosterUrl(resolvedUrl);
-          prevResolvedRef.current = optimized;
-          setDisplaySrc(optimized);
+          setUpgradedState({ key: cacheKey, url: optimized });
         }
       }
     );
-  }, [enabled, displaySrc, slug, title, origin_name, year, type, cleanTmdbId]);
+  }, [ssrSafeInitial, cacheKey, legacyKey, enabled, slug, title, origin_name, year, type, cleanTmdbId]);
 
   const triggerFallback = useCallback(() => {
     if (cacheKey) persistFailureEntry(cacheKey);

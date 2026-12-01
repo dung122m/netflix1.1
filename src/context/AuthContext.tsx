@@ -84,6 +84,8 @@ function clearSessionLocalCaches(previousUid?: string | null): void {
   clearLocalPlayerSettings(previousUid || undefined);
   if (typeof window !== "undefined") {
     try {
+      sessionStorage.removeItem("nanaflix_foryou_cache_v11");
+      localStorage.removeItem("nanaflix_foryou_cache_v11");
       sessionStorage.removeItem("nanaflix_foryou_cache_v10");
       localStorage.removeItem("nanaflix_foryou_cache_v10");
       sessionStorage.removeItem("nanaflix_for_you_cache_v3");

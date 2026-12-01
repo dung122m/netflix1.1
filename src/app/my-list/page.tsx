@@ -371,7 +371,7 @@ function MyListContent() {
 
               {activeTab === "history" && history.length > 0 && (
                 <div className="flex items-center gap-3">
-                  <span className="text-xs sm:text-sm text-zinc-300 bg-zinc-900/80 px-3 py-1.5 rounded-lg">
+                  <span className="text-xs sm:text-sm font-sans tabular-nums text-zinc-300 bg-zinc-900/80 px-3 py-1.5 rounded-lg">
                     {history.length} phim đã xem
                   </span>
                   <button

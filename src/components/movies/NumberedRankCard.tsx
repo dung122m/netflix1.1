@@ -1,9 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { pickBestMoviePoster } from "@/lib/movieMedia";
-import { MoviePosterImage } from "@/components/ui/MoviePosterImage";
+import { MediaCard } from "@/components/browse/MediaCard";
 import { MOVIE_CARD_TOKENS } from "@/lib/cardDimensions";
 
 export interface NumberedRankCardProps {
@@ -37,44 +35,9 @@ const NumberedRankCardInner: React.FC<NumberedRankCardProps> = ({
   type,
   tmdbId,
 }) => {
-  const initialPoster = React.useMemo(() => {
-    const best = pickBestMoviePoster(
-      {
-        poster_url,
-        thumb_url,
-        name: title,
-        origin_name,
-        slug,
-      },
-      ""
-    );
-    if (best && !best.includes("/api/img-thumb") && !best.includes("/default-")) {
-      return best;
-    }
-    return "";
-  }, [poster_url, thumb_url, title, origin_name, slug]);
-
-  const ringClasses =
-    "group-hover:shadow-[0_14px_32px_rgba(0,0,0,0.85)] focus-visible:ring-2 focus-visible:ring-netflix-red/70";
-
-  const titleHoverColor = "group-hover:text-netflix-red";
-
-  // Badges: chỉ giữ CAM hoặc 4K
-  const specialBadge = React.useMemo(() => {
-    const q = quality?.toUpperCase() || "";
-    const isCam = q.includes("CAM");
-    const is4k = q.includes("4K") || q.includes("UHD");
-    if (!isCam && !is4k) return null;
-    return isCam ? "CAM" : "4K";
-  }, [quality]);
-
   return (
-    <div className="flex-none relative snap-start group select-none">
-      <Link
-        href={`/movies/${slug}`}
-        prefetch={false}
-        className="flex items-start relative block cursor-pointer group-hover:scale-[1.025] group-hover:-translate-y-1 transition-transform duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 rounded-xl"
-      >
+    <div className="flex-none relative snap-start group/card select-none">
+      <div className="flex items-start relative group-hover/card:scale-[1.025] group-hover/card:-translate-y-1 transition-transform duration-200 ease-out motion-reduce:transform-none">
         {/* SỐ THỨ TỰ BẢNG XẾP HẠNG (RANK) */}
         <div
           aria-hidden="true"
@@ -113,65 +76,26 @@ const NumberedRankCardInner: React.FC<NumberedRankCardProps> = ({
           )}
         </div>
 
-        {/* CỘT POSTER + METADATA */}
-        <div className={`relative z-10 ${MOVIE_CARD_TOKENS.ranked.posterWidth} flex flex-col shrink-0 min-w-0`}>
-          {/* POSTER CONTAINER */}
-          <div
-            className={`relative w-full aspect-[2/3] ${MOVIE_CARD_TOKENS.ranked.radius} overflow-hidden bg-zinc-950 bg-gradient-to-br from-zinc-800/70 via-zinc-900 to-zinc-950 transition-all duration-300 ${ringClasses}`}
-          >
-            <MoviePosterImage
-              src={initialPoster || "/default-poster.jpg"}
-              alt={title}
-              title={title}
-              origin_name={origin_name}
-              slug={slug}
-              year={year}
-              type={type}
-              tmdbId={tmdbId}
-              fill
-              unoptimized
-              priority={priority}
-              decoding="async"
-              sizes="(max-width: 640px) 160px, (max-width: 768px) 200px, 240px"
-              className="object-cover group-hover:scale-105 transition-transform duration-500"
-              loading={priority ? "eager" : "lazy"}
-              quality={85}
-            />
-
-            {/* BADGE ĐẶC BIỆT (CAM / 4K) */}
-            {specialBadge && (
-              <div className="absolute top-2 right-2 pointer-events-none z-10">
-                <span
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                    specialBadge === "CAM"
-                      ? "bg-amber-950/90 text-amber-300"
-                      : "bg-black/85 text-zinc-100"
-                  }`}
-                >
-                  {specialBadge}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* THÔNG TIN PHIM DƯỚI POSTER */}
-          <div className="pt-2 sm:pt-2.5 min-w-0 flex flex-col">
-            <h3
-              title={title}
-              className={`text-white text-xs sm:text-[13px] font-semibold truncate ${titleHoverColor} transition-colors`}
-            >
-              {title}
-            </h3>
-            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-zinc-400 mt-1 font-medium min-w-0">
-              <span className="shrink-0">{year || "Mới"}</span>
-              {secondaryTag && <span className="text-zinc-600 shrink-0">•</span>}
-              {secondaryTag && (
-                <span className="text-zinc-400 truncate min-w-0">{secondaryTag}</span>
-              )}
-            </div>
-          </div>
+        {/* CỘT POSTER + METADATA DÙNG CHUNG MediaCard */}
+        <div className={`relative z-10 ${MOVIE_CARD_TOKENS.ranked.posterWidth} shrink-0 min-w-0`}>
+          <MediaCard
+            slug={slug}
+            title={title}
+            origin_name={origin_name}
+            posterUrl={poster_url}
+            thumbUrl={thumb_url}
+            year={year}
+            quality={quality}
+            secondaryTag={secondaryTag}
+            priority={priority}
+            itemType={type === "series" ? "series" : "movie"}
+            type_name={type}
+            tmdbId={tmdbId}
+            showQuickActions={false}
+            disableHoverLift={true}
+          />
         </div>
-      </Link>
+      </div>
     </div>
   );
 };

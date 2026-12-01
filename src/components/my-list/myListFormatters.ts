@@ -1,13 +1,14 @@
 export function formatTimeAgo(timestamp?: number): string {
   if (!timestamp) return "";
-  const diffSec = Math.floor((Date.now() - timestamp) / 1000);
+  const diffSec = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
   if (diffSec < 60) return "Vừa xong";
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m trước`;
+  if (diffMin < 60) return `${diffMin} phút trước`;
   const diffHours = Math.floor(diffMin / 60);
-  if (diffHours < 24) return `${diffHours}h trước`;
+  if (diffHours < 24) return `${diffHours} giờ trước`;
   const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 30) return `${diffDays}d trước`;
+  if (diffDays === 1) return "Hôm qua";
+  if (diffDays < 30) return `${diffDays} ngày trước`;
   return `${Math.floor(diffDays / 30)} tháng trước`;
 }
 

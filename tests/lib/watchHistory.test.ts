@@ -483,4 +483,66 @@ describe("Nanaflix Watch History — Regression & Invariant Tests", () => {
     assert.equal(itemsToUpload.length, 1);
     assert.equal(itemsToUpload[0].slug, "guest-watched-1");
   });
+
+  it("17. Series đang theo dõi (ví dụ Tập 77 ở 0s hoặc có watchedEpisodes sau sync): vẫn giữ trên Tiếp tục xem", () => {
+    // 1. Tập 77 ở 0s (dù Cloud chưa trả về watchedEpisodes) vẫn hiện để nhắc xem tiếp
+    assert.equal(
+      isContinueWatchingItem({
+        slug: "tham-tu-lung-danh-conan",
+        title: "Thám Tử Lừng Danh Conan",
+        poster: "/conan.jpg",
+        episodeSlug: "tap-77",
+        episodeName: "Tập 77",
+        progressSeconds: 0,
+        updatedAt: Date.now(),
+      }),
+      true,
+    );
+
+    // 2. Tập 01 ở 0s và chưa có tập nào đã xem -> chưa hiện ở Tiếp tục xem
+    assert.equal(
+      isContinueWatchingItem({
+        slug: "new-series-ep1",
+        title: "Phim Bộ Mới",
+        poster: "/s.jpg",
+        episodeSlug: "tap-01",
+        episodeName: "Tập 01",
+        progressSeconds: 0,
+        updatedAt: Date.now(),
+      }),
+      false,
+    );
+
+    // 3. Phim lẻ bản Full/1080p ở 0s -> không nhận nhầm là tập >= 2
+    assert.equal(
+      isContinueWatchingItem({
+        slug: "single-1080p",
+        title: "Phim Lẻ 1080p",
+        poster: "/m.jpg",
+        episodeSlug: "full-1080p",
+        episodeName: "Full",
+        progressSeconds: 0,
+        updatedAt: Date.now(),
+      }),
+      false,
+    );
+
+    // 4. setWatchHistoryFromSync bảo toàn watchedEpisodes từ local/episodeTracker khi Cloud trả về []
+    markEpisodeAsWatched("series-sync-keep", "tap-1");
+    setWatchHistoryFromSync([
+      {
+        slug: "series-sync-keep",
+        title: "Phim Bộ Sync",
+        poster: "/sync.jpg",
+        episodeSlug: "tap-1",
+        episodeName: "Tập 1",
+        progressSeconds: 0,
+        watchedEpisodes: [],
+        updatedAt: Date.now(),
+      },
+    ]);
+    const synced = getWatchHistory();
+    assert.deepEqual(synced[0].watchedEpisodes, ["tap-1"]);
+    assert.equal(isContinueWatchingItem(synced[0]), true);
+  });
 });

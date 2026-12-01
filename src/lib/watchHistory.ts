@@ -1,6 +1,7 @@
 import { auth } from "./firebase";
 import { getOrCreateAnonymousId } from "./analyticsClient";
 import { markEpisodeAsWatched, getWatchedEpisodes } from "./episodeTracker";
+import { isFullEpisodeLabel } from "./formatEpisode";
 
 export type WatchHistorySyncHandler = {
   saveItem: (uid: string, item: WatchHistoryItem, delayMs?: number, options?: { force?: boolean; isEnded?: boolean }) => void;
@@ -193,19 +194,30 @@ export function setWatchHistoryFromSync(items: WatchHistoryItem[]): void {
   const previousLocalMap = new Map(getWatchHistory().map((i) => [i.slug, i]));
   const enriched = items.map((item) => {
     const prev = previousLocalMap.get(item.slug);
-    if (
+    const localWatched = item.slug ? getWatchedEpisodes(item.slug) : [];
+    const mergedWatched = Array.from(
+      new Set([
+        ...localWatched,
+        ...(Array.isArray(prev?.watchedEpisodes) ? prev.watchedEpisodes : []),
+        ...(Array.isArray(item.watchedEpisodes) ? item.watchedEpisodes : []),
+      ].filter(Boolean))
+    );
+    const preserveNextEp = Boolean(
       prev &&
       prev.episodeSlug === item.episodeSlug &&
       !item.nextEpisodeSlug &&
       prev.nextEpisodeSlug
-    ) {
-      return {
-        ...item,
-        nextEpisodeSlug: prev.nextEpisodeSlug,
-        nextEpisodeName: prev.nextEpisodeName,
-      };
-    }
-    return item;
+    );
+    return {
+      ...item,
+      ...(preserveNextEp
+        ? {
+            nextEpisodeSlug: prev!.nextEpisodeSlug,
+            nextEpisodeName: prev!.nextEpisodeName,
+          }
+        : {}),
+      watchedEpisodes: mergedWatched,
+    };
   });
   const sorted = sortWatchHistory(enriched).slice(0, MAX_HISTORY_STORAGE_ITEMS);
   updateMemoryWatchHistory(sorted);
@@ -419,6 +431,73 @@ export const getMovieEpisodesProgress = (
     return {};
   }
 };
+
+export const MIN_CONTINUE_WATCHING_PROGRESS_SECONDS = 10;
+
+const SERIES_EPISODE_NUMBER_REGEX = /^(?:(?:tập|tap|ep)[-_\s]*)?(\d+)(?:[-_\s]+\d+)?$/i;
+
+function extractStrictSeriesEpisodeNumber(value?: string): number | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed || isFullEpisodeLabel(trimmed)) return null;
+  const match = trimmed.match(SERIES_EPISODE_NUMBER_REGEX);
+  if (!match) return null;
+  const num = parseInt(match[1], 10);
+  return Number.isFinite(num) ? num : null;
+}
+
+function isSubsequentSeriesEpisode(item: WatchHistoryItem): boolean {
+  if (item.type === "single" || item.type === "phim-le") return false;
+  if (isFullEpisodeLabel(item.episodeName) || isFullEpisodeLabel(item.episodeSlug)) return false;
+  const epNum =
+    extractStrictSeriesEpisodeNumber(item.episodeName) ??
+    extractStrictSeriesEpisodeNumber(item.episodeSlug);
+  return epNum !== null && epNum >= 2;
+}
+
+/**
+ * Kiểm tra tập/phim đã xem xong (>= 95% thời lượng) chưa.
+ */
+export function isContinueWatchingEpisodeFinished(item: WatchHistoryItem): boolean {
+  return Boolean(
+    item.durationSeconds &&
+      item.durationSeconds > 0 &&
+      typeof item.progressSeconds === "number" &&
+      (item.progressSeconds / item.durationSeconds) * 100 >= 95
+  );
+}
+
+/**
+ * Xác định mục lịch sử có đủ điều kiện hiển thị trong "Tiếp tục xem" (đang xem dở hoặc còn tập kế tiếp).
+ */
+export function isContinueWatchingItem(item: WatchHistoryItem): boolean {
+  const progress = typeof item.progressSeconds === "number" ? item.progressSeconds : 0;
+  const hasNextEpisode = Boolean(item.nextEpisodeSlug);
+
+  if (isContinueWatchingEpisodeFinished(item)) {
+    // Phim bộ còn tập kế tiếp -> giữ lại trên "Tiếp tục xem" để gợi ý chuyển tập tiếp theo
+    return hasNextEpisode;
+  }
+
+  // Không hiện phim mới click mở 0 giây (< 10s), trừ khi là phim bộ đang theo dõi
+  const hasWatchedPrevEpisodes =
+    (Array.isArray(item.watchedEpisodes) && item.watchedEpisodes.length > 0) ||
+    (typeof window !== "undefined" && Boolean(item.slug) && getWatchedEpisodes(item.slug).length > 0);
+  if (progress < MIN_CONTINUE_WATCHING_PROGRESS_SECONDS) {
+    let hasSeriesProgress = hasWatchedPrevEpisodes || isSubsequentSeriesEpisode(item);
+    if (!hasSeriesProgress && typeof window !== "undefined" && item.slug) {
+      const epProgressMap = getMovieEpisodesProgress(item.slug);
+      hasSeriesProgress = Object.values(epProgressMap).some(
+        (ep) =>
+          (ep?.progressSeconds || 0) >= MIN_CONTINUE_WATCHING_PROGRESS_SECONDS ||
+          Boolean(ep?.isCompleted),
+      );
+    }
+    return Boolean(hasSeriesProgress && (hasNextEpisode || item.episodeSlug || item.episodeName));
+  }
+
+  return true;
+}
 
 export const getWatchHistory = (): WatchHistoryItem[] => {
   if (typeof window === "undefined") return [];
