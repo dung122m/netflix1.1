@@ -127,7 +127,7 @@ export function useHeroTrailerPlayer({
     if (!isHeroVisible || !isDocumentVisible) {
       try {
         heroIframeRef.current?.contentWindow?.postMessage(
-          JSON.stringify({ event: "command", func: "pauseVideo", args: "" }),
+          JSON.stringify({ event: "command", func: "pauseVideo", args: [] }),
           "*",
         );
       } catch {}
@@ -249,6 +249,7 @@ export function useHeroTrailerPlayer({
 
     setActiveTrailerId(null);
     setIsTrailerReady(false);
+    setIsHeroMuted(true);
     activeTrailerSessionRef.current = null;
     hasErrorRef.current = false;
     isIframeLoadedRef.current = false;
@@ -438,7 +439,7 @@ export function useHeroTrailerPlayer({
             "*",
           );
           currentIframe.contentWindow?.postMessage(
-            JSON.stringify({ event: "command", func: "playVideo", args: "" }),
+            JSON.stringify({ event: "command", func: "playVideo", args: [] }),
             "*",
           );
         } catch {}
@@ -498,7 +499,7 @@ export function useHeroTrailerPlayer({
           JSON.stringify({
             event: "command",
             func: nextMuted ? "mute" : "unMute",
-            args: "",
+            args: [],
           }),
           "*",
         );
@@ -511,6 +512,7 @@ export function useHeroTrailerPlayer({
     synopsisMap,
     isDesktop,
     isHeroVisible,
+    isDocumentVisible,
     activeTrailerId,
     activeTrailerEmbedUrl,
     isTrailerReady,

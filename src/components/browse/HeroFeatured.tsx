@@ -156,6 +156,7 @@ const HeroFeaturedInner: React.FC<{ movies?: HeroMovie[] }> = ({
     synopsisMap,
     isDesktop,
     isHeroVisible,
+    isDocumentVisible,
     activeTrailerId,
     activeTrailerEmbedUrl,
     isTrailerReady,
@@ -353,9 +354,10 @@ const HeroFeaturedInner: React.FC<{ movies?: HeroMovie[] }> = ({
         </div>
       </div>
 
-      {/* 1.1 TRAILER CHẠY NỀN TRÊN DESKTOP (Chỉ nạp khi Hero đang nằm trong khung nhìn) */}
+      {/* 1.1 TRAILER CHẠY NỀN TRÊN DESKTOP (Chỉ nạp khi Hero đang hiển thị và tab đang active) */}
       {isDesktop &&
         isHeroVisible &&
+        isDocumentVisible &&
         activeTrailerEmbedUrl &&
         !failedTrailerMap[currentSlug || ""] && (
           <div
