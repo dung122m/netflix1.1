@@ -327,6 +327,14 @@ export function useLiveFootballHls({
           setIsPlaying(playing);
           if (playing) {
             setIsMuted(video.muted || video.volume === 0);
+          } else {
+            if (watchdogTimerRef.current) {
+              clearTimeout(watchdogTimerRef.current);
+              watchdogTimerRef.current = null;
+            }
+            setIsLoading(false);
+            setHasError(false);
+            setShowControls(true);
           }
         },
         (muted) => {
@@ -334,7 +342,7 @@ export function useLiveFootballHls({
         },
       );
     },
-    [isActive, setIsMuted, setIsPlaying, videoRef],
+    [isActive, setIsMuted, setIsPlaying, setShowControls, videoRef],
   );
 
   // Xử lý khi tab thay đổi (isActive true/false) - Cleanup tránh rò rỉ RAM

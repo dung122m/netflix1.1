@@ -143,17 +143,15 @@ export function useCinemaCoreState({
         videoRef.current.playbackRate = current.playbackSpeed;
       }
     }
-    if (typeof current.volume === "number") {
+    if (typeof current.volume === "number" && current.volume > 0) {
       setVolume(current.volume);
       if (videoRef.current) {
         videoRef.current.volume = current.volume;
       }
     }
-    if (typeof current.isMuted === "boolean") {
-      setIsMuted(current.isMuted);
-      if (videoRef.current) {
-        videoRef.current.muted = current.isMuted;
-      }
+    setIsMuted(false);
+    if (videoRef.current) {
+      videoRef.current.muted = false;
     }
     if (current.videoFit) {
       setVideoFit(current.videoFit);
@@ -167,13 +165,9 @@ export function useCinemaCoreState({
         videoRef.current.playbackRate = newSettings.playbackSpeed;
         setPlaybackSpeed(newSettings.playbackSpeed);
       }
-      if (typeof newSettings.volume === "number") {
+      if (typeof newSettings.volume === "number" && newSettings.volume > 0) {
         setVolume(newSettings.volume);
         if (videoRef.current) videoRef.current.volume = newSettings.volume;
-      }
-      if (typeof newSettings.isMuted === "boolean") {
-        setIsMuted(newSettings.isMuted);
-        if (videoRef.current) videoRef.current.muted = newSettings.isMuted;
       }
       if (newSettings.videoFit) {
         setVideoFit(newSettings.videoFit);

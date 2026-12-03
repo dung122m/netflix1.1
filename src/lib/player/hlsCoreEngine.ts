@@ -109,7 +109,7 @@ export function extractHlsQualityLevels(levels: Level[]): QualityLevelItem[] {
 }
 
 /**
- * Tự động phát với fallback muted khi bị chính sách Autoplay của trình duyệt chặn.
+ * Tự động phát video với âm thanh gốc (không ép mute ngầm khi bị trình duyệt chặn autoplay).
  */
 export async function playWithMutedFallback(
   video: HTMLVideoElement,
@@ -124,17 +124,9 @@ export async function playWithMutedFallback(
     const errName = typeof err === "object" && err !== null && "name" in err ? (err as { name?: string }).name : "";
     if (errName === "AbortError") return false;
 
-    // Trình duyệt chặn autoplay có tiếng -> Chuyển sang muted và thử lại
-    video.muted = true;
-    onMuted?.(true);
-    try {
-      await video.play();
-      onPlaying?.(true);
-      return true;
-    } catch {
-      onPlaying?.(false);
-      return false;
-    }
+    onMuted?.(Boolean(video.muted));
+    onPlaying?.(false);
+    return false;
   }
 }
 

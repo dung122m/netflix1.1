@@ -5,7 +5,6 @@ import { createPortal } from "react-dom";
 import {
   Tv,
   Radio,
-  Volume2,
   RefreshCw,
   Copy,
   Check,
@@ -105,7 +104,7 @@ export function LiveTvCinemaPlayer({
   volumeOsd: _volumeOsd,
   onVolumeChange,
   onToggleMute,
-  onUnmuteSound,
+  onUnmuteSound: _onUnmuteSound,
   onSyncVideoVolume,
   isFullscreen,
   isPip,
@@ -248,6 +247,11 @@ export function LiveTvCinemaPlayer({
           resetControlsTimeout();
         }}
         onClick={() => {
+          if (!isPlaying && !isLoading && !hasError) {
+            onTogglePlay();
+            resetControlsTimeout();
+            return;
+          }
           if (!showControls) {
             setShowControls(true);
             resetControlsTimeout();
@@ -321,26 +325,6 @@ export function LiveTvCinemaPlayer({
         {/* DRAWER DANH SÁCH KÊNH TRUYỀN HÌNH (DESKTOP HOẶC FULLSCREEN) */}
         {!useMobilePortal && channelDrawerMarkup}
 
-        {/* NÚT BẬT TIẾNG KHI ĐANG MUTE GÓC TRÊN PHẢI (ẨN KHI KHÔNG TƯƠNG TÁC) */}
-        {isPlaying && isMuted && !isLoading && !hasError && (
-          <div
-            className={`absolute top-3 right-3 sm:top-4 sm:right-4 z-30 transition-opacity duration-300 ${showControls ? "opacity-100" : "opacity-0 pointer-events-none"
-              }`}
-          >
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onUnmuteSound();
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-white hover:bg-zinc-200 text-zinc-950 text-[11px] sm:text-xs font-bold shadow-xl transition active:scale-95 cursor-pointer"
-            >
-              <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>Bật tiếng</span>
-            </button>
-          </div>
-        )}
-
         {/* ACTION FEEDBACK OVERLAY (PLAY, PAUSE, CHANNEL SWITCH & CINEMA SEEK HUD) */}
         <LiveSeekOverlay actionFeedback={actionFeedback} />
 
@@ -383,10 +367,10 @@ export function LiveTvCinemaPlayer({
           </div>
         )}
 
-        {/* 2. CENTER PLAYBACK CONTROLS CHO MOBILE (GỌN GÀNG, DUY NHẤT 1 NÚT PLAY/PAUSE, LUÔN HIỂN THỊ KHI TRÌNH ĐIỀU KHIỂN BẬT) */}
+        {/* 2. CENTER PLAYBACK CONTROLS CHO MOBILE & KHI PAUSE (GỌN GÀNG, DUY NHẤT 1 NÚT PLAY/PAUSE) */}
         {showControls && !isLoading && !hasError && (
           <div
-            className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-20 ${hasTouch ? "flex" : "hidden"
+            className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-20 ${hasTouch || !isPlaying ? "flex" : "hidden"
               }`}
           >
             <button

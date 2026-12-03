@@ -179,7 +179,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
         ) : (
           <div
             className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-10 ${
-              isMobileDevice ? "flex" : "hidden"
+              isMobileDevice || !isPlaying ? "flex" : "hidden"
             }`}
           >
             {/* Nút Play / Pause to rõ ở giữa */}

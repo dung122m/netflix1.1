@@ -96,7 +96,7 @@ export function LivePlayerControlsBar({
       {showControls && !isLoading && !hasError && (
         <div
           className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-20 ${
-            hasTouch ? "flex" : "hidden"
+            hasTouch || !isPlaying ? "flex" : "hidden"
           }`}
         >
           <button

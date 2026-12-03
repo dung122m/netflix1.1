@@ -217,7 +217,11 @@ export function useLiveTvHls({
             playWithMutedFallback(
               video,
               (playing) => {
-                if (playbackSessionIdRef.current === sessionId) setIsPlaying(playing);
+                if (playbackSessionIdRef.current !== sessionId) return;
+                setIsPlaying(playing);
+                if (!playing) {
+                  setShowControls(true);
+                }
               },
               (muted) => {
                 if (playbackSessionIdRef.current === sessionId) setIsMuted(muted);
@@ -277,15 +281,27 @@ export function useLiveTvHls({
         });
       } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
         video.src = sourceUrl;
-        video.volume = volumeRef.current;
-        video.muted = isMutedRef.current;
+        video.volume = volumeRef.current || 0.9;
+        video.muted = userMutedRef.current;
 
         const onLoadedMetadata = () => {
           if (playbackSessionIdRef.current !== sessionId) return;
           setIsLoading(false);
           setHasError(false);
           if (isActive && !userPausedRef.current) {
-            playWithMutedFallback(video, setIsPlaying, setIsMuted);
+            playWithMutedFallback(
+              video,
+              (playing) => {
+                if (playbackSessionIdRef.current !== sessionId) return;
+                setIsPlaying(playing);
+                if (!playing) {
+                  setShowControls(true);
+                }
+              },
+              (muted) => {
+                if (playbackSessionIdRef.current === sessionId) setIsMuted(muted);
+              },
+            );
           }
         };
 
@@ -320,6 +336,7 @@ export function useLiveTvHls({
     isActive,
     setIsMuted,
     setIsPlaying,
+    setShowControls,
     userMutedRef,
     volumeRef,
     videoRef,

@@ -600,6 +600,10 @@ function LivePlayerInner({
           resetControlsTimeout();
         }}
         onClick={() => {
+          if (!isPlaying && !isLoading && !hasError) {
+            togglePlay();
+            return;
+          }
           if (!showControls) {
             setShowControls(true);
             resetControlsTimeout();

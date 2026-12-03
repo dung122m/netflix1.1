@@ -114,7 +114,7 @@ export function useCinemaPlayerActions({
     if (isNativeVideo && videoRef.current) {
       const v = videoRef.current;
       if (v.paused) {
-        if (v.muted && isMuted) {
+        if (v.muted && !automatedAdSkipRef.current?.active) {
           v.muted = false;
           setIsMuted(false);
         }
@@ -152,7 +152,7 @@ export function useCinemaPlayerActions({
   }, [
     isNativeVideo,
     videoRef,
-    isMuted,
+    automatedAdSkipRef,
     setIsMuted,
     hasStartedInitialPlaybackRef,
     isStalledRef,
@@ -226,7 +226,9 @@ export function useCinemaPlayerActions({
           );
         }
         triggerVolumeOsd(newVol, finalMuted);
-        updatePlayerSettings(userId, { volume: newVol, isMuted: finalMuted });
+        if (newVol > 0) {
+          updatePlayerSettings(userId, { volume: newVol, isMuted: false });
+        }
         return newVol;
       });
     },
@@ -446,7 +448,6 @@ export function useCinemaPlayerActions({
         );
       }
       triggerVolumeOsd(volume, nextMuted);
-      updatePlayerSettings(userId, { isMuted: nextMuted });
     }
     resetControlsTimeout();
   }, [
@@ -454,7 +455,6 @@ export function useCinemaPlayerActions({
     setIsMuted,
     automatedAdSkipRef,
     volume,
-    userId,
     triggerVolumeOsd,
     resetControlsTimeout,
   ]);
@@ -474,10 +474,12 @@ export function useCinemaPlayerActions({
         }
       }
       triggerVolumeOsd(newVol, newVol === 0);
-      updatePlayerSettings(userId, {
-        volume: newVol,
-        isMuted: newVol === 0,
-      });
+      if (newVol > 0) {
+        updatePlayerSettings(userId, {
+          volume: newVol,
+          isMuted: false,
+        });
+      }
       resetControlsTimeout();
     },
     [
