@@ -33,7 +33,7 @@ export function WatchSidebarTabs({
         <div className="rounded-2xl bg-zinc-950/70 p-3 sm:p-3.5 shadow-xl backdrop-blur-xl">
           {serverSelector}
         </div>
-        <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-b from-zinc-900/80 via-zinc-950/85 to-black/90 p-3.5 sm:p-4 shadow-2xl backdrop-blur-xl max-h-[calc(100dvh-180px)] overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-zinc-700 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-zinc-500 [&::-webkit-scrollbar-corner]:bg-transparent pr-1">
+        <div className="rounded-xl bg-zinc-900/60 p-3.5 sm:p-4 max-h-[calc(100dvh-180px)] overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-zinc-700 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-zinc-500 [&::-webkit-scrollbar-corner]:bg-transparent pr-1">
           {recommendations}
         </div>
       </div>
@@ -42,7 +42,7 @@ export function WatchSidebarTabs({
 
   // VỚI PHIM BỘ: 2 tab dùng chung 1 khung duy nhất, chiều cao vừa vặn hoàn hảo màn hình laptop & desktop
   return (
-    <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-b from-zinc-900/85 via-zinc-950/90 to-black/95 p-2.5 sm:p-3 shadow-2xl backdrop-blur-xl flex flex-col h-[calc(100dvh-84px)] max-h-[calc(100dvh-84px)] overflow-hidden">
+    <div className="rounded-xl bg-zinc-900/60 p-2.5 sm:p-3 flex flex-col h-[calc(100dvh-84px)] max-h-[calc(100dvh-84px)] overflow-hidden">
       {/* 1. THANH CHUYỂN ĐỔI HAI TAB SIDEBAR (TẬP PHIM / PHIM TƯƠNG TỰ) - TINH GỌN CHIỀU CAO */}
       <div className="flex items-center gap-1 p-1 bg-zinc-950/90 rounded-2xl mb-1.5 flex-shrink-0">
         <button

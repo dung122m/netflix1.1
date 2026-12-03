@@ -3,9 +3,6 @@ import React from "react";
 export interface SectionHeaderProps {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
-  icon?: React.ReactNode;
-  /** Nếu true: bọc icon trong hộp đỏ bo tròn chuẩn w-6 h-6 / w-7 h-7 bg-netflix-red */
-  iconBadge?: boolean;
   trailingBadge?: React.ReactNode;
   actions?: React.ReactNode;
   className?: string;
@@ -15,8 +12,6 @@ export interface SectionHeaderProps {
 export function SectionHeader({
   title,
   subtitle,
-  icon: _icon,
-  iconBadge: _iconBadge = false,
   trailingBadge,
   actions,
   className = "",

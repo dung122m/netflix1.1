@@ -23,8 +23,6 @@ export interface RankedMovieData {
 export interface RankedCarouselSectionProps {
   title: string;
   subtitle?: string;
-  icon?: React.ReactNode;
-  iconBadge?: boolean;
   trailingBadge?: React.ReactNode;
   actions?: React.ReactNode;
   items: RankedMovieData[];
@@ -42,8 +40,6 @@ export const RankedCarouselSection: React.FC<RankedCarouselSectionProps> = React
   function RankedCarouselSection({
     title,
     subtitle,
-    icon,
-    iconBadge = false,
     trailingBadge,
     actions,
     items,
@@ -64,8 +60,6 @@ export const RankedCarouselSection: React.FC<RankedCarouselSectionProps> = React
         {/* HEADER SECTION */}
         <SectionHeader
           title={title}
-          icon={icon}
-          iconBadge={iconBadge}
           trailingBadge={trailingBadge}
           subtitle={subtitle}
           actions={actions}

@@ -3,16 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  Film,
-  Compass,
-  Tv,
-  ShieldCheck,
   Play,
-  MonitorSmartphone,
-  Flame,
   Mail,
   MessageSquare,
-  AlertTriangle,
   Send,
   Clock,
   ExternalLink,
@@ -35,7 +28,6 @@ const PILLARS = [
     description:
       "Video tự động cân đối độ phân giải theo tốc độ mạng. Hỗ trợ phím tắt, ghi nhớ âm lượng và chuyển máy chủ dự phòng ngay khi mạng gặp sự cố.",
     badge: "Full HD",
-    icon: Tv,
   },
   {
     number: "02",
@@ -44,7 +36,6 @@ const PILLARS = [
     description:
       "Tự động lưu lại chính xác số phút và tập phim bạn đang xem dở, dễ dàng tiếp tục xem tiếp trên điện thoại, máy tính bảng hoặc máy tính.",
     badge: "Tự động đồng bộ",
-    icon: MonitorSmartphone,
   },
   {
     number: "03",
@@ -53,7 +44,6 @@ const PILLARS = [
     description:
       "Hệ thống gợi ý các tác phẩm tương đồng dựa trên diễn viên, đạo diễn và các thể loại bạn thường xuyên theo dõi.",
     badge: "Gợi ý theo gu",
-    icon: Compass,
   },
   {
     number: "04",
@@ -62,7 +52,6 @@ const PILLARS = [
     description:
       "Nói không với các loại banner cờ bạc, pop-up nhảy tab hay quảng cáo chen ngang. Giao diện tối giản để bạn trọn vẹn tập trung vào phim.",
     badge: "Giao diện sạch",
-    icon: ShieldCheck,
   },
 ];
 
@@ -77,18 +66,7 @@ export default function AboutPage() {
         <PageHeader
           align="center"
           size="large"
-          badge={
-            <>
-              <span className="w-1.5 h-1.5 rounded-full bg-netflix-red" />
-              <span>Dự Án Điện Ảnh Trực Tuyến Phi Thương Mại</span>
-            </>
-          }
-          title={
-            <>
-              Xem phim theo cách bạn{" "}
-              <span className="text-netflix-red">xứng đáng</span> thưởng thức.
-            </>
-          }
+          title="Xem phim theo cách bạn xứng đáng thưởng thức."
           subtitle="Không gian xem phim trực tuyến không quảng cáo che màn hình, tối ưu tốc độ phản hồi và tự động ghi nhớ chính xác thời gian xem dở trên mọi thiết bị."
           actions={
             <div className="flex items-center justify-center gap-4 flex-wrap pt-2">
@@ -104,7 +82,7 @@ export default function AboutPage() {
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.13] text-zinc-200 font-semibold text-sm transition-all active:scale-95"
               >
                 <MessageSquare size={16} />
-                <span>Trợ Giúp & Báo Lỗi</span>
+                <span>Trợ Giúp &amp; Báo Lỗi</span>
               </a>
             </div>
           }
@@ -115,10 +93,9 @@ export default function AboutPage() {
           <div className="p-6 sm:p-8 rounded-2xl sm:rounded-3xl bg-zinc-900/50 relative overflow-hidden space-y-6">
             {/* Top Tag */}
             <div className="flex items-center justify-between flex-wrap gap-4 border-b border-white/[0.08] pb-5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-netflix-red">
-                <Flame size={15} />
-                <span>Câu chuyện phía sau màn ảnh</span>
-              </div>
+              <span className="text-xs font-semibold text-zinc-300">
+                Câu chuyện phía sau màn ảnh
+              </span>
               <span className="text-xs text-zinc-500 font-sans tabular-nums">Nanaflix Project • Est. 2026</span>
             </div>
 
@@ -127,7 +104,7 @@ export default function AboutPage() {
               {/* Text Column */}
               <div className="lg:col-span-8 space-y-4 text-sm sm:text-base text-zinc-300 leading-relaxed font-normal">
                 <p className="text-lg sm:text-xl text-white font-medium leading-snug">
-                  Nanaflix được xây dựng với mong muốn có một không gian xem phim <span className="text-netflix-red font-semibold">trọn vẹn và dễ chịu</span> sau những giờ làm việc.
+                  Nanaflix được xây dựng với mong muốn có một không gian xem phim trọn vẹn và dễ chịu sau những giờ làm việc.
                 </p>
                 <p>
                   Khi thưởng thức phim trực tuyến, người xem thường gặp phải các biểu ngữ quảng cáo cá cược, đường dẫn nhảy tab ngoài ý muốn hoặc video gián đoạn do nghẽn mạng.
@@ -135,9 +112,9 @@ export default function AboutPage() {
                 <p>
                   Nanaflix hướng tới trải nghiệm xem phim đơn giản và liền mạch: hình ảnh rõ nét, ghi nhớ đúng vị trí bạn đang xem dở trên mọi thiết bị và không bị quảng cáo che mắt.
                 </p>
-                <div className="pt-2 flex items-center gap-2 text-xs text-zinc-400 font-sans tabular-nums">
-                  <span className="text-emerald-400 font-bold">●</span> Xây dựng với tình yêu điện ảnh và tinh thần mã nguồn mở vì cộng đồng.
-                </div>
+                <p className="pt-2 text-xs text-zinc-400">
+                  Xây dựng với tình yêu điện ảnh và tinh thần mã nguồn mở vì cộng đồng.
+                </p>
               </div>
 
               {/* Creator Card Column */}
@@ -169,9 +146,6 @@ export default function AboutPage() {
         {/* ================= 3. 4 CORE PILLARS ================= */}
         <section className="space-y-8">
           <div className="text-center space-y-2.5 max-w-2xl mx-auto">
-            <div className="text-xs font-semibold text-netflix-red uppercase tracking-wider">
-              Trải nghiệm cốt lõi
-            </div>
             <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
               Trải Nghiệm Xem Phim Tại Nanaflix
             </h2>
@@ -181,33 +155,32 @@ export default function AboutPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {PILLARS.map((p) => {
-              const Icon = p.icon;
-              return (
-                <div
-                  key={p.number}
-                  className="p-6 sm:p-7 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors flex flex-col justify-between space-y-4 group"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <Icon size={20} className="text-zinc-300" />
-                      <span className="text-xs font-medium px-3 py-1 rounded-full bg-white/[0.05] text-zinc-400 font-sans tabular-nums">
-                        {p.badge}
-                      </span>
-                    </div>
-
-                    <div>
-                      <div className="text-xs font-medium text-zinc-500">{p.subtitle}</div>
-                      <h3 className="text-lg sm:text-xl font-bold text-white mt-1">
-                        {p.title}
-                      </h3>
-                    </div>
-
-                    <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">{p.description}</p>
+            {PILLARS.map((p) => (
+              <div
+                key={p.number}
+                className="p-6 sm:p-7 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors flex flex-col justify-between space-y-4"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold font-sans tabular-nums text-zinc-500">
+                      {p.number}
+                    </span>
+                    <span className="text-xs font-medium px-2.5 py-0.5 rounded bg-white/[0.06] text-zinc-400 font-sans tabular-nums">
+                      {p.badge}
+                    </span>
                   </div>
+
+                  <div>
+                    <div className="text-xs font-medium text-zinc-500">{p.subtitle}</div>
+                    <h3 className="text-lg sm:text-xl font-bold text-white mt-1">
+                      {p.title}
+                    </h3>
+                  </div>
+
+                  <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">{p.description}</p>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
         </section>
 
@@ -215,9 +188,6 @@ export default function AboutPage() {
         <section id="contact" className="scroll-mt-28 space-y-8">
           <div className="py-8 sm:py-12 space-y-8 border-t border-white/[0.08]">
             <div className="text-center space-y-3 max-w-2xl mx-auto">
-              <div className="inline-flex items-center px-3 py-1 rounded-full bg-white/[0.05] text-zinc-300 text-xs font-semibold">
-                <span>Hỗ trợ & Báo lỗi</span>
-              </div>
               <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
                 Bạn Gặp Sự Cố Hoặc Cần Hỗ Trợ?
               </h2>
@@ -229,17 +199,16 @@ export default function AboutPage() {
             {/* 3 Channels Grid */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {/* Channel 1: Báo lỗi phim & phát video */}
-              <div className="p-6 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors space-y-4">
-                <AlertTriangle size={20} className="text-red-400" />
-                <div className="space-y-1">
-                  <h3 className="text-sm font-bold text-white">Báo Lỗi Phim & Máy Chủ</h3>
+              <div className="p-6 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors flex flex-col justify-between space-y-4">
+                <div className="space-y-1.5">
+                  <h3 className="text-sm font-bold text-white">Báo Lỗi Phim &amp; Máy Chủ</h3>
                   <p className="text-xs text-zinc-400 leading-relaxed">
                     Phim bị đứng hình, link phát hỏng, mất tiếng hoặc lệch phụ đề? Gửi thông tin tên phim và tập phim bị ảnh hưởng.
                   </p>
                 </div>
                 <a
                   href="mailto:contact@nanaflix.id.vn?subject=[Bao%20Loi%20Phim]%20Nanaflix%20Issue%20Report"
-                  className="inline-flex items-center gap-2 text-xs font-bold text-red-400 hover:text-red-300 transition"
+                  className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-200 hover:text-white transition"
                 >
                   <Mail size={13} />
                   <span>Gửi email báo lỗi link</span>
@@ -247,17 +216,16 @@ export default function AboutPage() {
               </div>
 
               {/* Channel 2: Góp ý tính năng & Yêu cầu phim */}
-              <div className="p-6 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors space-y-4">
-                <Film size={20} className="text-purple-400" />
-                <div className="space-y-1">
-                  <h3 className="text-sm font-bold text-white">Yêu Cầu Phim & Tính Năng</h3>
+              <div className="p-6 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors flex flex-col justify-between space-y-4">
+                <div className="space-y-1.5">
+                  <h3 className="text-sm font-bold text-white">Yêu Cầu Phim &amp; Tính Năng</h3>
                   <p className="text-xs text-zinc-400 leading-relaxed">
                     Mong muốn bổ sung bộ phim bạn yêu thích hoặc có sáng kiến cải tiến giao diện Nanaflix ngày một hoàn thiện hơn.
                   </p>
                 </div>
                 <a
                   href="mailto:contact@nanaflix.id.vn?subject=[Yeu%20Cau%20Phim]%20De%20xuat%20noi%20dung%20moi"
-                  className="inline-flex items-center gap-2 text-xs font-bold text-purple-400 hover:text-purple-300 transition"
+                  className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-200 hover:text-white transition"
                 >
                   <Send size={13} />
                   <span>Gửi đề xuất tới tác giả</span>
@@ -265,17 +233,16 @@ export default function AboutPage() {
               </div>
 
               {/* Channel 3: Hỗ trợ tài khoản & Bản quyền */}
-              <div className="p-6 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors space-y-4">
-                <ShieldCheck size={20} className="text-emerald-400" />
-                <div className="space-y-1">
-                  <h3 className="text-sm font-bold text-white">Tài Khoản & Bản Quyền DMCA</h3>
+              <div className="p-6 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors flex flex-col justify-between space-y-4">
+                <div className="space-y-1.5">
+                  <h3 className="text-sm font-bold text-white">Tài Khoản &amp; Bản Quyền DMCA</h3>
                   <p className="text-xs text-zinc-400 leading-relaxed">
                     Thắc mắc về bảo mật dữ liệu, yêu cầu xóa tài khoản hoặc khiếu nại bản quyền tác giả theo tiêu chuẩn DMCA.
                   </p>
                 </div>
                 <Link
                   href="/terms"
-                  className="inline-flex items-center gap-2 text-xs font-bold text-emerald-400 hover:text-emerald-300 transition"
+                  className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-200 hover:text-white transition"
                 >
                   <ExternalLink size={13} />
                   <span>Xem quy trình DMCA</span>
@@ -287,7 +254,7 @@ export default function AboutPage() {
             <div className="p-5 rounded-2xl bg-zinc-900/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
               <div className="space-y-1">
                 <div className="text-xs font-bold text-white flex items-center justify-center sm:justify-start gap-2">
-                  <Clock size={14} className="text-amber-400" />
+                  <Clock size={14} className="text-zinc-400" />
                   <span>Thời gian phản hồi thông thường: 1 - 24 giờ làm việc</span>
                 </div>
                 <div className="text-[11px] text-zinc-400">
@@ -313,8 +280,8 @@ export default function AboutPage() {
               href="/faq"
               className="p-5 rounded-2xl bg-zinc-900/50 hover:bg-zinc-900/80 transition-colors text-left group"
             >
-              <div className="text-xs text-amber-400 font-semibold">Câu hỏi & hướng dẫn</div>
-              <div className="text-sm font-bold text-white group-hover:text-amber-300 transition mt-1">Trang Hỏi & Đáp (FAQ)</div>
+              <div className="text-xs text-zinc-400 font-medium">Câu hỏi &amp; hướng dẫn</div>
+              <div className="text-sm font-bold text-white group-hover:text-zinc-200 transition mt-1">Trang Hỏi &amp; Đáp (FAQ)</div>
               <div className="text-xs text-zinc-400 mt-1">Bí kíp cài app PWA, cast TV và phím tắt nhanh.</div>
             </Link>
 
@@ -322,8 +289,8 @@ export default function AboutPage() {
               href="/privacy"
               className="p-5 rounded-2xl bg-zinc-900/50 hover:bg-zinc-900/80 transition-colors text-left group"
             >
-              <div className="text-xs text-emerald-400 font-semibold">An toàn dữ liệu</div>
-              <div className="text-sm font-bold text-white group-hover:text-emerald-300 transition mt-1">Chính Sách Bảo Mật</div>
+              <div className="text-xs text-zinc-400 font-medium">An toàn dữ liệu</div>
+              <div className="text-sm font-bold text-white group-hover:text-zinc-200 transition mt-1">Chính Sách Bảo Mật</div>
               <div className="text-xs text-zinc-400 mt-1">Không lưu Raw IP, mã hóa RLS và tự chủ dữ liệu.</div>
             </Link>
 
@@ -331,8 +298,8 @@ export default function AboutPage() {
               href="/terms"
               className="p-5 rounded-2xl bg-zinc-900/50 hover:bg-zinc-900/80 transition-colors text-left group"
             >
-              <div className="text-xs text-blue-400 font-semibold">Quy định & DMCA</div>
-              <div className="text-sm font-bold text-white group-hover:text-blue-300 transition mt-1">Điều Khoản Dịch Vụ</div>
+              <div className="text-xs text-zinc-400 font-medium">Quy định &amp; DMCA</div>
+              <div className="text-sm font-bold text-white group-hover:text-zinc-200 transition mt-1">Điều Khoản Dịch Vụ</div>
               <div className="text-xs text-zinc-400 mt-1">Tuyên bố miễn trừ lưu trữ và tiếp nhận bản quyền.</div>
             </Link>
           </div>

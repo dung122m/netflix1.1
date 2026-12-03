@@ -3,14 +3,10 @@
  */
 
 const AVATAR_GRADIENTS = [
-  "from-red-600 to-rose-700",
   "from-zinc-700 to-zinc-900",
-  "from-amber-500 to-orange-600",
-  "from-emerald-600 to-teal-700",
-  "from-sky-600 to-blue-700",
-  "from-rose-600 to-red-800",
-  "from-zinc-800 to-black",
-  "from-orange-600 to-amber-700",
+  "from-zinc-800 to-zinc-950",
+  "from-red-700 to-red-950",
+  "from-neutral-700 to-neutral-900",
 ];
 
 /**

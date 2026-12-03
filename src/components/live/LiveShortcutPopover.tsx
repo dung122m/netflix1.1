@@ -142,23 +142,23 @@ export function LiveShortcutPopover({ mode = "football" }: LiveShortcutPopoverPr
               <div className="grid grid-cols-2 gap-1.5">
                 <div className="flex items-center justify-between bg-white/5 hover:bg-white/10 px-2 py-1 rounded-lg transition">
                   <span className="text-zinc-300 text-[11px]">Tua 10 giây</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-sans tabular-nums text-sky-300 font-bold shadow-sm">← →</kbd>
+                  <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-sans tabular-nums text-zinc-200 font-bold shadow-sm">← →</kbd>
                 </div>
                 <div className="flex items-center justify-between bg-white/5 hover:bg-white/10 px-2 py-1 rounded-lg transition">
                   <span className="text-zinc-300 text-[11px]">Âm lượng</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-sans tabular-nums text-emerald-300 font-bold shadow-sm">↑ ↓</kbd>
+                  <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-sans tabular-nums text-zinc-200 font-bold shadow-sm">↑ ↓</kbd>
                 </div>
                 <div className="flex items-center justify-between bg-white/5 hover:bg-white/10 px-2 py-1 rounded-lg transition">
                   <span className="text-zinc-300 text-[11px] truncate max-w-[90px]">{switchLabel}</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-sans tabular-nums text-purple-300 font-bold shadow-sm">N / P</kbd>
+                  <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-sans tabular-nums text-zinc-200 font-bold shadow-sm">N / P</kbd>
                 </div>
                 <div className="flex items-center justify-between bg-white/5 hover:bg-white/10 px-2 py-1 rounded-lg transition">
                   <span className="text-zinc-300 text-[11px]">Về trực tiếp</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-sans tabular-nums text-rose-300 font-bold shadow-sm">L</kbd>
+                  <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-sans tabular-nums text-zinc-200 font-bold shadow-sm">L</kbd>
                 </div>
                 <div className="flex items-center justify-between bg-white/5 hover:bg-white/10 px-2 py-1 rounded-lg transition col-span-2">
                   <span className="text-zinc-300 text-[11px]">{railLabel}</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-sans tabular-nums text-cyan-300 font-bold shadow-sm">C</kbd>
+                  <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-sans tabular-nums text-zinc-200 font-bold shadow-sm">C</kbd>
                 </div>
               </div>
             </div>

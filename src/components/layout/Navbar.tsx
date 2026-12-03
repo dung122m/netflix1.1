@@ -44,14 +44,14 @@ const AuthModal = dynamic(
 const SPECIFIC_BROWSE_TYPES = ["phim-bo", "phim-le", "phim-chieu-rap", "hoat-hinh"];
 
 const NAV_LINKS = [
-  { name: "Trang chủ", href: "/", type: null, icon: Home, isLive: false },
-  { name: "Phim bộ", href: "/browse?type=phim-bo", type: "phim-bo", icon: Tv, isLive: false },
-  { name: "Phim lẻ", href: "/browse?type=phim-le", type: "phim-le", icon: Film, isLive: false },
-  { name: "Chiếu rạp", href: "/browse?type=phim-chieu-rap", type: "phim-chieu-rap", icon: Clapperboard, isLive: false },
-  { name: "Hoạt hình", href: "/browse?type=hoat-hinh", type: "hoat-hinh", icon: Smile, isLive: false },
-  { name: "Kho phim", href: "/browse", type: "kho-phim", icon: Compass, isLive: false },
-  { name: "Trực tiếp", href: "/live", type: "live", icon: Flame, isLive: true },
-  { name: "Danh sách của tôi", href: "/my-list", type: "my-list", icon: Bookmark, isLive: false },
+  { name: "Trang chủ", href: "/", type: null, icon: Home, isLive: false, hideOnLg: false },
+  { name: "Phim bộ", href: "/browse?type=phim-bo", type: "phim-bo", icon: Tv, isLive: false, hideOnLg: false },
+  { name: "Phim lẻ", href: "/browse?type=phim-le", type: "phim-le", icon: Film, isLive: false, hideOnLg: false },
+  { name: "Chiếu rạp", href: "/browse?type=phim-chieu-rap", type: "phim-chieu-rap", icon: Clapperboard, isLive: false, hideOnLg: true },
+  { name: "Hoạt hình", href: "/browse?type=hoat-hinh", type: "hoat-hinh", icon: Smile, isLive: false, hideOnLg: true },
+  { name: "Kho phim", href: "/browse", type: "kho-phim", icon: Compass, isLive: false, hideOnLg: false },
+  { name: "Trực tiếp", href: "/live", type: "live", icon: Flame, isLive: true, hideOnLg: false },
+  { name: "Danh sách của tôi", href: "/my-list", type: "my-list", icon: Bookmark, isLive: false, hideOnLg: false },
 ];
 
 const NavbarInner: React.FC = () => {
@@ -166,8 +166,8 @@ const NavbarInner: React.FC = () => {
           </Link>
 
           {/* DESKTOP NAV LINKS */}
-          <div className="hidden lg:flex items-center gap-3 xl:gap-4.5 text-xs xl:text-sm font-semibold flex-shrink-0">
-            {NAV_LINKS.map((link) => {
+          <div className="hidden lg:flex items-center gap-4 xl:gap-5 text-xs xl:text-sm font-semibold flex-shrink-0">
+            {NAV_LINKS.filter((link) => !link.hideOnLg).map((link) => {
               const active = isLinkActive(link.type);
               return (
                 <Link

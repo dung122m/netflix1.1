@@ -2,12 +2,6 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ShieldCheck,
-  Lock,
-  EyeOff,
-  KeyRound,
-  Trash2,
-  CheckCircle2,
   Mail,
   Scale,
 } from "lucide-react";
@@ -23,40 +17,28 @@ export const metadata: Metadata = {
 
 const PRIVACY_PILLARS = [
   {
-    icon: EyeOff,
+    number: "01",
     title: "100% Không Bán & Không Thương Mại Hóa Dữ Liệu",
     desc: "Nanaflix là dự án phi thương mại. Chúng tôi tuyệt đối không kinh doanh, cho thuê, trao đổi hay chia sẻ dữ liệu cá nhân cũng như lịch sử xem phim của bạn cho bất kỳ mạng lưới quảng cáo, đối tác tiếp thị hay bên thứ ba nào.",
-    badge: "Minh bạch tuyệt đối",
-    accent: "from-rose-500/20 to-red-500/5",
-    borderColor: "border-rose-500/20 hover:border-rose-500/40",
-    iconColor: "text-red-400",
+    badge: "Minh bạch",
   },
   {
-    icon: Lock,
+    number: "02",
     title: "Không Lưu Trữ Địa Chỉ IP Thô (Raw IP Anonymization)",
     desc: "Để bảo vệ quyền riêng tư kỹ thuật số, Nanaflix không bao giờ lưu trữ địa chỉ IP thực của bạn trong cơ sở dữ liệu. Mọi dữ liệu phân tích truy cập chỉ lấy thông tin xấp xỉ cấp Tỉnh/Thành phố nhằm phục vụ tối ưu hóa đường truyền CDN và thống kê ẩn danh.",
-    badge: "Ẩn danh 100%",
-    accent: "from-emerald-500/20 to-teal-500/5",
-    borderColor: "border-emerald-500/20 hover:border-emerald-500/40",
-    iconColor: "text-emerald-400",
+    badge: "Ẩn danh",
   },
   {
-    icon: KeyRound,
+    number: "03",
     title: "Xác Thực Chuẩn Quốc Tế với Firebase & Supabase RLS",
     desc: "Mật khẩu và thông tin đăng nhập của bạn được quản lý bảo mật qua Google Firebase Authentication. Toàn bộ dữ liệu người dùng trong Supabase PostgreSQL được bảo vệ bởi chính sách Row Level Security (RLS) nghiêm ngặt — chỉ chính bạn mới có khóa quyền truy cập.",
-    badge: "Mã hóa SSL/TLS 1.3",
-    accent: "from-blue-500/20 to-cyan-500/5",
-    borderColor: "border-blue-500/20 hover:border-blue-500/40",
-    iconColor: "text-blue-400",
+    badge: "SSL/TLS 1.3",
   },
   {
-    icon: Trash2,
+    number: "04",
     title: "Toàn Quyền Kiểm Soát & Xóa Dữ Liệu (Right to Erasure)",
     desc: "Tuân thủ tiêu chuẩn bảo vệ quyền riêng tư GDPR, bạn có toàn quyền xóa lịch sử xem dở, làm trống danh sách phim yêu thích, đăng xuất khỏi mọi thiết bị từ xa hoặc yêu cầu xóa vĩnh viễn tài khoản chỉ bằng 1 thao tác trong trang cá nhân.",
-    badge: "Tự chủ người dùng",
-    accent: "from-amber-500/20 to-yellow-500/5",
-    borderColor: "border-amber-500/20 hover:border-amber-500/40",
-    iconColor: "text-amber-400",
+    badge: "Tự chủ",
   },
 ];
 
@@ -136,17 +118,7 @@ export default function PrivacyPage() {
           align="center"
           backHref="/"
           backLabel="Quay lại Trang chủ"
-          badge={
-            <>
-              <ShieldCheck size={14} className="text-emerald-400" />
-              <span>Cam kết minh bạch & an toàn tuyệt đối</span>
-            </>
-          }
-          title={
-            <>
-              Bảo Mật & <span className="text-emerald-400">Quyền Riêng Tư</span>
-            </>
-          }
+          title="Bảo Mật & Quyền Riêng Tư"
           subtitle="Tại Nanaflix, sự riêng tư và an toàn dữ liệu của bạn được đặt lên hàng đầu. Dưới đây là văn bản cam kết rõ ràng, chi tiết và minh bạch về cách chúng tôi bảo vệ thông tin của bạn."
           actions={
             <div className="flex items-center justify-center gap-4 text-xs text-zinc-500 font-sans tabular-nums">
@@ -159,40 +131,35 @@ export default function PrivacyPage() {
 
         {/* ================= 2. 4 CORE PILLARS ================= */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {PRIVACY_PILLARS.map((p, idx) => {
-            const Icon = p.icon;
-            return (
-              <div
-                key={idx}
-                className="p-6 sm:p-7 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors space-y-4 group"
-              >
-                <div className="flex items-center justify-between">
-                  <div
-                    className={`w-11 h-11 rounded-2xl bg-white/[0.05] ${p.iconColor} flex items-center justify-center group-hover:scale-105 transition-transform`}
-                  >
-                    <Icon size={20} />
-                  </div>
-                  <span className="text-xs font-medium px-3 py-1 rounded-full bg-white/[0.05] text-zinc-300 font-sans tabular-nums">
-                    {p.badge}
-                  </span>
-                </div>
-
-                <h3 className="text-lg font-bold text-white">
-                  {p.title}
-                </h3>
-
-                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed font-normal">
-                  {p.desc}
-                </p>
+          {PRIVACY_PILLARS.map((p) => (
+            <div
+              key={p.number}
+              className="p-6 sm:p-7 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold font-sans tabular-nums text-zinc-500">
+                  {p.number}
+                </span>
+                <span className="text-xs font-medium px-2.5 py-0.5 rounded bg-white/[0.06] text-zinc-300 font-sans tabular-nums">
+                  {p.badge}
+                </span>
               </div>
-            );
-          })}
+
+              <h3 className="text-lg font-bold text-white">
+                {p.title}
+              </h3>
+
+              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed font-normal">
+                {p.desc}
+              </p>
+            </div>
+          ))}
         </section>
 
         {/* ================= 3. DETAILED DATA RETENTION & BREAKDOWN ================= */}
         <section className="p-6 sm:p-10 rounded-3xl bg-zinc-900/50 space-y-6">
           <div className="pb-4 border-b border-white/[0.08]">
-            <h2 className="text-xl font-bold text-white">Chúng Tôi Thu Thập Dữ Liệu Nào & Sử Dụng Ra Sao?</h2>
+            <h2 className="text-xl font-bold text-white">Chúng Tôi Thu Thập Dữ Liệu Nào &amp; Sử Dụng Ra Sao?</h2>
             <p className="text-xs text-zinc-400 mt-0.5">Mọi dữ liệu đều được phân loại mục đích rõ ràng và quản lý vòng đời nghiêm ngặt.</p>
           </div>
 
@@ -202,11 +169,10 @@ export default function PrivacyPage() {
                 key={idx}
                 className="p-5 rounded-2xl bg-black/45 hover:bg-black/60 transition-colors space-y-3"
               >
-                <div className="text-sm font-bold text-white flex items-center gap-2">
-                  <CheckCircle2 size={16} className="text-emerald-400 flex-shrink-0" />
+                <div className="text-sm font-bold text-white">
                   <span>{item.category}</span>
                 </div>
-                
+
                 <div className="space-y-2 text-xs">
                   <div>
                     <span className="text-zinc-400 font-semibold">Dữ liệu: </span>
@@ -218,7 +184,7 @@ export default function PrivacyPage() {
                   </div>
                   <div>
                     <span className="text-zinc-400 font-semibold">Nơi lưu trữ: </span>
-                    <span className="text-emerald-400 font-sans tabular-nums text-[11px]">{item.storage}</span>
+                    <span className="text-zinc-300 font-sans tabular-nums text-[11px]">{item.storage}</span>
                   </div>
                   <div>
                     <span className="text-zinc-400 font-semibold">Thời gian lưu: </span>
@@ -246,7 +212,7 @@ export default function PrivacyPage() {
                 className="p-6 rounded-2xl bg-zinc-900/50 hover:bg-zinc-900/75 transition-colors space-y-2"
               >
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-sans tabular-nums font-semibold text-emerald-400">
+                  <span className="text-xs font-sans tabular-nums font-semibold text-zinc-400">
                     {art.number}
                   </span>
                   <span className="text-zinc-600">•</span>
@@ -277,7 +243,7 @@ export default function PrivacyPage() {
             </Link>
             <Link
               href="/about#contact"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white transition shadow-lg"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-xs font-bold text-zinc-950 transition"
             >
               <Mail size={14} />
               <span>Liên Hệ Quản Trị</span>

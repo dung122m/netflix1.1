@@ -456,13 +456,13 @@ function EpisodeSingleSearchResultInline({
   onJumpToChunk?: (chunkIndex: number) => void;
 }) {
   return (
-    <div className="p-3.5 my-1 rounded-2xl bg-gradient-to-br from-zinc-900/95 via-zinc-950 to-black shadow-xl space-y-3 animate-in fade-in zoom-in-95 duration-200">
+    <div className="p-3.5 my-1 rounded-2xl bg-zinc-900/90 space-y-3 animate-in fade-in zoom-in-95 duration-200">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div
             className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 font-bold text-sm ${
               isActive
-                ? "bg-gradient-to-br from-netflix-red to-netflix-red/80 text-white shadow-md shadow-black/50"
+                ? "bg-netflix-red text-white"
                 : "bg-white/10 text-white"
             }`}
           >

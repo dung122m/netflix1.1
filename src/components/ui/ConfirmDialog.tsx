@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { Trash2, AlertTriangle, HelpCircle } from "lucide-react";
 import { BaseModal } from "./BaseModal";
 
 export type ConfirmVariant = "danger" | "warning" | "info";
@@ -130,20 +129,6 @@ export const GlobalConfirmDialog: React.FC = () => {
   if (!dialog.isOpen) return null;
 
   const variant = dialog.variant || "danger";
-  const iconNode =
-    variant === "danger" ? (
-      <div className="w-10 h-10 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center shadow-lg">
-        <Trash2 className="w-5 h-5" />
-      </div>
-    ) : variant === "warning" ? (
-      <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center shadow-lg">
-        <AlertTriangle className="w-5 h-5" />
-      </div>
-    ) : (
-      <div className="w-10 h-10 rounded-2xl bg-sky-500/20 text-sky-400 flex items-center justify-center shadow-lg">
-        <HelpCircle className="w-5 h-5" />
-      </div>
-    );
 
   return (
     <BaseModal
@@ -151,7 +136,6 @@ export const GlobalConfirmDialog: React.FC = () => {
       onClose={() => handleClose(false)}
       size="md"
       title={dialog.title || (variant === "danger" ? "Xác nhận xóa" : "Xác nhận hành động")}
-      icon={iconNode}
       bodyClassName="p-4 sm:p-6"
       footer={
         <div className="w-full flex items-center justify-end gap-2.5">
@@ -165,12 +149,10 @@ export const GlobalConfirmDialog: React.FC = () => {
           <button
             type="button"
             onClick={() => handleClose(true)}
-            className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-lg transition active:scale-95 cursor-pointer ${
+            className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition active:scale-95 cursor-pointer ${
               variant === "danger"
-                ? "bg-netflix-red hover:bg-red-700 text-white shadow-black/50"
-                : variant === "warning"
-                ? "bg-amber-500 hover:bg-amber-600 text-black shadow-black/50"
-                : "bg-white hover:bg-zinc-200 text-black shadow-black/50"
+                ? "bg-netflix-red hover:brightness-110 text-white"
+                : "bg-white hover:bg-zinc-200 text-zinc-950"
             }`}
           >
             {dialog.confirmText || (variant === "danger" ? "Xóa" : "Đồng ý")}

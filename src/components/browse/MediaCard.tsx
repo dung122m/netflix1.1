@@ -395,13 +395,7 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
           {/* HUY HIỆU CHẤT LƯỢNG ĐẶC BIỆT (CAM / 4K) */}
           {displayQualityBadge && (
             <div className="absolute top-2 right-2 z-10 pointer-events-none">
-              <span
-                className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                  displayQualityBadge === "CAM"
-                    ? "bg-amber-950/90 text-amber-300"
-                    : "bg-black/85 text-zinc-100"
-                }`}
-              >
+              <span className="px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-sm text-[10px] font-bold text-zinc-100">
                 {displayQualityBadge}
               </span>
             </div>
@@ -410,7 +404,7 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
           {/* HUY HIỆU TẬP PHIM */}
           {episodeBadgeText && (
             <div className="absolute top-2 left-2 z-10 pointer-events-none">
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] text-[11px] font-bold bg-amber-500 text-black shadow select-none">
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-black/80 backdrop-blur-sm text-zinc-100 select-none">
                 {episodeBadgeText}
               </span>
             </div>

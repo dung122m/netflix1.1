@@ -284,7 +284,7 @@ export function LiveTvCinemaPlayer({
                   onGoToLiveEdge();
                 }}
                 aria-label="Đang phát trực tiếp (Bấm để đồng bộ)"
-                className="group flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-gradient-to-r from-red-600 via-rose-600 to-red-600 text-white text-[11px] font-bold tracking-wider shadow-md shadow-black/50 backdrop-blur-md transition hover:scale-105 active:scale-95 cursor-pointer select-none"
+                className="group flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-netflix-red text-white text-[11px] font-bold tracking-wider transition hover:brightness-110 active:scale-95 cursor-pointer select-none"
               >
                 <span className="inline-flex rounded-full h-2 w-2 bg-white shrink-0" />
                 <span>Trực tiếp</span>
@@ -307,7 +307,7 @@ export function LiveTvCinemaPlayer({
                   onGoToLiveEdge();
                 }}
                 aria-label="Quay về Live Edge"
-                className="group flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black text-[11px] font-bold tracking-wider shadow-md shadow-black/50 backdrop-blur-md transition hover:scale-105 active:scale-95 cursor-pointer select-none"
+                className="group flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-white/95 hover:bg-white text-zinc-950 text-[11px] font-bold tracking-wider transition active:scale-95 cursor-pointer select-none"
               >
                 <RotateCcw className="w-3 h-3 group-hover:-rotate-90 transition-transform duration-300" />
                 <span>
@@ -333,9 +333,9 @@ export function LiveTvCinemaPlayer({
                 e.stopPropagation();
                 onUnmuteSound();
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-gradient-to-r from-red-600 via-rose-600 to-orange-600 hover:from-red-500 hover:to-orange-500 text-white text-[11px] sm:text-xs font-black shadow-2xl backdrop-blur-md transition-transform hover:scale-105 active:scale-95 cursor-pointer shadow-black/60"
+              className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-white hover:bg-zinc-200 text-zinc-950 text-[11px] sm:text-xs font-bold shadow-xl transition active:scale-95 cursor-pointer"
             >
-              <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-pulse" />
+              <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span>Bật tiếng</span>
             </button>
           </div>

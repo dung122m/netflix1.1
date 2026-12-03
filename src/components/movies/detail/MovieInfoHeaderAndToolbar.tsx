@@ -1,4 +1,3 @@
-import { Calendar, BellRing } from "lucide-react";
 import { ShareButton } from "@/components/ui/ShareButton";
 import { WatchlistButton } from "@/components/movies/WatchlistButton";
 import { AddToCollectionButton } from "@/components/Collections/AddToCollectionButton";
@@ -98,49 +97,49 @@ export function MovieInfoHeaderAndToolbar({
 
       {/* THÔNG TIN PHIM TINH GỌN (METADATA CHIPS) */}
       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-medium">
-        <span className="rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-extrabold text-white uppercase tracking-wider">
+        <span className="rounded bg-white/[0.12] px-2 py-0.5 text-[11px] font-bold text-white uppercase tracking-wider">
           {quality || "HD"}
         </span>
         {year && (
-          <span className="rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-zinc-200 font-semibold tabular-nums">
+          <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[11px] text-zinc-200 font-semibold tabular-nums">
             {year}
           </span>
         )}
         {cleanDuration && (
-          <span className="rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-zinc-300 tabular-nums">
+          <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[11px] text-zinc-300 tabular-nums">
             {cleanDuration}
           </span>
         )}
         {lang && (
-          <span className="rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-zinc-300">
+          <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[11px] text-zinc-300">
             {lang}
           </span>
         )}
         {tmdbScore && tmdbScore > 0 ? (
-          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-400 tabular-nums">
-            <span className="text-[10px] font-extrabold tracking-tight">TMDB</span>
+          <span className="inline-flex items-center gap-1 rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-zinc-200 tabular-nums">
+            <span className="text-[10px] font-bold tracking-tight text-zinc-400">TMDB</span>
             <span>{tmdbScore.toFixed(1)}</span>
             {tmdbVotesText && (
-              <span className="text-emerald-400/70 text-[10px] font-normal">({tmdbVotesText})</span>
+              <span className="text-zinc-500 text-[10px] font-normal">({tmdbVotesText})</span>
             )}
           </span>
         ) : null}
         {imdbScore && imdbScore > 0 ? (
-          <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-400 tabular-nums">
-            <span className="text-[10px] font-extrabold tracking-tight">IMDb</span>
+          <span className="inline-flex items-center gap-1 rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-zinc-200 tabular-nums">
+            <span className="text-[10px] font-bold tracking-tight text-zinc-400">IMDb</span>
             <span>{imdbScore.toFixed(1)}</span>
             {imdbVotesText && (
-              <span className="text-amber-400/70 text-[10px] font-normal">({imdbVotesText})</span>
+              <span className="text-zinc-500 text-[10px] font-normal">({imdbVotesText})</span>
             )}
           </span>
         ) : null}
         {isChieuRap && (
-          <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+          <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-zinc-300">
             Chiếu Rạp
           </span>
         )}
         {isCompleted && (
-          <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300">
+          <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-zinc-300">
             {totalEpNum > 0 ? `Trọn bộ ${totalEpNum} tập` : "Trọn bộ"}
           </span>
         )}
@@ -216,21 +215,15 @@ export function MovieInfoHeaderAndToolbar({
       {(showtimes || notify) && (
         <div className="mt-3 space-y-2">
           {showtimes && (
-            <div className="flex items-center gap-2.5 rounded-xl bg-sky-950/30 px-3.5 py-2 text-xs sm:text-sm text-sky-200">
-              <Calendar className="w-4 h-4 text-sky-400 flex-shrink-0" />
-              <span>
-                <strong className="text-sky-300">Lịch phát sóng:</strong>{" "}
-                {showtimes}
-              </span>
+            <div className="rounded-xl bg-zinc-900/75 px-3.5 py-2 text-xs sm:text-sm text-zinc-300">
+              <strong className="text-white font-semibold">Lịch phát sóng:</strong>{" "}
+              {showtimes}
             </div>
           )}
           {notify && (
-            <div className="flex items-center gap-2.5 rounded-xl bg-amber-950/30 px-3.5 py-2 text-xs sm:text-sm text-amber-200">
-              <BellRing className="w-4 h-4 text-amber-400 flex-shrink-0" />
-              <span>
-                <strong className="text-amber-300">Thông báo:</strong>{" "}
-                {notify}
-              </span>
+            <div className="rounded-xl bg-zinc-900/75 px-3.5 py-2 text-xs sm:text-sm text-zinc-300">
+              <strong className="text-white font-semibold">Thông báo:</strong>{" "}
+              {notify}
             </div>
           )}
         </div>

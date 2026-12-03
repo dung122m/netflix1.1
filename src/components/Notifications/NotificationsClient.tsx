@@ -6,8 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   Bell,
   CheckCheck,
-  Heart,
-  MessageSquare,
   MoreHorizontal,
   ChevronRight,
   Trash2,
@@ -108,30 +106,7 @@ export function NotificationsClient() {
     }
   };
 
-  // Badge icon nhỏ góc dưới avatar
-  const renderBadgeIcon = (item: UserNotification) => {
-    if (item.type === "comment_reply") {
-      return (
-        <div className="absolute -bottom-1 -right-1 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#00a884] border-2 border-[#18191a] flex items-center justify-center text-white shadow-md">
-          <MessageSquare size={12} className="fill-white text-white" />
-        </div>
-      );
-    }
-    if (item.type === "comment_reaction") {
-      return (
-        <div className="absolute -bottom-1 -right-1 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#fa3e3e] border-2 border-[#18191a] flex items-center justify-center text-white shadow-md">
-          <Heart size={12} className="fill-white text-white" />
-        </div>
-      );
-    }
-    return (
-      <div className="absolute -bottom-1 -right-1 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-purple-600 border-2 border-[#18191a] flex items-center justify-center text-white shadow-md">
-        <Bell size={12} className="fill-white text-white" />
-      </div>
-    );
-  };
-
-  // Nội dung thông báo dòng chảy liền mạch chuẩn Facebook
+  // Nội dung thông báo gọn gàng chuẩn YouTube
   const renderItemText = (item: UserNotification, actorName: string, movieName: string) => {
     const isReply = item.type === "comment_reply";
     const isReaction = item.type === "comment_reaction";
@@ -157,13 +132,7 @@ export function NotificationsClient() {
       return (
         <p className="text-sm sm:text-[15px] text-zinc-300 leading-snug line-clamp-3">
           <strong className="font-bold text-white hover:underline">{actorName}</strong>
-          {" đã thả cảm xúc "}
-          {item.reactionType ? (
-            <strong className="font-bold text-white">{item.reactionType}</strong>
-          ) : (
-            "yêu thích"
-          )}
-          {" vào bình luận của bạn"}
+          {" đã thích bình luận của bạn"}
           {movieName && (
             <>
               {" trong phim "}
@@ -171,16 +140,6 @@ export function NotificationsClient() {
             </>
           )}
           {item.message ? `: "${item.message}"` : "."}
-        </p>
-      );
-    }
-
-    if (item.type === "achievement_level") {
-      return (
-        <p className="text-sm sm:text-[15px] text-zinc-300 leading-snug line-clamp-3">
-          <strong className="font-bold text-white">Chúc mừng nhé!</strong>
-          {" Bạn đã nhận được huy hiệu "}
-          <strong className="font-bold text-white">{item.title || "fan cứng"}</strong>.
         </p>
       );
     }
@@ -250,8 +209,8 @@ export function NotificationsClient() {
         <span className="text-zinc-200 font-semibold">Thông báo</span>
       </nav>
 
-      {/* 2. MAIN FACEBOOK NOTIFICATIONS FEED CARD */}
-      <div className="rounded-3xl bg-[#18191a]/95 p-4 sm:p-6 shadow-2xl backdrop-blur-2xl space-y-4">
+      {/* MAIN NOTIFICATIONS FEED CARD */}
+      <div className="rounded-2xl bg-zinc-900/75 p-4 sm:p-6 shadow-xl space-y-4">
         {/* HEADER: TIÊU ĐỀ + NÚT 3 CHẤM MENU */}
         <div className="flex items-center justify-between pb-1">
           <div className="flex items-center gap-2.5">
@@ -259,7 +218,7 @@ export function NotificationsClient() {
               Thông báo
             </h1>
             {unreadCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-[#1877f2]/20 text-[#1877f2] text-xs font-black tabular-nums">
+              <span className="px-2 py-0.5 rounded bg-white/[0.08] text-zinc-200 text-xs font-semibold font-sans tabular-nums">
                 {unreadCount} mới
               </span>
             )}
@@ -277,13 +236,13 @@ export function NotificationsClient() {
 
             {/* CONTEXT MENU */}
             {showGlobalMenu && (
-              <div className="absolute right-0 top-full mt-2 w-64 bg-[#242526] rounded-2xl shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 top-full mt-2 w-64 bg-zinc-950 border border-white/[0.08] rounded-xl shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
                 <button
                   type="button"
                   onClick={handleMarkAllRead}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 rounded-xl transition text-left cursor-pointer"
+                  className="w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 rounded-lg transition text-left cursor-pointer"
                 >
-                  <CheckCheck size={18} className="text-[#1877f2]" />
+                  <CheckCheck size={16} className="text-zinc-400" />
                   <span>Đánh dấu tất cả là đã đọc</span>
                 </button>
               </div>
@@ -292,14 +251,14 @@ export function NotificationsClient() {
         </div>
 
         {/* FILTER PILLS: "Tất cả" & "Chưa đọc" */}
-        <div className="flex items-center gap-2 pb-2 border-b border-white/[0.08]">
+        <div className="flex items-center gap-2 pb-3 border-b border-white/[0.08]">
           <button
             type="button"
             onClick={() => setFilterMode("all")}
-            className={`px-4 py-1.5 rounded-full text-sm font-bold transition cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm transition cursor-pointer ${
               filterMode === "all"
-                ? "bg-[#1877f2] text-white"
-                : "bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white"
+                ? "bg-white text-zinc-950 font-semibold"
+                : "bg-white/[0.06] text-zinc-300 hover:bg-white/10 hover:text-white font-medium"
             }`}
           >
             Tất cả ({dedupedNotifications.length})
@@ -307,10 +266,10 @@ export function NotificationsClient() {
           <button
             type="button"
             onClick={() => setFilterMode("unread")}
-            className={`px-4 py-1.5 rounded-full text-sm font-bold transition cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm transition cursor-pointer ${
               filterMode === "unread"
-                ? "bg-[#1877f2] text-white"
-                : "bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white"
+                ? "bg-white text-zinc-950 font-semibold"
+                : "bg-white/[0.06] text-zinc-300 hover:bg-white/10 hover:text-white font-medium"
             }`}
           >
             Chưa đọc ({unreadCount})
@@ -341,38 +300,37 @@ export function NotificationsClient() {
                       onClick={() => handleNotificationClick(item)}
                       className={`relative flex items-center gap-3.5 p-3 rounded-2xl transition-all cursor-pointer group ${
                         !item.isRead
-                          ? "bg-[#1877f2]/[0.08] hover:bg-[#1877f2]/[0.14]"
-                          : "hover:bg-white/[0.06]"
+                          ? "bg-white/[0.06] hover:bg-white/[0.1]"
+                          : "hover:bg-white/[0.05]"
                       }`}
                     >
-                      {/* FACEBOOK ROUND AVATAR WITH OVERLAPPING BADGE */}
-                      <div className="relative shrink-0 w-13 h-13 sm:w-15 sm:h-15">
+                      {/* AVATAR */}
+                      <div className="relative shrink-0 w-12 h-12 sm:w-13 sm:h-13">
                         <UserAvatar
                           src={itemAvatar || undefined}
                           name={actorName}
-                          sizeClassName="w-13 h-13 sm:w-15 sm:h-15 text-base font-black"
-                          className="rounded-full shadow-md"
+                          sizeClassName="w-12 h-12 sm:w-13 sm:h-13 text-base font-bold"
+                          className="rounded-full"
                         />
-                        {renderBadgeIcon(item)}
                       </div>
 
-                      {/* FACEBOOK INLINE FLOWING TEXT BODY */}
+                      {/* INLINE FLOWING TEXT BODY */}
                       <div className="flex-1 min-w-0 pr-2">
                         {renderItemText(item, actorName, movieName)}
                         <span
                           className={`text-xs mt-1 block font-medium ${
-                            !item.isRead ? "text-[#1877f2] font-bold" : "text-zinc-400"
+                            !item.isRead ? "text-zinc-200 font-semibold" : "text-zinc-500"
                           }`}
                         >
                           {formatTimeAgo(item.createdAt || Date.now())}
                         </span>
                       </div>
 
-                      {/* RIGHT ACTIONS: BLUE UNREAD DOT & 3-DOTS ACTION */}
+                      {/* RIGHT ACTIONS: UNREAD DOT & 3-DOTS ACTION */}
                       <div className="flex items-center gap-2 shrink-0">
                         {!item.isRead && (
                           <span
-                            className="w-3 h-3 rounded-full bg-[#1877f2]"
+                            className="w-2.5 h-2.5 rounded-full bg-netflix-red"
                             aria-label="Chưa đọc"
                           />
                         )}

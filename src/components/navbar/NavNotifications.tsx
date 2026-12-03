@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   Bell,
   CheckCheck,
-  Heart,
-  MessageSquare,
   MoreHorizontal,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -54,31 +52,7 @@ export const NavNotifications: React.FC = React.memo(function NavNotifications()
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Icon badge nhỏ ở góc avatar kiểu Facebook
-  const renderNotificationIcon = (item: UserNotification) => {
-    if (item.type === "comment_reply") {
-      return (
-        <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#00a884] border-2 border-[#242526] flex items-center justify-center text-white shadow-md">
-          <MessageSquare size={11} className="fill-white text-white" />
-        </div>
-      );
-    }
-    if (item.type === "comment_reaction") {
-      return (
-        <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#fa3e3e] border-2 border-[#242526] flex items-center justify-center text-white shadow-md">
-          <Heart size={11} className="fill-white text-white" />
-        </div>
-      );
-    }
-    return (
-      <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-purple-600 border-2 border-[#242526] flex items-center justify-center text-white shadow-md">
-        <Bell size={11} className="fill-white text-white" />
-      </div>
-    );
-  };
-
-  // Nội dung thông báo dòng chảy liền mạch chuẩn Facebook
-  const renderFacebookContent = (
+  const renderNotificationContent = (
     item: UserNotification,
     actorName: string,
     movieName: string
@@ -107,13 +81,7 @@ export const NavNotifications: React.FC = React.memo(function NavNotifications()
       return (
         <p className="text-[13px] text-zinc-300 leading-snug line-clamp-3">
           <strong className="font-bold text-white hover:underline">{actorName}</strong>
-          {" đã thả cảm xúc "}
-          {item.reactionType ? (
-            <strong className="font-bold text-white">{item.reactionType}</strong>
-          ) : (
-            "yêu thích"
-          )}
-          {" vào bình luận của bạn"}
+          {" đã thích bình luận của bạn"}
           {movieName && (
             <>
               {" trong phim "}
@@ -121,16 +89,6 @@ export const NavNotifications: React.FC = React.memo(function NavNotifications()
             </>
           )}
           {item.message ? `: "${item.message}"` : "."}
-        </p>
-      );
-    }
-
-    if (item.type === "achievement_level") {
-      return (
-        <p className="text-[13px] text-zinc-300 leading-snug line-clamp-3">
-          <strong className="font-bold text-white">Chúc mừng nhé!</strong>
-          {" Bạn đã nhận được huy hiệu "}
-          <strong className="font-bold text-white">{item.title || "fan cứng"}</strong>.
         </p>
       );
     }
@@ -165,12 +123,12 @@ export const NavNotifications: React.FC = React.memo(function NavNotifications()
         </button>
       </Tooltip>
 
-      {/* FACEBOOK-STYLE NOTIFICATION POPUP DROPDOWN */}
+      {/* NOTIFICATION POPUP DROPDOWN */}
       {showNotifications && (
-        <div className="fixed sm:absolute top-[52px] sm:top-full mt-0 sm:mt-2 left-2 right-2 sm:left-auto sm:right-0 w-auto sm:w-[380px] md:w-[400px] max-w-sm sm:max-w-none mx-auto sm:mx-0 bg-[#242526] backdrop-blur-2xl rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.95)] p-3.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed sm:absolute top-[52px] sm:top-full mt-0 sm:mt-2 left-2 right-2 sm:left-auto sm:right-0 w-auto sm:w-[380px] md:w-[400px] max-w-sm sm:max-w-none mx-auto sm:mx-0 bg-zinc-950/98 border border-white/[0.08] backdrop-blur-2xl rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.95)] p-3.5 z-50 animate-in fade-in zoom-in-95 duration-150">
           {/* HEADER (TIÊU ĐỀ + NÚT 3 CHẤM ...) */}
           <div className="flex items-center justify-between px-1 pb-2">
-            <h3 className="text-2xl font-bold text-white tracking-tight">Thông báo</h3>
+            <h3 className="text-lg font-bold text-white tracking-tight">Thông báo</h3>
             <div className="relative">
               <button
                 type="button"
@@ -178,12 +136,12 @@ export const NavNotifications: React.FC = React.memo(function NavNotifications()
                 aria-label="Tùy chọn thông báo"
                 className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-zinc-300 hover:text-white transition cursor-pointer"
               >
-                <MoreHorizontal size={20} />
+                <MoreHorizontal size={18} />
               </button>
 
               {/* THREE-DOTS CONTEXT MENU */}
               {showOptionsMenu && (
-                <div className="absolute right-0 top-full mt-1.5 w-56 bg-[#242526] rounded-xl shadow-2xl p-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+                <div className="absolute right-0 top-full mt-1.5 w-56 bg-zinc-900 border border-white/[0.08] rounded-xl shadow-2xl p-1 z-50 animate-in fade-in zoom-in-95 duration-100">
                   <button
                     type="button"
                     onClick={async () => {
@@ -195,7 +153,7 @@ export const NavNotifications: React.FC = React.memo(function NavNotifications()
                     }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 rounded-lg transition text-left cursor-pointer"
                   >
-                    <CheckCheck size={16} className="text-[#1877f2]" />
+                    <CheckCheck size={15} className="text-zinc-400" />
                     <span>Đánh dấu tất cả là đã đọc</span>
                   </button>
                 </div>
@@ -204,14 +162,14 @@ export const NavNotifications: React.FC = React.memo(function NavNotifications()
           </div>
 
           {/* FILTER PILLS: "Tất cả" & "Chưa đọc" */}
-          <div className="flex items-center gap-2 px-1 mb-2.5">
+          <div className="flex items-center gap-1.5 px-1 mb-2.5">
             <button
               type="button"
               onClick={() => setFilterMode("all")}
-              className={`px-3.5 py-1.5 rounded-full text-sm font-semibold transition cursor-pointer ${
+              className={`px-3 py-1 rounded-full text-xs transition cursor-pointer ${
                 filterMode === "all"
-                  ? "bg-[#1877f2] text-white shadow-sm"
-                  : "text-zinc-300 hover:bg-white/10"
+                  ? "bg-white text-zinc-950 font-semibold"
+                  : "bg-white/[0.06] text-zinc-300 hover:bg-white/10 hover:text-white font-medium"
               }`}
             >
               Tất cả
@@ -219,10 +177,10 @@ export const NavNotifications: React.FC = React.memo(function NavNotifications()
             <button
               type="button"
               onClick={() => setFilterMode("unread")}
-              className={`px-3.5 py-1.5 rounded-full text-sm font-semibold transition cursor-pointer ${
+              className={`px-3 py-1 rounded-full text-xs transition cursor-pointer ${
                 filterMode === "unread"
-                  ? "bg-[#1877f2] text-white shadow-sm"
-                  : "text-zinc-300 hover:bg-white/10"
+                  ? "bg-white text-zinc-950 font-semibold"
+                  : "bg-white/[0.06] text-zinc-300 hover:bg-white/10 hover:text-white font-medium"
               }`}
             >
               Chưa đọc
@@ -244,7 +202,7 @@ export const NavNotifications: React.FC = React.memo(function NavNotifications()
                         setShowNotifications(false);
                         router.push("/notifications");
                       }}
-                      className="text-sm font-semibold text-[#1877f2] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer"
                     >
                       Xem tất cả
                     </button>
@@ -293,33 +251,32 @@ export const NavNotifications: React.FC = React.memo(function NavNotifications()
                         }}
                         className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/[0.08] transition-colors cursor-pointer group relative"
                       >
-                        {/* FACEBOOK ROUND AVATAR WITH OVERLAPPING BADGE */}
-                        <div className="relative shrink-0 w-12 h-12 sm:w-14 sm:h-14">
+                        {/* AVATAR */}
+                        <div className="relative shrink-0 w-11 h-11 sm:w-12 sm:h-12">
                           <UserAvatar
                             src={itemAvatar || undefined}
                             name={actorName}
-                            sizeClassName="w-12 h-12 sm:w-14 sm:h-14 text-base font-bold"
-                            className="rounded-full shadow-sm"
+                            sizeClassName="w-11 h-11 sm:w-12 sm:h-12 text-sm font-bold"
+                            className="rounded-full"
                           />
-                          {renderNotificationIcon(item)}
                         </div>
 
-                        {/* FACEBOOK INLINE FLOWING TEXT BODY */}
+                        {/* INLINE FLOWING TEXT BODY */}
                         <div className="flex-1 min-w-0 pr-1">
-                          {renderFacebookContent(item, actorName, movieName)}
+                          {renderNotificationContent(item, actorName, movieName)}
                           <span
                             className={`text-xs mt-0.5 block font-medium ${
-                              !item.isRead ? "text-[#1877f2] font-semibold" : "text-zinc-400"
+                              !item.isRead ? "text-zinc-200 font-semibold" : "text-zinc-500"
                             }`}
                           >
                             {formatTimeAgo(item.createdAt || Date.now())}
                           </span>
                         </div>
 
-                        {/* FACEBOOK BLUE UNREAD DOT */}
+                        {/* UNREAD DOT */}
                         {!item.isRead && (
                           <span
-                            className="w-2.5 h-2.5 rounded-full bg-[#1877f2] shrink-0 self-center mr-1"
+                            className="w-2 h-2 rounded-full bg-netflix-red shrink-0 self-center mr-1"
                             aria-label="Chưa đọc"
                           />
                         )}
@@ -344,7 +301,7 @@ export const NavNotifications: React.FC = React.memo(function NavNotifications()
                   <button
                     type="button"
                     onClick={() => setFilterMode("all")}
-                    className="text-xs text-[#1877f2] hover:underline font-bold mt-1"
+                    className="text-xs text-zinc-200 hover:underline font-semibold mt-1 cursor-pointer"
                   >
                     Xem tất cả thông báo
                   </button>
