@@ -178,9 +178,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
           </div>
         ) : (
           <div
-            className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-10 ${
-              isMobileDevice || !isPlaying ? "flex" : "hidden"
-            }`}
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-10"
           >
             {/* Nút Play / Pause to rõ ở giữa */}
             <button
@@ -192,7 +190,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
                 onUserInteraction?.();
               }}
               aria-label={isPlaying ? "Tạm dừng" : "Phát"}
-              className="pointer-events-auto w-14 h-14 min-[380px]:w-16 min-[380px]:h-16 rounded-full bg-black/60 hover:bg-black/80 active:scale-95 text-white flex items-center justify-center shadow-2xl backdrop-blur-md transition-transform duration-150 cursor-pointer outline-none ring-1 ring-white/20 touch-manipulation"
+              className="pointer-events-auto w-14 h-14 min-[380px]:w-16 min-[380px]:h-16 rounded-full bg-black/60 hover:bg-black/80 active:scale-95 text-white flex items-center justify-center shadow-2xl backdrop-blur-md transition-transform duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
             >
               {isPlaying ? (
                 <YouTubePauseIcon className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9" />

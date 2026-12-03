@@ -79,8 +79,8 @@ export function WatchSidebarTabs({
           activeTab === "episodes" ? "flex" : "hidden"
         }`}
       >
-        {/* Nguồn phát (Server Selector) - Ghim cố định ở trên đầu */}
-        <div className="mb-1.5 flex-shrink-0 pb-1.5 border-b border-white/[0.08]">
+        {/* Nguồn phát (Server Selector) - Tự ẩn hoàn toàn khi chỉ có 1 bản phim (empty:hidden) */}
+        <div className="mb-2 flex-shrink-0 pb-2 border-b border-white/[0.08] empty:hidden">
           {serverSelector}
         </div>
 

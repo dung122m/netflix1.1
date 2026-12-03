@@ -389,7 +389,7 @@ function EpisodeGridItemInline({
       aria-current={isActive ? "page" : undefined}
       aria-label={itemTitle}
       onClick={handleClick}
-      className={`relative flex items-center justify-center text-center transition-all duration-200 group rounded-xl cursor-pointer select-none outline-none overflow-hidden focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 focus-visible:scale-[1.02] focus-visible:z-20 ${
+      className={`relative flex items-center justify-center text-center transition-all duration-200 group rounded-xl cursor-pointer select-none outline-none overflow-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white focus-visible:z-20 ${
         isHiddenOnMobile ? "max-lg:hidden" : ""
       } ${
         isSingleEpisode
@@ -773,7 +773,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = React.memo(
         </div>
 
         {/* KHUNG CUỘN DANH SÁCH TẬP */}
-        <div className="flex-1 min-h-0 max-lg:overflow-y-visible lg:overflow-y-auto overscroll-auto overflow-x-hidden px-1.5 custom-scrollbar">
+        <div className="flex-1 min-h-0 max-lg:overflow-y-visible lg:overflow-y-auto overscroll-auto overflow-x-hidden custom-scrollbar">
           {isSearching && displayEpisodes.length === 1 && (() => {
             const singleTap = displayEpisodes[0];
             const tapSlug = singleTap.slug || `ep-1`;
@@ -817,7 +817,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = React.memo(
           {displayEpisodes.length > 0 ? (
             (!isSearching || displayEpisodes.length > 1) && (
               <>
-                <div className={`${gridClasses} p-1`}>
+                <div className={`${gridClasses} py-1`}>
                   {displayEpisodes.map((tap, tapIdx) => {
                     const tapSlug = tap.slug || `ep-${tapIdx + 1}`;
                     const tapName = tap.name || `Tập ${tapIdx + 1}`;

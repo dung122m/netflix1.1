@@ -1,5 +1,10 @@
 import { cache } from "react";
-import { movieApi, deduplicateServerEpisodes, filterDualServers } from "@/services/movies/service";
+import {
+  movieApi,
+  deduplicateServerEpisodes,
+  filterDualServers,
+  TransientMovieDetailError,
+} from "@/services/movies/service";
 import { cacheService } from "@/lib/cache";
 import { setBoundedMap } from "@/lib/boundedMap";
 import { encodeStreamUrl } from "@/lib/streamCrypto";
@@ -433,6 +438,12 @@ export const getCachedMovieDetail = cache(
   }
 );
 
+export const getCachedMovieDetailStatus = cache(
+  async (slug: string, source?: "nguonc" | "ophim", ep?: string) => {
+    return movieApi.getMovieDetailStatus(slug, source, ep);
+  }
+);
+
 export async function buildMovieMetadata(slug: string) {
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://nanaflix.asia").replace(
     /\/+$/,
@@ -495,7 +506,10 @@ async function buildMovieDetailPageDataInternal(
   options: { ep?: string; server?: string }
 ) {
   const { ep, server } = options;
-  const data = await getCachedMovieDetail(slug, undefined, ep);
+  const { data, transientError } = await getCachedMovieDetailStatus(slug, undefined, ep);
+  if (transientError && !data?.movie) {
+    throw new TransientMovieDetailError(slug);
+  }
   if (!data || !data.movie) {
     return null;
   }

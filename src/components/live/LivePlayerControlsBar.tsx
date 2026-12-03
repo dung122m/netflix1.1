@@ -92,12 +92,10 @@ export function LivePlayerControlsBar({
 
   return (
     <>
-      {/* 2. CENTER PLAYBACK CONTROLS CHO MOBILE (GỌN GÀNG, DUY NHẤT 1 NÚT PLAY/PAUSE, LUÔN HIỂN THỊ KHI TRÌNH ĐIỀU KHIỂN BẬT) */}
+      {/* 2. CENTER PLAYBACK CONTROLS (DUY NHẤT 1 NÚT PLAY/PAUSE HIỂN THỊ KHI THANH ĐIỀU KHIỂN BẬT) */}
       {showControls && !isLoading && !hasError && (
         <div
-          className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-20 ${
-            hasTouch || !isPlaying ? "flex" : "hidden"
-          }`}
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-20"
         >
           <button
             type="button"

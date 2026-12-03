@@ -626,6 +626,63 @@ describe("Nanaflix Movie Browse Pagination & Filter Service", () => {
     const duplicates = res201.items.filter((i: any) => set200.has(i.slug));
     assert.equal(duplicates.length, 0, "Zero cross-page duplicates between page 200 and 201");
   });
+
+  // Z3. Transient upstream outage never poisons negative cache for movie details
+  it("Z3. Transient 503 upstream failure flags transientError=true without caching negative result", async () => {
+    const originalFetch = globalThis.fetch;
+    const testSlug = "__test-transient-recovery-slug__";
+    let shouldFail = true;
+    try {
+      globalThis.fetch = (async () => {
+        if (shouldFail) {
+          return new Response("Service Unavailable", { status: 503 });
+        }
+        return new Response(
+          JSON.stringify({
+            status: true,
+            movie: {
+              _id: "test-123",
+              name: "Test Transient Recovery",
+              slug: testSlug,
+              year: 2026,
+              episodes: [],
+            },
+            episodes: [],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }) as typeof fetch;
+
+      const failedRes = await movieApi.getMovieDetailStatus(testSlug);
+      assert.equal(failedRes.data, undefined);
+      assert.equal(failedRes.transientError, true);
+
+      // Recovery on next request proves negative cache was NOT poisoned
+      shouldFail = false;
+      const recoveredRes = await movieApi.getMovieDetailStatus(testSlug);
+      assert.equal(recoveredRes.transientError, false);
+      assert.equal(recoveredRes.data?.movie?.name, "Test Transient Recovery");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  // Z4. Confirmed 404 across both upstreams reports transientError=false (legitimate Not Found)
+  it("Z4. Confirmed 404 from upstreams reports transientError=false", async () => {
+    const originalFetch = globalThis.fetch;
+    const testSlug = "__test-confirmed-404-slug__";
+    try {
+      globalThis.fetch = (async () => {
+        return new Response("Not Found", { status: 404 });
+      }) as typeof fetch;
+
+      const notFoundRes = await movieApi.getMovieDetailStatus(testSlug);
+      assert.equal(notFoundRes.data, undefined);
+      assert.equal(notFoundRes.transientError, false);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });
 
 

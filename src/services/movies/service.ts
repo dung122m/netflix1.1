@@ -28,6 +28,7 @@ import {
 import {
   API_NGUONC,
   API_PHIMAPI,
+  DEFAULT_FETCH_HEADERS,
   CompactEpisodeItem,
   CompactServerItem,
   MovieDetailV3Payload,
@@ -121,6 +122,55 @@ const inFlightDetailFetches = new Map<string, Promise<any>>();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const inFlightGetMovies = new Map<string, Promise<any>>();
 
+const CONFIRMED_NEGATIVE_CACHE_TTL_SEC = 300;
+
+export class TransientMovieDetailError extends Error {
+  readonly slug: string;
+  constructor(slug: string, message?: string) {
+    super(message || `Transient upstream failure fetching movie detail for "${slug}"`);
+    this.name = "TransientMovieDetailError";
+    this.slug = slug;
+  }
+}
+
+type UpstreamFetchOutcome =
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  | { status: "ok"; data: any }
+  | { status: "not_found" }
+  | { status: "transient_error"; rateLimited?: boolean };
+
+async function fetchDetailCandidate(
+  url: string,
+  timeoutMs: number,
+  normalize?: (json: unknown) => unknown,
+  bypassNextCache = false
+): Promise<UpstreamFetchOutcome> {
+  try {
+    const res = await fetch(url, {
+      headers: DEFAULT_FETCH_HEADERS,
+      ...(bypassNextCache ? { cache: "no-store" as const } : { next: { revalidate: 600 } }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+    if (res.status === 404) {
+      return { status: "not_found" };
+    }
+    if (!res.ok) {
+      return { status: "transient_error", rateLimited: res.status === 429 };
+    }
+
+    const json = await res.json();
+    const parsed = normalize ? normalize(json) : json;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    if (parsed && typeof parsed === "object" && (parsed as any).movie) {
+      return { status: "ok", data: parsed };
+    }
+    return { status: "not_found" };
+  } catch {
+    return { status: "transient_error" };
+  }
+}
+
 export async function getEpisodeStream(
   slug: string,
   episodeSlug: string,
@@ -208,59 +258,95 @@ async function revalidateMovieDetail(slug: string, source?: "nguonc" | "ophim", 
   } catch { }
 }
 
-async function fetchAndCacheMovieDetail(slug: string, source?: "nguonc" | "ophim", cacheKey?: string) {
+interface DetailFetchWithStatus {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data: any;
+  transientError: boolean;
+}
+
+async function fetchDetailCandidateWithRetry(
+  url: string,
+  timeoutMs: number,
+  normalize?: (json: unknown) => unknown
+): Promise<UpstreamFetchOutcome> {
+  let outcome = await fetchDetailCandidate(url, timeoutMs, normalize, false);
+  const backoffsMs = [250, 750];
+  for (const baseWaitMs of backoffsMs) {
+    if (outcome.status !== "transient_error") break;
+    const waitMs = (outcome.rateLimited ? baseWaitMs * 2 : baseWaitMs) + Math.floor(Math.random() * 250);
+    await new Promise((r) => setTimeout(r, waitMs));
+    outcome = await fetchDetailCandidate(url, timeoutMs, normalize, true);
+  }
+  return outcome;
+}
+
+async function fetchAndCacheMovieDetailWithStatus(
+  slug: string,
+  source?: "nguonc" | "ophim",
+  cacheKey?: string
+): Promise<DetailFetchWithStatus> {
   const key = cacheKey || `${slug}_${source || "any"}`;
   const existing = inFlightDetailFetches.get(key);
   if (existing) return existing;
 
-  const promise = (async () => {
+  const promise = (async (): Promise<DetailFetchWithStatus> => {
     const now = Date.now();
 
     try {
-      let result = undefined;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let result: any = undefined;
+      let hadTransientError = false;
 
       if (source === "nguonc") {
-        const res = await fetch(`${API_NGUONC}/film/${slug}`, {
-          next: { revalidate: 600 },
-          signal: AbortSignal.timeout(4500),
-        });
-        if (res.ok) {
-          const json = await res.json();
-          result = normalizeNguonCMovieDetail(json);
-        }
+        const outcome = await fetchDetailCandidateWithRetry(
+          `${API_NGUONC}/film/${slug}`,
+          4500,
+          normalizeNguonCMovieDetail
+        );
+        if (outcome.status === "ok") result = outcome.data;
+        else if (outcome.status === "transient_error") hadTransientError = true;
       } else if (source === "ophim") {
-        const res = await fetch(`${API_PHIMAPI}/phim/${slug}`, {
-          next: { revalidate: 600 },
-          signal: AbortSignal.timeout(4500),
-        });
-        if (res.ok) result = await res.json();
+        const outcome = await fetchDetailCandidateWithRetry(`${API_PHIMAPI}/phim/${slug}`, 4500);
+        if (outcome.status === "ok") result = outcome.data;
+        else if (outcome.status === "transient_error") hadTransientError = true;
       } else {
-        // Fetch đồng thời cả 2 nguồn PhimAPI và NguonC
-        const results = await Promise.allSettled([
-          fetch(`${API_PHIMAPI}/phim/${slug}`, {
-            next: { revalidate: 600 },
-            signal: AbortSignal.timeout(10000),
-          }).then(async (res) => {
-            if (!res.ok) throw new Error("PhimAPI not ok");
-            return res.json();
-          }),
-
-          fetch(`${API_NGUONC}/film/${slug}`, {
-            next: { revalidate: 600 },
-            signal: AbortSignal.timeout(10000),
-          }).then(async (res) => {
-            if (!res.ok) throw new Error("NguonC not ok");
-            const json = await res.json();
-            return normalizeNguonCMovieDetail(json);
-          }),
+        // Fetch đồng thời cả 2 nguồn PhimAPI và NguonC với browser headers + tự retry khi gặp lỗi tạm thời
+        let [phimOutcome, nguonOutcome] = await Promise.all([
+          fetchDetailCandidate(`${API_PHIMAPI}/phim/${slug}`, 10000),
+          fetchDetailCandidate(`${API_NGUONC}/film/${slug}`, 10000, normalizeNguonCMovieDetail),
         ]);
+
+        const retryDelaysMs = [250, 650];
+        for (const baseWaitMs of retryDelaysMs) {
+          if (phimOutcome.status === "ok" || nguonOutcome.status === "ok") break;
+          if (phimOutcome.status !== "transient_error" && nguonOutcome.status !== "transient_error") {
+            break;
+          }
+          await new Promise((r) => setTimeout(r, baseWaitMs + Math.floor(Math.random() * 250)));
+          [phimOutcome, nguonOutcome] = await Promise.all([
+            phimOutcome.status === "transient_error"
+              ? fetchDetailCandidate(`${API_PHIMAPI}/phim/${slug}`, 10000, undefined, true)
+              : Promise.resolve(phimOutcome),
+            nguonOutcome.status === "transient_error"
+              ? fetchDetailCandidate(
+                  `${API_NGUONC}/film/${slug}`,
+                  10000,
+                  normalizeNguonCMovieDetail,
+                  true
+                )
+              : Promise.resolve(nguonOutcome),
+          ]);
+        }
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const validCandidates: any[] = [];
-        for (const r of results) {
-          if (r.status === "fulfilled" && r.value?.movie) {
-            validCandidates.push(r.value);
-          }
+        if (phimOutcome.status === "ok") validCandidates.push(phimOutcome.data);
+        if (nguonOutcome.status === "ok") validCandidates.push(nguonOutcome.data);
+        if (
+          validCandidates.length === 0 &&
+          (phimOutcome.status === "transient_error" || nguonOutcome.status === "transient_error")
+        ) {
+          hadTransientError = true;
         }
 
         if (validCandidates.length === 1) {
@@ -363,31 +449,24 @@ async function fetchAndCacheMovieDetail(slug: string, source?: "nguonc" | "ophim
           expireAt: now + 600 * 1000,
           staleUntil: now + 3600 * 1000,
         });
-        return result;
+        return { data: result, transientError: false };
       }
 
-      // ============================================================
-      // NEGATIVE CACHE (1800s / 30m TTL):
-      // Khi slug không tìm thấy trên cả 2 nguồn (PhimAPI, NguonC)
-      // -> Lưu negative cache 30 phút để chống lãng phí quét upstream và Redis liên tục
-      // ============================================================
-      movieDetailMemoryCache.set(key, {
-        data: null,
-        expireAt: now + 1800 * 1000,
-        staleUntil: now + 1800 * 1000,
-      });
-      const kvKey = `movie:detail:v6:${slug}:${source || "any"}`;
-      cacheService.set(kvKey, { _isNegative: true }, 1800).catch(() => { });
+      // CHỈ ghi negative cache khi tất cả các nguồn đều xác nhận 404/không tồn tại.
+      // Tuyệt đối không ghi đè negative cache khi gặp lỗi mạng / timeout / 5xx / WAF.
+      if (!hadTransientError) {
+        movieDetailMemoryCache.set(key, {
+          data: null,
+          expireAt: now + CONFIRMED_NEGATIVE_CACHE_TTL_SEC * 1000,
+          staleUntil: now + CONFIRMED_NEGATIVE_CACHE_TTL_SEC * 1000,
+        });
+        const kvKey = `movie:detail:v6:${slug}:${source || "any"}`;
+        cacheService.set(kvKey, { _isNegative: true }, CONFIRMED_NEGATIVE_CACHE_TTL_SEC).catch(() => { });
+      }
 
-      return undefined;
+      return { data: undefined, transientError: hadTransientError };
     } catch {
-      // Negative cache an toàn khi có lỗi
-      movieDetailMemoryCache.set(key, {
-        data: null,
-        expireAt: now + 1800 * 1000,
-        staleUntil: now + 1800 * 1000,
-      });
-      return undefined;
+      return { data: undefined, transientError: true };
     }
   })();
 
@@ -399,34 +478,40 @@ async function fetchAndCacheMovieDetail(slug: string, source?: "nguonc" | "ophim
   }
 }
 
-const fetchMovieDetailBase = async (
+async function fetchAndCacheMovieDetail(slug: string, source?: "nguonc" | "ophim", cacheKey?: string) {
+  const res = await fetchAndCacheMovieDetailWithStatus(slug, source, cacheKey);
+  return res.data;
+}
+
+const fetchMovieDetailBaseWithStatus = async (
   slug: string,
   source?: "nguonc" | "ophim",
   requestedEpisode?: string,
-) => {
+): Promise<{ data: MovieDetailCachePayload | null; transientError: boolean }> => {
   const localKey = `${slug}_${source || "any"}`;
   const now = Date.now();
 
   if (movieDetailMemoryCache.has(localKey)) {
     const entry = movieDetailMemoryCache.get(localKey)!;
     if (entry.expireAt > now) {
-      return entry.data;
+      return { data: entry.data, transientError: false };
     }
     // Trả về dữ liệu đệm ngay lập tức nếu chưa quá hạn stale (0ms)
     if (entry.staleUntil > now) {
       revalidateMovieDetail(slug, source, localKey).catch(() => { });
-      return entry.data;
+      return { data: entry.data, transientError: false };
     }
   }
 
   const existing = inFlightDetailBase.get(localKey);
   if (existing) return existing;
 
-  const promise = (async () => {
+  const promise = (async (): Promise<{ data: MovieDetailCachePayload | null; transientError: boolean }> => {
     // 1. Đọc từ Redis v6 Compact Metadata (~2KB)
     const kvKeyV3 = `movie:detail:v6:${slug}:${source || "any"}`;
 
     let data: MovieDetailCachePayload | null = null;
+    let transientError = false;
     const rawData = await cacheService.get<MovieDetailCachePayload>(kvKeyV3);
     if (rawData) {
       data = unpackDetailPayload(rawData);
@@ -453,7 +538,9 @@ const fetchMovieDetailBase = async (
     }
 
     if (!data) {
-      data = await fetchAndCacheMovieDetail(slug, source, localKey);
+      const fetchRes = await fetchAndCacheMovieDetailWithStatus(slug, source, localKey);
+      data = fetchRes.data ?? null;
+      transientError = fetchRes.transientError;
       if (data && !(typeof data === "object" && "_isNegative" in data)) {
         const ttl = Boolean((data as MovieDetailCachePayload)?._isFallback) ? 180 : 7 * 24 * 60 * 60;
         const compact = toCompactDetailPayload(data, requestedEpisode);
@@ -462,9 +549,9 @@ const fetchMovieDetailBase = async (
     }
 
     if (!data || (typeof data === "object" && "_isNegative" in data)) {
-      return null;
+      return { data: null, transientError };
     }
-    return data;
+    return { data, transientError: false };
   })();
 
   inFlightDetailBase.set(localKey, promise);
@@ -477,10 +564,10 @@ const fetchMovieDetailBase = async (
 
 // Sử dụng React cache để khử trùng lặp Base Movie Detail giữa generateMetadata và Page Component
 // Chuẩn hóa tham số (slug, source || "any") để cả 2 hàm luôn chia sẻ ĐÚNG 1 lượt đọc duy nhất trong 1 request SSR!
-const cachedFetchMovieDetailBase = cache(
+const cachedFetchMovieDetailBaseWithStatus = cache(
   async (slug: string, source: "nguonc" | "ophim" | "any" = "any") => {
     const realSource = source === "any" ? undefined : source;
-    return await fetchMovieDetailBase(slug, realSource);
+    return await fetchMovieDetailBaseWithStatus(slug, realSource);
   }
 );
 
@@ -856,28 +943,39 @@ export const movieApi = {
   // ==========================================
   // 3. CHI TIẾT PHIM (ĐÃ ĐƯỢC CACHE REACT & MEMORY)
   // ==========================================
-  getMovieDetail: async (
+  getMovieDetailStatus: async (
     slug: string,
     source?: "nguonc" | "ophim",
     requestedEpisode?: string
   ) => {
-    // 1. Luôn dùng cachedFetchMovieDetailBase với 2 tham số chuẩn hóa (slug, safeSource)
-    // React.cache bảo đảm 100% trong cùng request SSR: generateMetadata(slug) và MovieDetail(slug, undefined, ep)
+    // 1. Luôn dùng cachedFetchMovieDetailBaseWithStatus với 2 tham số chuẩn hóa (slug, safeSource)
+    // React.cache bảo đảm 100% trong cùng request SSR: generateMetadata(slug) và MovieDetail(slug)
     // CHIA SẺ CHÍNH XÁC 1 LẦN ĐỌC DỮ LIỆU DUY NHẤT (0 REDIS GET DƯ THỪA)!
     const safeSource = source || "any";
-    const baseData = await cachedFetchMovieDetailBase(slug, safeSource);
-    if (!baseData) return undefined;
+    const { data: baseData, transientError } = await cachedFetchMovieDetailBaseWithStatus(slug, safeSource);
+    if (!baseData) {
+      return { data: undefined, transientError };
+    }
 
     // 2. Tự động gắn stream cho tập yêu cầu hoặc tập đầu tiên (đặc biệt khi tập đầu chưa có link_m3u8 trực tiếp)
     const episodesList = baseData.episodes || baseData.movie?.episodes || [];
-    const firstEp = episodesList[0]?.server_data?.[0];
+    const firstEp = episodesList[0]?.server_data?.[0] as RawEpisodeItem | undefined;
     const targetEpSlug = requestedEpisode || (firstEp && !firstEp.link_m3u8 ? (firstEp.slug || "full") : undefined);
 
     const dataWithStreams = targetEpSlug
       ? await attachRequestedEpisodeStreams(baseData, targetEpSlug)
       : baseData;
 
-    return sanitizeMovieDetailEpisodes(dataWithStreams);
+    return { data: sanitizeMovieDetailEpisodes(dataWithStreams), transientError: false };
+  },
+
+  getMovieDetail: async (
+    slug: string,
+    source?: "nguonc" | "ophim",
+    requestedEpisode?: string
+  ) => {
+    const res = await movieApi.getMovieDetailStatus(slug, source, requestedEpisode);
+    return res.data;
   },
 
   /**
