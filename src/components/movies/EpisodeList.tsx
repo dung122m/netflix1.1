@@ -28,6 +28,7 @@ import {
 } from "@/components/cinema/WatchController";
 import {
   getMovieEpisodesProgress,
+  findEpisodeProgressEntry,
   EpisodeProgressData,
 } from "@/lib/watchHistory";
 import WatchlistButton from "@/components/movies/WatchlistButton";
@@ -89,16 +90,12 @@ function getEpisodeWatchStatus(
     extractEpisodeNumber(tapName) ??
     fallbackNum;
 
-  const matchingProg =
-    (tapSlug ? episodesProgress[tapSlug] : undefined) ||
-    (tapNum !== null
-      ? Object.entries(episodesProgress).find(([k, d]) => {
-          const n =
-            extractEpisodeNumber(k) ??
-            extractEpisodeNumber(d?.episodeName);
-          return n === tapNum;
-        })?.[1]
-      : undefined);
+  const matchingProg = findEpisodeProgressEntry(
+    episodesProgress,
+    tapSlug,
+    tapName,
+    fallbackNum
+  );
 
   const progressSeconds = matchingProg?.progressSeconds || 0;
   const durationSeconds = matchingProg?.durationSeconds || 0;
@@ -176,7 +173,8 @@ function useEpisodeWatchData(movieSlug: string) {
     const handleStorageChange = (e: StorageEvent) => {
       if (
         e.key === `nanaflix_watched_eps_${movieSlug}` ||
-        e.key === "nanaflix_watch_history"
+        e.key === "nanaflix_watch_history" ||
+        e.key === "nanaflix_episodes_progress"
       ) {
         refreshData();
       }

@@ -36,8 +36,8 @@ const NumberedRankCardInner: React.FC<NumberedRankCardProps> = ({
   tmdbId,
 }) => {
   return (
-    <div className="flex-none relative snap-start group/card select-none">
-      <div className="flex items-start relative group-hover/card:scale-[1.025] group-hover/card:-translate-y-1 transition-transform duration-200 ease-out motion-reduce:transform-none">
+    <div className="flex-none relative snap-start select-none">
+      <div className="flex items-start relative">
         {/* SỐ THỨ TỰ BẢNG XẾP HẠNG (RANK) */}
         <div
           aria-hidden="true"
@@ -92,7 +92,6 @@ const NumberedRankCardInner: React.FC<NumberedRankCardProps> = ({
             type_name={type}
             tmdbId={tmdbId}
             showQuickActions={false}
-            disableHoverLift={true}
           />
         </div>
       </div>

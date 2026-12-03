@@ -37,6 +37,7 @@ interface UseCinemaVideoEventsOptions {
   userId?: string;
   movieSlug?: string;
   contextMovieSlug?: string;
+  currentServerIndex?: number;
   propMovieSlug?: string;
   activeEpisodeSlug?: string;
   activeEpisodeName?: string;
@@ -89,6 +90,7 @@ export function useCinemaVideoEvents({
   userId,
   movieSlug,
   contextMovieSlug,
+  currentServerIndex,
   propMovieSlug,
   activeEpisodeSlug,
   activeEpisodeName,
@@ -133,11 +135,13 @@ export function useCinemaVideoEvents({
   getEffectiveDuration,
 }: UseCinemaVideoEventsOptions) {
   const lastForceSyncedTimeRef = useRef<number>(-999);
+  const completedEpisodeSyncKeyRef = useRef<string | null>(null);
 
   // Video element events: buffering, stall recovery, ad-skip, progress sync, visibility save
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !isNativeVideo) return;
+    completedEpisodeSyncKeyRef.current = null;
 
     const triggerAdSkip = (
       targetSeek: number,
@@ -680,6 +684,15 @@ export function useCinemaVideoEvents({
           currentEffectiveDuration > 0 &&
           video.currentTime / currentEffectiveDuration >= 0.9
         ) {
+          const completionKey = `${movieSlug}__${activeEpisodeSlug}`;
+          if (completedEpisodeSyncKeyRef.current !== completionKey) {
+            completedEpisodeSyncKeyRef.current = completionKey;
+            persistWatchProgress(
+              video.currentTime,
+              currentEffectiveDuration,
+              false,
+            );
+          }
           markEpisodeAsWatched(movieSlug, activeEpisodeSlug);
         }
       }
@@ -878,6 +891,7 @@ export function useCinemaVideoEvents({
     effectiveNextEpisode,
     switchEpisode,
     contextMovieSlug,
+    currentServerIndex,
     propMovieSlug,
     activeEpisodeSlug,
     userId,

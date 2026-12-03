@@ -217,4 +217,61 @@ describe("Esports Match Deduplication & Team Logo Resolution Test Suite", () => 
       enriched[1].awayLogo && (enriched[1].awayLogo.includes("Hanwha_Life_Esports_logo") || enriched[1].awayLogo.includes("hanwhalife"))
     );
   });
+
+  // =========================================================================
+  // 4. NHẬN DIỆN SỰ KIỆN / GIẢI ĐẤU KHÔNG PHẢI CẶP ĐẤU TEAM VS TEAM
+  // =========================================================================
+  it("Các luồng giải đấu / vòng đấu (VD: PGL Major Stage 3 - Swiss Round 2-2) phải là isEvent = true, không tách nhầm thành team1 vs team2", () => {
+    const now = Date.now();
+    const rawStreams: RawStreamItem[] = [
+      {
+        url: "https://example.com/pgl1.m3u8",
+        effectiveUrl: "https://example.com/pgl1.m3u8",
+        group: "Thể Thao Điện Tử",
+        rawTitle: "11:00 PGL Major Stage 3 - Swiss Round 2-2 (BLV Mickey)",
+        rawLogo: "https://example.com/pgl-logo.png",
+      },
+      {
+        url: "https://example.com/pgl2.m3u8",
+        effectiveUrl: "https://example.com/pgl2.m3u8",
+        group: "Thể Thao Điện Tử",
+        rawTitle: "11:00 PGL Major Stage 3 - Swiss Round 2-2 (BLV Nem)",
+        rawLogo: "https://example.com/pgl-logo.png",
+      },
+      {
+        url: "https://example.com/val.m3u8",
+        effectiveUrl: "https://example.com/val.m3u8",
+        group: "Thể Thao Điện Tử",
+        rawTitle: "15:00 Valorant Champions - Lower Bracket Final (BLV A)",
+        rawLogo: "",
+      },
+      {
+        url: "https://example.com/prefix-vs.m3u8",
+        effectiveUrl: "https://example.com/prefix-vs.m3u8",
+        group: "Thể Thao Điện Tử",
+        rawTitle: "18:00 PGL Major Stage 3 - NAVI vs FaZe (BLV B)",
+        rawLogo: "",
+      },
+    ];
+
+    const result = normalizeAndMergeStreams(rawStreams, now);
+    assert.strictEqual(result.matches.length, 3, "Phải gộp 2 nguồn PGL và giữ 3 mục tách biệt");
+
+    const pgl = result.matches.find((m) => m.title.includes("PGL Major Stage 3"));
+    assert.ok(pgl, "Phải tìm thấy sự kiện PGL Major Stage 3");
+    assert.strictEqual(pgl.isEvent, true, "PGL Major Stage 3 - Swiss Round 2-2 phải là sự kiện (isEvent = true)");
+    assert.strictEqual(pgl.team1, "");
+    assert.strictEqual(pgl.team2, "");
+    assert.strictEqual(pgl.servers.length, 2);
+
+    const val = result.matches.find((m) => m.title.includes("Valorant Champions"));
+    assert.ok(val, "Phải tìm thấy sự kiện Valorant Champions");
+    assert.strictEqual(val.isEvent, true);
+    assert.strictEqual(val.team1, "");
+    assert.strictEqual(val.team2, "");
+
+    const naviFaze = result.matches.find((m) => m.team1 === "NAVI" && m.team2 === "FaZe");
+    assert.ok(naviFaze, "Khi có tiền tố giải đấu trước cặp đấu 'NAVI vs FaZe', phải tách sạch thành team1='NAVI', team2='FaZe'");
+    assert.strictEqual(naviFaze.isEvent, false);
+  });
 });

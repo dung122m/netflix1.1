@@ -73,11 +73,18 @@ export function useCinemaNextEpisodeAndHandoff({
       v && Number.isFinite(v.duration) && v.duration > 0 ? v.duration : undefined;
     const cur =
       v && Number.isFinite(v.currentTime) && v.currentTime > 0 ? v.currentTime : 0;
-    markEpisodeAsWatched(movieSlug, activeEpisodeSlug);
     saveEpisodeProgress(movieSlug, activeEpisodeSlug, cur, dur, {
       episodeName: activeEpisodeName,
       isCompleted: true,
     });
+    markEpisodeAsWatched(movieSlug, activeEpisodeSlug);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("watch-progress-updated", {
+          detail: { slug: movieSlug, episodeSlug: activeEpisodeSlug, progressSeconds: Math.floor(cur) },
+        }),
+      );
+    }
   }, [movieSlug, activeEpisodeSlug, activeEpisodeName, videoRef]);
 
   useEffect(() => {

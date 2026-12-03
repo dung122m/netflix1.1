@@ -1,6 +1,6 @@
 import { auth } from "./firebase";
 import { getOrCreateAnonymousId } from "./analyticsClient";
-import { markEpisodeAsWatched, getWatchedEpisodes } from "./episodeTracker";
+import { markEpisodeAsWatched, getWatchedEpisodes, extractEpisodeNumber } from "./episodeTracker";
 import { isFullEpisodeLabel } from "./formatEpisode";
 
 export type WatchHistorySyncHandler = {
@@ -238,15 +238,25 @@ export function setWatchHistoryFromSync(items: WatchHistoryItem[]): void {
         const localUpdatedAt = Number(existingEp?.updatedAt) || 0;
 
         // Chỉ cập nhật nếu Cloud có timestamp mới hơn hoặc máy này chưa có bản ghi
-        if (!existingEp || cloudUpdatedAt >= localUpdatedAt) {
+        const cloudProg = Math.floor(item.progressSeconds);
+        const shouldApplyCloud =
+          !existingEp ||
+          (cloudUpdatedAt >= localUpdatedAt &&
+            (cloudProg > 0 || (existingEp.progressSeconds || 0) === 0));
+        if (shouldApplyCloud) {
+          const isWatchedOnCloud =
+            Array.isArray(item.watchedEpisodes) &&
+            item.watchedEpisodes.includes(item.episodeSlug);
           const isCompleted = Boolean(
-            item.durationSeconds &&
-              item.durationSeconds > 0 &&
-              Number.isFinite(item.durationSeconds) &&
-              item.progressSeconds / item.durationSeconds >= 0.9
+            existingEp?.isCompleted ||
+              isWatchedOnCloud ||
+              (item.durationSeconds &&
+                item.durationSeconds > 0 &&
+                Number.isFinite(item.durationSeconds) &&
+                item.progressSeconds / item.durationSeconds >= 0.9)
           );
           allProgress[item.slug][item.episodeSlug] = {
-            progressSeconds: Math.floor(item.progressSeconds),
+            progressSeconds: cloudProg,
             durationSeconds:
               item.durationSeconds && item.durationSeconds > 0
                 ? Math.floor(item.durationSeconds)
@@ -409,11 +419,46 @@ export const saveEpisodeProgress = (
   }
 };
 
+export function findEpisodeProgressEntry(
+  movieEpisodesProgress: Record<string, EpisodeProgressData> | undefined,
+  episodeSlug?: string,
+  episodeName?: string,
+  fallbackNumber?: number | null,
+): EpisodeProgressData | undefined {
+  if (!movieEpisodesProgress) return undefined;
+  const exactMatch = episodeSlug ? movieEpisodesProgress[episodeSlug] : undefined;
+
+  if (isFullEpisodeLabel(episodeSlug) || isFullEpisodeLabel(episodeName)) {
+    return exactMatch;
+  }
+
+  const targetNum =
+    (episodeSlug ? extractEpisodeNumber(episodeSlug) : null) ??
+    (episodeName ? extractEpisodeNumber(episodeName) : null) ??
+    (fallbackNumber ?? null);
+  if (targetNum === null) return exactMatch;
+
+  // Chọn bản ghi có updatedAt mới nhất trong số các bản ghi cùng số tập (hỗ trợ đồng bộ giữa các server Lồng Tiếng / Thuyết Minh)
+  let bestMatch: EpisodeProgressData | undefined = exactMatch;
+  for (const [key, data] of Object.entries(movieEpisodesProgress)) {
+    if (!data) continue;
+    if (isFullEpisodeLabel(key) || isFullEpisodeLabel(data.episodeName)) continue;
+    const entryNum =
+      extractEpisodeNumber(key) ?? extractEpisodeNumber(data.episodeName);
+    if (entryNum === targetNum) {
+      if (!bestMatch || (data.updatedAt || 0) > (bestMatch.updatedAt || 0)) {
+        bestMatch = data;
+      }
+    }
+  }
+  return bestMatch;
+}
+
 export const getEpisodeProgress = (movieSlug: string, episodeSlug: string): number => {
   if (typeof window === "undefined" || !movieSlug || !episodeSlug) return 0;
   try {
     const all = getAllEpisodeProgress();
-    const epData = all[movieSlug]?.[episodeSlug];
+    const epData = findEpisodeProgressEntry(all[movieSlug], episodeSlug);
     return epData?.progressSeconds || 0;
   } catch {
     return 0;
@@ -798,11 +843,14 @@ export const saveWatchProgress = (
 
     // Luôn lưu tiến trình riêng biệt cho tập đó trước (tránh mất tích xanh mới hoàn thành khi sync Cloud)
     if (episodeSlug) {
+      const isCompletedNow = Boolean(
+        durationSeconds && durationSeconds > 0 && progressSeconds / durationSeconds >= 0.9
+      );
       saveEpisodeProgress(slug, episodeSlug, progressSeconds, durationSeconds, {
         episodeName: extraMeta?.episodeName,
         seasonNumber: extraMeta?.seasonNumber,
         episodeNumber: extraMeta?.episodeNumber,
-        isCompleted: durationSeconds && durationSeconds > 0 ? (progressSeconds / durationSeconds >= 0.9) : false,
+        ...(isCompletedNow ? { isCompleted: true } : {}),
       });
       targetItem.watchedEpisodes = Array.from(
         new Set([
@@ -979,8 +1027,18 @@ export const getWatchProgress = (slug: string, episodeSlug?: string): number => 
     const existing = list.find((i) => i.slug === slug);
     if (!existing) return 0;
     if (episodeSlug) {
-      if (!existing.episodeSlug || existing.episodeSlug !== episodeSlug) {
-        return 0;
+      if (!existing.episodeSlug) return 0;
+      if (existing.episodeSlug !== episodeSlug) {
+        if (isFullEpisodeLabel(episodeSlug) || isFullEpisodeLabel(existing.episodeSlug)) {
+          return 0;
+        }
+        const targetNum = extractEpisodeNumber(episodeSlug);
+        const existingNum =
+          extractEpisodeNumber(existing.episodeSlug) ??
+          extractEpisodeNumber(existing.episodeName);
+        if (targetNum === null || existingNum !== targetNum) {
+          return 0;
+        }
       }
     }
     return existing.progressSeconds || 0;

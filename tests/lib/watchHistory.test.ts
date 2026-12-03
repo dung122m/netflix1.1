@@ -50,6 +50,8 @@ import {
   setWatchHistoryFromSync,
   getEpisodeProgress,
   getAllEpisodeProgress,
+  findEpisodeProgressEntry,
+  getWatchProgress,
   getGuestOwnedWatchHistoryItems,
   invalidateMemoryWatchHistory,
   MAX_HISTORY_STORAGE_ITEMS,
@@ -544,5 +546,47 @@ describe("Nanaflix Watch History — Regression & Invariant Tests", () => {
     const synced = getWatchHistory();
     assert.deepEqual(synced[0].watchedEpisodes, ["tap-1"]);
     assert.equal(isContinueWatchingItem(synced[0]), true);
+  });
+
+  it("18. Tập đã hoàn thành không bị mất isCompleted khi mở xem lại từ đầu & đồng bộ tiến độ giữa các server", () => {
+    const slug = "tham-tu-lung-danh-conan";
+
+    // 1. Xem hoàn tất Tập 77 (>= 90% của 1455s)
+    saveWatchProgress(slug, 1400, 1455, "tap-77", { episodeName: "Tập 77" });
+    const afterComplete = getAllEpisodeProgress();
+    assert.equal(afterComplete[slug]["tap-77"]?.isCompleted, true);
+
+    // 2. Mở xem lại Tập 77 ở 15s -> isCompleted phải giữ nguyên true, không bị giáng cấp thành false
+    saveWatchProgress(slug, 15, 1455, "tap-77", { episodeName: "Tập 77" });
+    const afterReopen = getAllEpisodeProgress();
+    assert.equal(afterReopen[slug]["tap-77"]?.isCompleted, true);
+
+    // 3. Đang xem Tập 79 ở server Lồng Tiếng ("tap-79") rồi chuyển sang server Thuyết Minh ("79-thuyet-minh")
+    saveWatchProgress(slug, 600, 1455, "tap-79", { episodeName: "Tập 79" });
+    assert.equal(getEpisodeProgress(slug, "79-thuyet-minh"), 600);
+    assert.equal(getWatchProgress(slug, "79-thuyet-minh"), 600);
+
+    // 4. Khi có tiến độ mới hơn trên server khác, findEpisodeProgressEntry chọn bản ghi có updatedAt mới nhất
+    const customMap = {
+      "tap-79": { progressSeconds: 200, durationSeconds: 1455, updatedAt: 1000, episodeName: "Tập 79" },
+      "79-thuyet-minh": { progressSeconds: 850, durationSeconds: 1455, updatedAt: 2000, episodeName: "Tập 79" },
+    };
+    assert.equal(findEpisodeProgressEntry(customMap, "tap-79", "Tập 79")?.progressSeconds, 850);
+
+    // 5. Cloud sync có watchedEpisodes chứa "tap-77" vẫn bảo toàn isCompleted = true
+    setWatchHistoryFromSync([
+      {
+        slug,
+        title: "Thám Tử Lừng Danh Conan",
+        poster: "/conan.jpg",
+        episodeSlug: "tap-77",
+        episodeName: "Tập 77",
+        progressSeconds: 15,
+        durationSeconds: 1455,
+        watchedEpisodes: ["tap-77"],
+        updatedAt: Date.now() + 5000,
+      },
+    ]);
+    assert.equal(getAllEpisodeProgress()[slug]["tap-77"]?.isCompleted, true);
   });
 });

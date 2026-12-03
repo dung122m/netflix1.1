@@ -2,6 +2,7 @@ import { EpisodeItem } from "@/components/cinema/WatchController";
 import {
   getWatchHistory,
   getMovieEpisodesProgress,
+  findEpisodeProgressEntry,
   EpisodeProgressData,
 } from "./watchHistory";
 import { getWatchedEpisodes, extractEpisodeNumber } from "./episodeTracker";
@@ -74,7 +75,9 @@ export function resolveNextResumeEpisode(
 
   const statusList: EpisodeWatchStatus[] = episodes.map((ep, idx) => {
     const slug = ep.slug;
-    const prog = slug ? allProgress[slug] : undefined;
+    const prog = slug
+      ? findEpisodeProgressEntry(allProgress, slug, ep.name, idx + 1)
+      : undefined;
 
     let pSec = prog?.progressSeconds || 0;
     let dSec = prog?.durationSeconds;

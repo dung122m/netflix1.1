@@ -705,8 +705,17 @@ export function normalizeAndMergeStreams(
     if (hasVs) {
       const vsMatch = cleanedTitle.match(/(.+?)\s+(?:vs|v|\bv\b)\s+(.+)/i);
       if (vsMatch) {
-        const rawT1 = cleanCandidateTeamName(vsMatch[1]);
+        let rawT1 = cleanCandidateTeamName(vsMatch[1]);
         const rawT2 = cleanCandidateTeamName(vsMatch[2]);
+        if (rawT1.includes(" - ")) {
+          const parts = rawT1.split(/\s+-\s+/);
+          const tailTeam = cleanCandidateTeamName(parts[parts.length - 1]);
+          const leadPrefix = cleanCandidateTeamName(parts.slice(0, -1).join(" - "));
+          if (leadPrefix && !isValidFootballTeamName(leadPrefix) && isValidFootballTeamName(tailTeam)) {
+            if (!prefixTournament) prefixTournament = leadPrefix;
+            rawT1 = tailTeam;
+          }
+        }
         if (isValidFootballTeamName(rawT1) && isValidFootballTeamName(rawT2)) {
           const k1 = normalizeClubKey(rawT1);
           const k2 = normalizeClubKey(rawT2);
@@ -1459,7 +1468,7 @@ let memoryCache: {
   staleUntil: number;
 } | null = null;
 let inFlightFetch: Promise<LiveFootballData> | null = null;
-const FOOTBALL_REDIS_KEY = "live:football:matches:v4";
+const FOOTBALL_REDIS_KEY = "live:football:matches:v5";
 const FOOTBALL_REDIS_TTL = 600; // 10 phút (giảm 70% tải CPU & Redis)
 
 function updateMemoryCacheFromSnapshot(snapshot: LiveFootballData, now: number): void {
@@ -1572,7 +1581,7 @@ try {
             }
             return data;
           },
-          ["nanaflix-live-football-matches-v5"],
+          ["nanaflix-live-football-matches-v6"],
           { revalidate: 600, tags: ["live-football"] }
         )
       : null;

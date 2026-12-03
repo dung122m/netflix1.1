@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from "react";
 import Hls from "hls.js";
 import { RotateCcw } from "lucide-react";
-import { saveWatchProgress } from "@/lib/watchHistory";
+import { saveWatchProgress, getWatchProgress } from "@/lib/watchHistory";
 import { decodeStreamUrl } from "@/lib/streamCrypto";
 import {
   detectAdBoundaries,
@@ -153,6 +153,8 @@ export function useCinemaHlsEngine({
   const latestActiveEpisodeNameRef = useRef(activeEpisodeName);
   const latestPosterUrlRef = useRef(posterUrl);
   const latestTitleRef = useRef(title);
+  const prevServerIndexRef = useRef(currentServerIndex);
+  const hasSwitchedServerRef = useRef(false);
 
   useEffect(() => {
     latestRequestSeekRef.current = requestPlayerSeek;
@@ -203,11 +205,22 @@ export function useCinemaHlsEngine({
     }
     setUseIframeFallback(false);
     setIsBuffering(true);
+    setKnownDuration(0);
+    if (videoEl) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (videoEl as any).__hlsDuration = 0;
+    }
+    const serverChanged = prevServerIndexRef.current !== currentServerIndex;
+    prevServerIndexRef.current = currentServerIndex;
+    if (serverChanged) {
+      hasSwitchedServerRef.current = true;
+    }
     const effectiveInitialSlug = initialEpisodeSlug || initialLoadedEpisode;
     if (
-      activeEpisodeSlug &&
-      effectiveInitialSlug &&
-      activeEpisodeSlug !== effectiveInitialSlug
+      serverChanged ||
+      (activeEpisodeSlug &&
+        effectiveInitialSlug &&
+        activeEpisodeSlug !== effectiveInitialSlug)
     ) {
       setInitialTimeUsed(true);
     }
@@ -228,6 +241,7 @@ export function useCinemaHlsEngine({
     setIsAdTransitioning,
     setUseIframeFallback,
     setIsBuffering,
+    setKnownDuration,
     setInitialTimeUsed,
   ]);
 
@@ -321,7 +335,20 @@ export function useCinemaHlsEngine({
       v.currentTime = preRollDecision.targetSeek;
     };
 
-    const initialTargetProgress = latestTargetProgressRef.current;
+    const liveSavedTarget =
+      hasSwitchedServerRef.current && currentMovieSlug && activeEpisodeSlug
+        ? getWatchProgress(currentMovieSlug, activeEpisodeSlug)
+        : 0;
+    const initialTargetProgress =
+      hasSwitchedServerRef.current
+        ? liveSavedTarget > 3
+          ? liveSavedTarget
+          : 0
+        : latestTargetProgressRef.current;
+    if (hasSwitchedServerRef.current) {
+      latestTargetProgressRef.current = initialTargetProgress;
+      hasSwitchedServerRef.current = false;
+    }
     if (initialTargetProgress > 0) {
       const mins = Math.floor(initialTargetProgress / 60);
       const secs = (Math.floor(initialTargetProgress) % 60).toString().padStart(2, "0");

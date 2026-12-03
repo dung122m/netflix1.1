@@ -45,13 +45,43 @@ export const GENERIC_SPORT_NON_TEAM_KEYWORDS = [
   "le trao giai", "trao giai", "gala", "qua bong vang", "ballon d'or", "ballon d or", "ballon dor", "qbv", "khai mac", "be mac", "boc tham", "hop bao"
 ];
 
+// Các mẫu ngữ nghĩa mô tả giải đấu, vòng đấu, nhánh đấu, chặng/bảng đấu (không phải tên đội tuyển/CLB)
+const TOURNAMENT_STAGE_OR_EVENT_PATTERNS: RegExp[] = [
+  // Giai đoạn / Vòng đấu / Nhánh đấu (Esports, Bóng đá, Tennis, Bóng rổ...)
+  /\b(?:swiss\s*(?:round|stage)|group\s*stage|knockout\s*stage|bracket\s*stage|play[-\s]?in(?:\s*(?:stage|round))?|playoffs?|upper\s*bracket|lower\s*bracket|winners?\s*bracket|losers?\s*bracket|grand\s*finals?|semi[-\s]?finals?|quarter[-\s]?finals?|opening\s*match|decider\s*match|elimination\s*match|main\s*event|qualifiers?|qualification|showmatch|all[-\s]?star)\b/i,
+  // Số thứ tự chặng/vòng/ngày/trận/ván (VD: "Stage 3", "Round 2-1", "Day 2", "Week 1", "Game 5", "Map 2", "Set 3")
+  /\b(?:stage|round|day|week|game|map|set|matchday|session)\s*\d+(?:\s*[-–/]\s*\d+)?\b/i,
+  // Bảng đấu (VD: "Group A", "Bảng B")
+  /\b(?:group|bang)\s+[a-h]\b/i,
+  // Cụm tiếng Việt chỉ vòng/nhánh/giải (không nhầm với tên CLB như "Phong Phú Hà Nam")
+  /\b(?:vong\s*(?:bang|loai|knock[-\s]?out|thuy\s*si|1\/\d+|\d+)|nhanh\s*(?:thang|thua)|tu\s*ket|ban\s*ket|chung\s*ket(?:\s*tong)?|tranh\s*hang(?:\s*\d+)?|luot\s*(?:di|ve)|ngay\s*thi\s*dau|ngay\s*\d+|tuan\s*\d+|tran\s*\d+|bo\s*[1357])\b/i,
+  // Danh xưng giải đấu quốc tế / khu vực (Major, Masters, Championship, Tournament, Invitational, Grand Prix, Split)
+  /\b(?:major|masters|championships?|tournament|invitational|grand\s*prix|split)\b/i,
+];
+
+/**
+ * Kiểm tra xem chuỗi ứng viên có phải là mô tả giải đấu / vòng đấu / nhánh đấu thay vì tên đội tuyển hay không.
+ */
+export function isTournamentOrStageDescriptor(name: string): boolean {
+  const norm = normalizeText(name);
+  if (!norm) return false;
+  return TOURNAMENT_STAGE_OR_EVENT_PATTERNS.some((pattern) => pattern.test(norm));
+}
+
 export function isValidFootballTeamName(name: string): boolean {
   if (!name) return false;
   const raw = name.trim();
   const norm = normalizeText(raw);
   const compactNorm = norm.replace(/\s+/g, "");
 
-  // ĐTQG hoặc CLB chuẩn trong từ điển canonical luôn là team hợp lệ
+  if (!norm) return false;
+
+  // 0. Loại trừ các chuỗi mô tả giải đấu, chặng đấu, vòng đấu, nhánh đấu (trước khi tra từ điển R2 fuzzy)
+  if (isTournamentOrStageDescriptor(raw)) {
+    return false;
+  }
+
+  // ĐTQG hoặc CLB chuẩn trong từ điển canonical luôn là team hợp lệ (bao gồm tên 1 ký tự như "Ý")
   if (
     NATIONAL_TEAM_CANONICAL_MAP[norm] ||
     NATIONAL_TEAM_CANONICAL_MAP[compactNorm] ||

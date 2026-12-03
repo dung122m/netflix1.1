@@ -463,6 +463,7 @@ export const CinemaPlayer: React.FC<CinemaPlayerProps> = ({
     userId: user?.uid,
     movieSlug,
     contextMovieSlug: watchContext?.movieSlug,
+    currentServerIndex: watchContext?.currentServerIndex,
     propMovieSlug,
     activeEpisodeSlug,
     activeEpisodeName,

@@ -81,8 +81,6 @@ export interface MediaCardProps {
   showQuickActions?: boolean;
   /** Ẩn huy hiệu tập nổi trên poster (dùng khi dòng phụ đã hiển thị tên tập) */
   hideEpisodeBadge?: boolean;
-  /** Tắt hiệu ứng nhấc thẻ nội bộ khi thẻ cha bên ngoài tự xử lý (ví dụ NumberedRankCard) */
-  disableHoverLift?: boolean;
   /** Callback khi MoviePosterImage phân giải được URL TMDb tối ưu */
   onPosterResolved?: (resolvedUrl: string) => void;
 }
@@ -125,7 +123,6 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
   rightMetaText,
   showQuickActions = true,
   hideEpisodeBadge = false,
-  disableHoverLift = false,
   onPosterResolved,
 }) => {
   const isCardActive = Boolean(isActive || selected);
@@ -313,14 +310,8 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
 
   return (
     <div className="group/card relative flex flex-col w-full select-none cursor-pointer">
-      <div
-        className={`flex flex-col w-full ${
-          disableHoverLift
-            ? ""
-            : "group-hover/card:scale-[1.025] group-hover/card:-translate-y-1 transition-transform duration-200 ease-out motion-reduce:transform-none"
-        }`}
-      >
-        {/* 1. KHỐI POSTER NGHỆ THUẬT (2:3 CHUẨN BXH MƯỢT MÀ, PURE GPU COMPOSITOR) */}
+      <div className="flex flex-col w-full">
+        {/* 1. KHỐI POSTER NGHỆ THUẬT (2:3 CHUẨN MƯỢT MÀ, PURE GPU COMPOSITOR) */}
         <div
           className={`relative isolate aspect-[2/3] w-full rounded-xl overflow-hidden bg-zinc-950 bg-gradient-to-br from-zinc-800/70 via-zinc-900 to-zinc-950 ${
             isCardActive ? "shadow-[inset_0_0_0_2px_#22c55e]" : ""
@@ -397,7 +388,7 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
               fallbackSrc=""
               onPosterResolved={onPosterResolved}
               onImageLoadedChange={handleImageLoadedChange}
-              className="relative z-[1] object-cover object-center group-hover/card:scale-105 transition-transform duration-500 ease-out motion-reduce:transform-none"
+              className="z-[1] object-cover object-center group-hover/card:scale-105 transition-transform duration-500 ease-out motion-reduce:transform-none"
             />
           </Link>
 
