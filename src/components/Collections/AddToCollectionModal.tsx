@@ -252,7 +252,7 @@ export const AddToCollectionModal: React.FC<AddToCollectionModalProps> = ({
                   {isLoadingThis ? (
                     <Loader2 className="w-4 h-4 animate-spin text-netflix-red" />
                   ) : isSelected ? (
-                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-semibold">
+                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.08] text-zinc-300 text-xs font-semibold">
                       <Check className="w-3.5 h-3.5" />
                       <span>Đã thêm</span>
                     </div>

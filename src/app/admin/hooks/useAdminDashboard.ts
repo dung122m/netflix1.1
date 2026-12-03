@@ -65,7 +65,6 @@ export function useAdminDashboard({
 
   // Filter & Search states for comments
   const [searchQuery, setSearchQuery] = useState("");
-  const [starFilter, setStarFilter] = useState<number | "all">("all");
   const [spoilerFilter, setSpoilerFilter] = useState<"all" | "spoiler" | "no_spoiler">("all");
   const [flaggedFilter, setFlaggedFilter] = useState<"all" | "flagged" | "clean">("all");
   const [sortBy, setSortBy] = useState<SortOption>("newest");
@@ -206,12 +205,11 @@ export function useAdminDashboard({
       filterAndSortComments(
         comments,
         searchQuery,
-        starFilter,
         spoilerFilter,
         flaggedFilter,
         sortBy
       ),
-    [comments, searchQuery, starFilter, spoilerFilter, flaggedFilter, sortBy]
+    [comments, searchQuery, spoilerFilter, flaggedFilter, sortBy]
   );
 
   const filteredCollections = useMemo(
@@ -408,8 +406,6 @@ export function useAdminDashboard({
     loadingData,
     searchQuery,
     setSearchQuery,
-    starFilter,
-    setStarFilter,
     spoilerFilter,
     setSpoilerFilter,
     flaggedFilter,

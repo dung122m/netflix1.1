@@ -1,6 +1,5 @@
 import { unstable_cache } from "next/cache";
 import { HeroFeatured } from "@/components/browse/HeroFeatured";
-import { HomeGenreExploreBar } from "@/components/home/HomeGenreExploreBar";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { ContinueWatchingRow } from "@/components/movies/ContinueWatchingRow";
@@ -408,11 +407,6 @@ export default async function HomePage() {
 
         {/* 2. TIẾP TỤC XEM: Hiển thị ngay sau Hero khi có lịch sử */}
         <ContinueWatchingRow />
-
-        {/* 3. KHÁM PHÁ THEO THỂ LOẠI (Điều hướng chủ đích sang Browse) */}
-        <div className="px-4 md:px-8 mb-8 sm:mb-10 relative z-30 w-full min-w-0 max-w-full overflow-hidden">
-          <HomeGenreExploreBar />
-        </div>
 
         <div className="px-4 md:px-8 relative z-10 space-y-8 sm:space-y-12">
           {/* 5. HÀNG PHIM DÀNH RIÊNG CHO BẠN (AI PERSONALIZED RECOMMENDATIONS) */}

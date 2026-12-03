@@ -78,12 +78,12 @@ export const FilterDropdownMenu: React.FC<FilterDropdownMenuProps> = React.memo(
                     onClick={() => updateQueryParam("type", t.slug)}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer text-left ${
                       isSelected
-                        ? "bg-netflix-red text-white font-bold shadow-md shadow-black/50"
+                        ? "bg-white text-zinc-950 font-semibold"
                         : "text-zinc-300 hover:bg-zinc-800/80 hover:text-white"
                     }`}
                   >
                     <span>{t.name}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
+                    {isSelected && <Check className="w-3.5 h-3.5 text-zinc-950" />}
                   </button>
                 );
               })}
@@ -129,12 +129,12 @@ export const FilterDropdownMenu: React.FC<FilterDropdownMenuProps> = React.memo(
                     onClick={() => updateQueryParam("category", g.slug)}
                     className={`flex items-center justify-between px-2.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer text-left truncate ${
                       isSelected
-                        ? "bg-netflix-red text-white font-bold shadow-md shadow-black/50"
+                        ? "bg-white text-zinc-950 font-semibold"
                         : "text-zinc-300 hover:bg-zinc-800/80 hover:text-white bg-zinc-900/60"
                     }`}
                   >
                     <span className="truncate">{g.name}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-white flex-none ml-1" />}
+                    {isSelected && <Check className="w-3.5 h-3.5 text-zinc-950 flex-none ml-1" />}
                   </button>
                 );
               })}
@@ -179,12 +179,12 @@ export const FilterDropdownMenu: React.FC<FilterDropdownMenuProps> = React.memo(
                     onClick={() => updateQueryParam("country", c.slug)}
                     className={`flex items-center justify-between px-2.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer text-left truncate ${
                       isSelected
-                        ? "bg-netflix-red text-white font-bold shadow-md shadow-black/50"
+                        ? "bg-white text-zinc-950 font-semibold"
                         : "text-zinc-300 hover:bg-zinc-800/80 hover:text-white bg-zinc-900/60"
                     }`}
                   >
                     <span className="truncate">{c.name}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-white flex-none ml-1" />}
+                    {isSelected && <Check className="w-3.5 h-3.5 text-zinc-950 flex-none ml-1" />}
                   </button>
                 );
               })}
@@ -213,7 +213,7 @@ export const FilterDropdownMenu: React.FC<FilterDropdownMenuProps> = React.memo(
                 onClick={() => updateQueryParam("year", "")}
                 className={`py-1.5 min-h-[34px] px-1 text-center rounded-xl text-xs font-medium transition cursor-pointer ${
                   !currentYear
-                    ? "bg-netflix-red text-white font-bold shadow-md shadow-black/50"
+                    ? "bg-white text-zinc-950 font-semibold"
                     : "text-zinc-300 hover:bg-zinc-800 hover:text-white bg-zinc-900/60"
                 }`}
               >
@@ -228,7 +228,7 @@ export const FilterDropdownMenu: React.FC<FilterDropdownMenuProps> = React.memo(
                     onClick={() => updateQueryParam("year", y)}
                     className={`py-1.5 min-h-[34px] px-1 text-center rounded-xl text-xs font-medium transition cursor-pointer ${
                       isSelected
-                        ? "bg-netflix-red text-white font-bold shadow-md shadow-black/50"
+                        ? "bg-white text-zinc-950 font-semibold"
                         : "text-zinc-300 hover:bg-zinc-800 hover:text-white bg-zinc-900/60"
                     }`}
                   >

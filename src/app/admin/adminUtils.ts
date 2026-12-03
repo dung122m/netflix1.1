@@ -5,8 +5,6 @@ import { UserProfile, MemberWithStats } from "@/types/user";
 export type SortOption =
   | "newest"
   | "oldest"
-  | "highest_rating"
-  | "lowest_rating"
   | "most_liked";
 
 export type MemberFilterOption = "all" | "admin" | "has_comments";
@@ -22,14 +20,11 @@ export type AdminTab = (typeof VALID_ADMIN_TABS)[number];
 
 export interface AdminMetrics {
   totalComments: number;
-  totalRatingReviews: number;
-  avgScore: number;
   uniqueUsers: number;
   uniqueMovies: number;
   spoilerCount: number;
   flaggedCount: number;
   totalPublicCols: number;
-  starDistribution: { 5: number; 4: number; 3: number; 2: number; 1: number };
 }
 
 export function formatAdminDate(ts?: number): string {
@@ -51,7 +46,6 @@ export function computeAllMembers(
     memberMap.set(u.uid, {
       ...u,
       commentsCount: 0,
-      avgRatingGiven: 0,
       spoilerCount: 0,
     });
   });
@@ -71,16 +65,6 @@ export function computeAllMembers(
   const result: MemberWithStats[] = [];
   memberMap.forEach((m) => {
     const userComms = userCommentsMap.get(m.uid) || [];
-    const ratedComms = userComms.filter((c) => c.rating > 0);
-    const avg =
-      ratedComms.length > 0
-        ? Number(
-            (
-              ratedComms.reduce((acc, curr) => acc + curr.rating, 0) /
-              ratedComms.length
-            ).toFixed(1)
-          )
-        : 0;
     const spoilers = userComms.filter((c) => c.isSpoiler).length;
 
     const lastLogin = Number(m.lastLoginAt) || 0;
@@ -92,7 +76,6 @@ export function computeAllMembers(
     result.push({
       ...m,
       commentsCount: userComms.length,
-      avgRatingGiven: avg,
       spoilerCount: spoilers,
       lastActiveAt,
       isOnline,
@@ -143,17 +126,6 @@ export function computeAdminMetrics(
   totalMemberCount: number | null
 ): AdminMetrics {
   const totalComments = comments.length;
-  const ratedComments = comments.filter((c) => c.rating > 0);
-  const totalRatingReviews = ratedComments.length;
-  const avgScore =
-    totalRatingReviews > 0
-      ? Number(
-          (
-            ratedComments.reduce((acc, curr) => acc + curr.rating, 0) /
-            totalRatingReviews
-          ).toFixed(1)
-        )
-      : 0;
 
   const uniqueUsers = totalMemberCount !== null ? totalMemberCount : 0;
   const uniqueMovies = new Set(comments.map((c) => c.movieSlug)).size;
@@ -161,29 +133,19 @@ export function computeAdminMetrics(
   const flaggedCount = comments.filter((c) => c.isFlagged).length;
   const totalPublicCols = collections.length;
 
-  const starDistribution = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-  ratedComments.forEach((c) => {
-    const star = Math.min(5, Math.max(1, Math.round(c.rating))) as 1 | 2 | 3 | 4 | 5;
-    starDistribution[star] += 1;
-  });
-
   return {
     totalComments,
-    totalRatingReviews,
-    avgScore,
     uniqueUsers,
     uniqueMovies,
     spoilerCount,
     flaggedCount,
     totalPublicCols,
-    starDistribution,
   };
 }
 
 export function filterAndSortComments(
   comments: MovieComment[],
   searchQuery: string,
-  starFilter: number | "all",
   spoilerFilter: "all" | "spoiler" | "no_spoiler",
   flaggedFilter: "all" | "flagged" | "clean",
   sortBy: SortOption
@@ -203,7 +165,6 @@ export function filterAndSortComments(
         }
       }
 
-      if (starFilter !== "all" && item.rating !== starFilter) return false;
       if (spoilerFilter === "spoiler" && !item.isSpoiler) return false;
       if (spoilerFilter === "no_spoiler" && item.isSpoiler) return false;
       if (flaggedFilter === "flagged" && !item.isFlagged) return false;
@@ -214,8 +175,6 @@ export function filterAndSortComments(
     .sort((a, b) => {
       if (sortBy === "newest") return (b.createdAt || 0) - (a.createdAt || 0);
       if (sortBy === "oldest") return (a.createdAt || 0) - (b.createdAt || 0);
-      if (sortBy === "highest_rating") return (b.rating || 0) - (a.rating || 0);
-      if (sortBy === "lowest_rating") return (a.rating || 0) - (b.rating || 0);
       if (sortBy === "most_liked") return (b.likes || 0) - (a.likes || 0);
       return 0;
     });

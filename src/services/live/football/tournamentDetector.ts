@@ -91,7 +91,12 @@ export function matchTeamInList(teamStr: string, clubList: string[]): boolean {
   return false;
 }
 
-export function detectTournament(title: string, team1: string, team2: string): string {
+export function detectTournament(
+  title: string,
+  team1: string,
+  team2: string,
+  sport?: SportType,
+): string {
   const cleanTitleForTourn = (title || "")
     .replace(/\((BLV\s+[^)]+|[^)]*)\)/gi, " ")
     .replace(/\[[^\]]+\]/g, " ");
@@ -100,9 +105,10 @@ export function detectTournament(title: string, team1: string, team2: string): s
   const normT1 = normalizeText(team1);
   const normT2 = normalizeText(team2);
 
-  // 1. Kiểm tra các bộ môn thể thao khác
+  // 1. Kiểm tra các bộ môn thể thao khác (kiểm tra emoji trên cleanTitleForTourn gốc vì normalizeText sẽ xóa emoji)
   if (
-    normTitle.includes("🏀") ||
+    sport === "basketball" ||
+    cleanTitleForTourn.includes("🏀") ||
     /\b(?:wnba|nba|vba)\b/i.test(normTitle) ||
     normTitle.includes("basketball") ||
     normTitle.includes("bong ro") ||
@@ -130,22 +136,25 @@ export function detectTournament(title: string, team1: string, team2: string): s
     }
     return "🏀 Bóng Rổ Trực Tiếp";
   }
-  if (normTitle.includes("🏐") || normTitle.includes("volleyball") || normTitle.includes("bong chuyen")) {
+  if (sport === "volleyball" || cleanTitleForTourn.includes("🏐") || normTitle.includes("volleyball") || normTitle.includes("bong chuyen")) {
     return "🏐 Bóng Chuyền Trực Tiếp";
   }
-  if (normTitle.includes("🎾") || normTitle.includes("🥎") || normTitle.includes("tennis") || normTitle.includes("quan vot")) {
+  if (sport === "tennis" || cleanTitleForTourn.includes("🎾") || cleanTitleForTourn.includes("🥎") || normTitle.includes("tennis") || normTitle.includes("quan vot")) {
     return "🎾 Tennis Trực Tiếp";
   }
   if (
-    normTitle.includes("🏎") ||
-    normTitle.includes("🏎️") ||
-    normTitle.includes("🏁") ||
+    sport === "f1" ||
+    sport === "motorsport" ||
+    cleanTitleForTourn.includes("🏎") ||
+    cleanTitleForTourn.includes("🏎️") ||
+    cleanTitleForTourn.includes("🏁") ||
     /\b(?:f1|formula\s*1|motogp|dua\s*xe)\b/i.test(normTitle)
   ) {
     return "🏎️ F1 / Đua Xe Trực Tiếp";
   }
   if (
-    normTitle.includes("🥊") ||
+    sport === "boxing" ||
+    cleanTitleForTourn.includes("🥊") ||
     normTitle.includes("boxing") ||
     normTitle.includes("quyen anh") ||
     /\b(?:ufc|mma|one\s*championship)\b/i.test(normTitle)
@@ -153,7 +162,8 @@ export function detectTournament(title: string, team1: string, team2: string): s
     return "🥊 Quyền Anh Trực Tiếp";
   }
   if (
-    normTitle.includes("🎱") ||
+    sport === "billiards" ||
+    cleanTitleForTourn.includes("🎱") ||
     normTitle.includes("billiards") ||
     normTitle.includes("bida") ||
     normTitle.includes("snooker") ||
@@ -162,14 +172,15 @@ export function detectTournament(title: string, team1: string, team2: string): s
     return "🎱 Bida / Billiards Trực Tiếp";
   }
   if (
-    normTitle.includes("🎮") ||
+    sport === "esports" ||
+    cleanTitleForTourn.includes("🎮") ||
     normTitle.includes("esports") ||
     normTitle.includes("esport") ||
     /\b(?:lck|lpl|vcs|cs2|csgo|dota|valorant)\b/i.test(normTitle)
   ) {
     return "🎮 Esports Trực Tiếp";
   }
-  if (normTitle.includes("🏸") || normTitle.includes("badminton") || normTitle.includes("cau long")) {
+  if (sport === "badminton" || cleanTitleForTourn.includes("🏸") || normTitle.includes("badminton") || normTitle.includes("cau long")) {
     return "🏸 Cầu Lông Trực Tiếp";
   }
   if (

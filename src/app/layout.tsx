@@ -4,7 +4,6 @@ import { Be_Vietnam_Pro } from "next/font/google";
 import Script from "next/script";
 import { GoogleAnalyticsTracker } from "@/components/analytics/GoogleAnalyticsTracker";
 import "./globals.css";
-import { ACCENT_PRESETS, ACCENT_COOKIE_KEY } from "@/lib/accentStudio";
 import SmoothScroll from "@/components/layout/SmoothScroll";
 import { BackToTop } from "@/components/layout/BackToTop";
 import { ToastContainer } from "@/components/ui/Toast";
@@ -109,14 +108,10 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const defaultPreset = ACCENT_PRESETS[0];
-  const validAccentIdsJson = JSON.stringify(ACCENT_PRESETS.map((p) => p.id));
-
   return (
     <html
       lang="vi"
       suppressHydrationWarning
-      data-accent={defaultPreset.id}
       className={`${beVietnamPro.variable} font-sans antialiased bg-black text-white dark`}
     >
       <head>
@@ -148,7 +143,7 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://vip.opstream16.com" />
         <link rel="dns-prefetch" href="https://embed.streamc.xyz" />
 
-        {/* Khởi tạo Dark Mode & Theme Accent (0ms FOUC) */}
+        {/* Khởi tạo Dark Mode (0ms FOUC) */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -157,20 +152,6 @@ export default function RootLayout({
                   document.documentElement.classList.add('dark');
                   document.documentElement.classList.remove('light');
                   document.documentElement.setAttribute('data-mode', 'dark');
-
-                  var savedTheme = localStorage.getItem('${ACCENT_COOKIE_KEY}');
-                  if (!savedTheme && document.cookie) {
-                    var cookieMatch = document.cookie.match(new RegExp('(?:^|; )${ACCENT_COOKIE_KEY}=([^;]*)'));
-                    if (cookieMatch) savedTheme = decodeURIComponent(cookieMatch[1]);
-                  }
-                  var validAccents = ${validAccentIdsJson};
-                  if (savedTheme && validAccents.indexOf(savedTheme) !== -1) {
-                    document.documentElement.setAttribute('data-accent', savedTheme);
-                    try {
-                      localStorage.setItem('${ACCENT_COOKIE_KEY}', savedTheme);
-                      document.cookie = '${ACCENT_COOKIE_KEY}=' + encodeURIComponent(savedTheme) + '; path=/; max-age=31536000; SameSite=Lax';
-                    } catch(e) {}
-                  }
                 } catch(e) {}
               })();
             `,

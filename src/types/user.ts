@@ -48,7 +48,6 @@ export interface UserProfile {
 
 export interface MemberWithStats extends UserProfile {
   commentsCount: number;
-  avgRatingGiven: number;
   spoilerCount: number;
   flaggedCount?: number;
   lastActiveAt?: number;

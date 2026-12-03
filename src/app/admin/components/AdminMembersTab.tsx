@@ -8,15 +8,12 @@ import {
   Check,
   Copy,
   Ban,
-  MessageSquare,
-  Star,
   Clock,
   Film,
   AlertOctagon,
   Eye,
   ShieldCheck,
   Trash2,
-  Crown,
   X,
 } from "lucide-react";
 import { MemberWithStats } from "@/types/user";
@@ -109,8 +106,8 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = React.memo(
               <button
                 type="button"
                 onClick={() => setMemberFilter("all")}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  memberFilter === "all" ? "bg-white/15 text-white" : "text-zinc-400 hover:text-white"
+                className={`px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${
+                  memberFilter === "all" ? "bg-white text-zinc-950 font-semibold" : "text-zinc-400 hover:text-white font-medium"
                 }`}
               >
                 Tất cả ({totalMemberCount !== null ? totalMemberCount : "—"})
@@ -118,22 +115,21 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = React.memo(
               <button
                 type="button"
                 onClick={() => setMemberFilter("admin")}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${
                   memberFilter === "admin"
-                    ? "bg-amber-500/20 text-amber-300 font-bold"
-                    : "text-zinc-400 hover:text-white"
+                    ? "bg-white text-zinc-950 font-semibold"
+                    : "text-zinc-400 hover:text-white font-medium"
                 }`}
               >
-                <Crown size={11} />
-                <span>Admin</span>
+                Admin
               </button>
               <button
                 type="button"
                 onClick={() => setMemberFilter("has_comments")}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${
                   memberFilter === "has_comments"
-                    ? "bg-blue-500/20 text-blue-300 font-bold"
-                    : "text-zinc-400 hover:text-white"
+                    ? "bg-white text-zinc-950 font-semibold"
+                    : "text-zinc-400 hover:text-white font-medium"
                 }`}
               >
                 Đã bình luận
@@ -173,8 +169,8 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = React.memo(
               )}
             </span>
             {totalPages > 1 && (
-              <span className="px-2 py-0.5 rounded-full bg-white/5 text-[11px] font-sans tabular-nums text-zinc-300">
-                Trang {currentPage} / {totalPages}
+              <span className="text-xs font-sans tabular-nums text-zinc-400">
+                · Trang {currentPage} / {totalPages}
               </span>
             )}
           </div>
@@ -229,27 +225,26 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = React.memo(
                             {m.displayName}
                           </h3>
                           {isSuperAdmin && (
-                            <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold flex-shrink-0">
-                              <Crown size={10} />
-                              <span>Admin</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 font-semibold flex-shrink-0">
+                              Admin
                             </span>
                           )}
                           {m.isWatchingNow ? (
-                            <span className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold flex items-center gap-1 flex-shrink-0">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-medium flex items-center gap-1 flex-shrink-0">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                               Đang xem
                             </span>
                           ) : m.isOnline ? (
-                            <span className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold flex items-center gap-1 flex-shrink-0">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-medium flex items-center gap-1 flex-shrink-0">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                               Online
                             </span>
                           ) : m.lastActiveAt && Date.now() - m.lastActiveAt <= 15 * 60 * 1000 ? (
-                            <span className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-medium flex-shrink-0">
+                            <span className="text-[10px] text-zinc-400 font-medium flex-shrink-0">
                               Vừa online
                             </span>
                           ) : (
-                            <span className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400 flex-shrink-0">
+                            <span className="text-[10px] text-zinc-500 flex-shrink-0">
                               Ngoại tuyến
                             </span>
                           )}
@@ -260,9 +255,9 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = React.memo(
                       </div>
                     </div>
 
-                    {/* UID badge */}
-                    <div className="flex items-center justify-between p-2 rounded-xl bg-black/50 text-[11px] mb-2.5 sm:mb-3">
-                      <span className="text-zinc-500 font-sans tabular-nums truncate max-w-[160px] sm:max-w-[190px]">
+                    {/* UID row */}
+                    <div className="flex items-center justify-between gap-2 py-1.5 border-y border-white/[0.06] text-[11px] mb-2.5">
+                      <span className="text-zinc-500 font-sans tabular-nums truncate">
                         UID: {m.uid}
                       </span>
                       <Tooltip content="Sao chép UID" side="top">
@@ -270,7 +265,7 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = React.memo(
                           type="button"
                           onClick={() => copyToClipboard(m.uid, m.uid)}
                           aria-label="Sao chép UID"
-                          className="text-zinc-400 hover:text-white p-1 rounded transition cursor-pointer flex-shrink-0"
+                          className="text-zinc-500 hover:text-white p-1 rounded transition cursor-pointer flex-shrink-0"
                         >
                           {copiedUid === m.uid ? (
                             <Check size={13} className="text-emerald-400" />
@@ -283,35 +278,25 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = React.memo(
 
                     {/* Member restriction status */}
                     {m.isCommentRestricted && (
-                      <div className="p-2 rounded-xl bg-red-500/15 text-[11px] text-red-300 flex items-center gap-1.5 font-medium mb-2.5 sm:mb-3">
+                      <div className="p-2 rounded-xl bg-red-500/15 text-[11px] text-red-300 flex items-center gap-1.5 font-medium mb-2.5">
                         <Ban size={13} className="text-red-400 flex-shrink-0" />
                         <span className="truncate">Đang bị khóa quyền bình luận</span>
                       </div>
                     )}
 
-                    {/* Member stats chips */}
-                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2 text-xs">
-                      <div className="p-2 rounded-xl bg-white/[0.03] min-w-0">
-                        <span className="text-[10px] text-zinc-400 block truncate">Bình luận</span>
-                        <span className="font-bold text-white flex items-center gap-1 mt-0.5 text-[11px] sm:text-xs truncate">
-                          <MessageSquare size={12} className="text-blue-400 flex-shrink-0" />
-                          <span className="truncate">{m.commentsCount} bài</span>
+                    {/* Member stats row */}
+                    <div className="grid grid-cols-2 gap-2 text-xs py-1">
+                      <div className="min-w-0">
+                        <span className="text-[10px] text-zinc-500 block truncate">Bình luận</span>
+                        <span className="font-semibold text-zinc-100 mt-0.5 text-xs font-sans tabular-nums block truncate">
+                          {m.commentsCount} bài
                         </span>
                       </div>
 
-                      <div className="p-2 rounded-xl bg-white/[0.03] min-w-0">
-                        <span className="text-[10px] text-zinc-400 block truncate">Đánh giá</span>
-                        <span className="font-bold text-amber-400 flex items-center gap-1 mt-0.5 text-[11px] sm:text-xs tabular-nums truncate">
-                          <Star size={12} className="fill-amber-400 flex-shrink-0" />
-                          <span className="truncate">{m.avgRatingGiven > 0 ? m.avgRatingGiven : "0"}</span>
-                        </span>
-                      </div>
-
-                      <div className="p-2 rounded-xl bg-white/[0.03] min-w-0">
-                        <span className="text-[10px] text-zinc-400 block truncate">Cày phim</span>
-                        <span className="font-bold text-emerald-400 flex items-center gap-1 mt-0.5 text-[11px] sm:text-xs truncate">
-                          <Clock size={12} className="text-emerald-400 flex-shrink-0" />
-                          <span className="truncate">{formatWatchMinutes(m.watchTimeMinutes)}</span>
+                      <div className="min-w-0">
+                        <span className="text-[10px] text-zinc-500 block truncate">Cày phim</span>
+                        <span className="font-semibold text-zinc-100 mt-0.5 text-xs font-sans tabular-nums block truncate">
+                          {formatWatchMinutes(m.watchTimeMinutes)}
                         </span>
                       </div>
                     </div>

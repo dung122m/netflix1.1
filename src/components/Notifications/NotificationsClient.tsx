@@ -223,7 +223,7 @@ export function NotificationsClient() {
                 window.dispatchEvent(new CustomEvent("open-auth-modal"));
               }
             }}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-netflix-red hover:brightness-110 active:brightness-95 text-white font-bold text-sm shadow-lg shadow-netflix-red/30 transition flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-netflix-red hover:brightness-110 active:brightness-95 text-white font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
           >
             <LogIn className="w-4 h-4" />
             <span>Đăng nhập ngay</span>
@@ -415,7 +415,7 @@ export function NotificationsClient() {
                                 }}
                                 className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 rounded-lg transition text-left cursor-pointer"
                               >
-                                <CheckCheck size={14} className="text-[#1877f2]" />
+                                <CheckCheck size={14} className="text-zinc-400" />
                                 <span>{item.isRead ? "Đánh dấu là chưa đọc" : "Đánh dấu là đã đọc"}</span>
                               </button>
 

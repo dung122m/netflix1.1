@@ -197,14 +197,14 @@ export function SortDropdown<T extends string = string>({
                   onClick={() => handleSelect(option.value)}
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors cursor-pointer text-left select-none ${
                     isSelected
-                      ? "bg-netflix-red text-white font-bold"
+                      ? "bg-white text-zinc-950 font-semibold"
                       : "text-zinc-300 hover:bg-zinc-800/80 hover:text-white"
                   }`}
                 >
                   <span className="truncate">{option.label}</span>
 
                   {isSelected && (
-                    <Check className="w-3.5 h-3.5 text-white shrink-0 ml-2" />
+                    <Check className="w-3.5 h-3.5 text-zinc-950 shrink-0 ml-2" />
                   )}
                 </button>
               );

@@ -53,7 +53,12 @@ export const ClientModals = React.memo(function ClientModals() {
     const handleUserProfileTrigger = (e: Event) => {
       const customEvent = e as CustomEvent<{ tab?: "profile" | "player_settings" | "comments" }>;
       const tab = customEvent?.detail?.tab;
-      const targetUrl = tab ? `/profile?tab=${tab}` : "/profile";
+      const targetUrl =
+        tab === "comments"
+          ? "/my-list?tab=comments"
+          : tab
+            ? `/profile?tab=${tab}`
+            : "/profile";
       router.push(targetUrl);
     };
 

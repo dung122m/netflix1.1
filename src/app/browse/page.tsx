@@ -695,13 +695,10 @@ export default async function BrowsePage({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5 self-start md:self-auto flex-none flex-wrap">
-                <div className="inline-flex items-center gap-2 rounded-xl bg-white/[0.06] px-3 py-1.5 text-xs text-zinc-200 font-sans tabular-nums">
-                  <Film className="w-3.5 h-3.5 text-netflix-red" />
-                  <span>{totalItems.toLocaleString("vi-VN")} phim</span>
-                  <span className="text-white/30">•</span>
-                  <span>Trang {currentPage}</span>
-                </div>
+              <div className="flex items-center gap-3 self-start md:self-auto flex-none flex-wrap">
+                <span className="text-xs sm:text-sm text-zinc-400 font-sans tabular-nums">
+                  {totalItems.toLocaleString("vi-VN")} phim • Trang {currentPage}
+                </span>
                 {detectedActor.href && (
                   <Link
                     href={detectedActor.href}
@@ -731,11 +728,9 @@ export default async function BrowsePage({
                 )}
               </div>
               <div className="flex items-center gap-3 flex-wrap">
-                <div className="inline-flex items-center gap-2 rounded-full bg-white/[0.08] px-3.5 py-1.5 text-xs md:text-sm text-zinc-200 font-sans tabular-nums">
-                  <span>{totalItems.toLocaleString("vi-VN")} phim</span>
-                  <span className="text-white/40">•</span>
-                  <span>Trang {currentPage}</span>
-                </div>
+                <span className="text-xs sm:text-sm text-zinc-400 font-sans tabular-nums">
+                  {totalItems.toLocaleString("vi-VN")} phim • Trang {currentPage}
+                </span>
               </div>
             </div>
           )}

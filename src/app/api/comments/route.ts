@@ -395,7 +395,7 @@ export async function POST(req: NextRequest) {
               type: "comment_reply",
               title: isDirect
                 ? `${userName} đã trả lời bình luận của bạn`
-                : `${userName} đã bình luận trong bài đánh giá của bạn`,
+                : `${userName} đã trả lời bình luận của bạn`,
               message: content.length > 80 ? content.slice(0, 80) + "..." : content,
               link: `/movies/${movieSlug}?highlightComment=${commentId}#comment-${commentId}`,
               movie_slug: movieSlug,

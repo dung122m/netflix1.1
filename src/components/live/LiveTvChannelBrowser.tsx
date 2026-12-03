@@ -124,10 +124,10 @@ export function LiveTvChannelBrowser({
                   key={ch.id}
                   type="button"
                   onClick={() => onSelectChannel(ch)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all flex-none cursor-pointer focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:outline-none ${
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl transition-colors flex-none cursor-pointer focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none ${
                     isSelected
-                      ? "bg-netflix-red text-white shadow-md shadow-black/50 font-bold"
-                      : "bg-zinc-900/90 text-zinc-300 hover:text-white hover:bg-zinc-800"
+                      ? "bg-white/[0.14] text-white font-semibold ring-1 ring-white/20"
+                      : "bg-zinc-900/90 text-zinc-300 hover:text-white hover:bg-zinc-800 font-medium"
                   }`}
                 >
                   <div className="w-7 h-5 sm:w-8 sm:h-6 rounded-md bg-zinc-950/90 p-0.5 flex items-center justify-center overflow-hidden flex-shrink-0">
@@ -280,14 +280,16 @@ export function LiveTvChannelBrowser({
                     key={cat}
                     type="button"
                     onClick={() => onSelectCategory(cat)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${
                       isSelected
-                        ? "bg-netflix-red text-white font-bold shadow-md shadow-black/50"
-                        : "bg-zinc-900/90 text-zinc-300 hover:text-white"
+                        ? "bg-white text-zinc-950 font-semibold"
+                        : "bg-zinc-900/90 text-zinc-300 hover:text-white font-medium"
                     }`}
                   >
                     <span>{cat.replace("Kênh ", "")}</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/15 text-current font-semibold">
+                    <span className={`text-[10px] font-sans tabular-nums ${
+                      isSelected ? "text-zinc-600 font-semibold" : "text-zinc-500"
+                    }`}>
                       {count}
                     </span>
                   </button>
@@ -346,10 +348,10 @@ export function LiveTvChannelBrowser({
               <button
                 type="button"
                 onClick={() => onSelectCategory("all")}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors text-left cursor-pointer ${
                   selectedCategory === "all"
-                    ? "bg-netflix-red text-white shadow-md shadow-black/50"
-                    : "text-zinc-300 hover:bg-white/5 hover:text-white"
+                    ? "bg-white text-zinc-950 font-semibold"
+                    : "text-zinc-300 hover:bg-white/5 hover:text-white font-medium"
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -357,10 +359,10 @@ export function LiveTvChannelBrowser({
                   <span>Tất cả kênh</span>
                 </div>
                 <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
+                  className={`text-[11px] font-sans tabular-nums ${
                     selectedCategory === "all"
-                      ? "bg-black/30 text-white"
-                      : "bg-white/10 text-zinc-400"
+                      ? "text-zinc-600 font-semibold"
+                      : "text-zinc-500"
                   }`}
                 >
                   {channels.length}
@@ -375,20 +377,20 @@ export function LiveTvChannelBrowser({
                     key={cat}
                     type="button"
                     onClick={() => onSelectCategory(cat)}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all text-left cursor-pointer ${
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-colors text-left cursor-pointer ${
                       isSelected
-                        ? "bg-netflix-red text-white font-bold shadow-md shadow-black/50"
-                        : "text-zinc-300 hover:bg-white/5 hover:text-white"
+                        ? "bg-white text-zinc-950 font-semibold"
+                        : "text-zinc-300 hover:bg-white/5 hover:text-white font-medium"
                     }`}
                   >
                     <span className="truncate pr-2">
                       {cat.replace("Kênh ", "")}
                     </span>
                     <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full font-semibold flex-shrink-0 ${
+                      className={`text-[11px] font-sans tabular-nums flex-shrink-0 ${
                         isSelected
-                          ? "bg-black/30 text-white"
-                          : "bg-white/10 text-zinc-400"
+                          ? "text-zinc-600 font-semibold"
+                          : "text-zinc-500"
                       }`}
                     >
                       {count}
@@ -414,7 +416,7 @@ export function LiveTvChannelBrowser({
                       : selectedCategory}
                   </span>
                 </h2>
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-netflix-red/20 text-netflix-red font-bold">
+                <span className="text-xs text-zinc-400 font-sans tabular-nums">
                   {filteredChannels.length} kênh
                 </span>
                 {totalPages > 1 && (

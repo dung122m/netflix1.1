@@ -172,25 +172,29 @@ export const MovieCastGallery: React.FC<MovieCastGalleryProps> = ({
         className="gap-2.5 sm:gap-3 py-1 pb-2 px-0.5 scroll-pl-0.5"
       >
         {displayItems.map((actor) => (
-          <Link
+          <div
             key={actor.id}
-            href={actor.href}
-            prefetch={false}
-            aria-label={`Xem hồ sơ & phim của ${actor.name}${actor.character ? ` (Vai: ${actor.character})` : ""}`}
-            className="group/card flex-none w-[100px] sm:w-[112px] md:w-[120px] transition-all duration-200 cursor-pointer flex flex-col text-left snap-start select-none"
+            className="group/card relative flex-none w-[100px] sm:w-[112px] md:w-[120px] flex flex-col text-left snap-start select-none"
           >
             {/* ẢNH AVATAR CHÂN DUNG 3:4 VỚI FALLBACK CAO CẤP */}
-            <div className="relative aspect-[3/4] w-full rounded-xl bg-zinc-900 overflow-hidden group-hover/card:shadow-md flex items-center justify-center group-hover/card:scale-[1.03] transition-transform duration-200">
-              <ActorAvatar
-                name={actor.name}
-                avatarUrl={actor.avatarUrl}
-                shape="card"
-                imageClassName="group-hover/card:scale-105 transition-transform duration-300"
-                sizes="(max-width: 640px) 105px, 130px"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover/card:opacity-100 transition-opacity pointer-events-none" />
+            <div className="relative aspect-[3/4] w-full rounded-xl bg-zinc-900 overflow-hidden">
+              <Link
+                href={actor.href}
+                prefetch={false}
+                aria-label={`Xem hồ sơ & phim của ${actor.name}${actor.character ? ` (Vai: ${actor.character})` : ""}`}
+                className="block relative w-full h-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+              >
+                <ActorAvatar
+                  name={actor.name}
+                  avatarUrl={actor.avatarUrl}
+                  shape="card"
+                  imageClassName="group-hover/card:scale-105 transition-transform duration-300"
+                  sizes="(max-width: 640px) 105px, 130px"
+                />
+                <div className="absolute -inset-px bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-0 group-hover/card:opacity-100 transition-opacity pointer-events-none" />
+              </Link>
 
-              {/* QUICK FAVORITE BUTTON: CHỈ HIỆN KHI HOVER, GIỮ KHUNG HÌNH TĨNH LUÔN SẠCH ĐẸP */}
+              {/* QUICK FAVORITE BUTTON: Nằm ngoài <Link> để hợp lệ HTML và chỉ hiện khi hover */}
               <div className="absolute top-1.5 right-1.5 z-10 pointer-events-auto">
                 <FavoriteActorButton
                   id={actor.id}
@@ -205,7 +209,12 @@ export const MovieCastGallery: React.FC<MovieCastGalleryProps> = ({
             </div>
 
             {/* TÊN DIỄN VIÊN & NHÂN VẬT */}
-            <div className="mt-2 text-center min-w-0 flex-1 flex flex-col justify-between w-full px-0.5">
+            <Link
+              href={actor.href}
+              prefetch={false}
+              tabIndex={-1}
+              className="mt-2 text-center min-w-0 flex-1 flex flex-col justify-between w-full px-0.5 cursor-pointer outline-none"
+            >
               <h4 className="text-[11.5px] sm:text-xs font-bold text-white group-hover/card:text-zinc-200 transition-colors line-clamp-1">
                 {actor.name}
               </h4>
@@ -218,8 +227,8 @@ export const MovieCastGallery: React.FC<MovieCastGalleryProps> = ({
                   Diễn viên
                 </p>
               )}
-            </div>
-          </Link>
+            </Link>
+          </div>
         ))}
       </CarouselContainer>
     </div>

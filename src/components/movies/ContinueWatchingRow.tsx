@@ -67,14 +67,16 @@ function ContinueWatchingCard({ item, index = 0, onRemove }: ContinueWatchingCar
     return mins > 0 ? `Còn ${hours}g ${mins}p` : `Còn ${hours}g`;
   })();
 
-  const statusLabel =
-    advanceToNextEpisode && targetEpisodeName
-      ? `Tiếp: ${formatEpisodeName(targetEpisodeName)}`
-      : targetEpisodeName && !isFullEpisodeLabel(targetEpisodeName)
-      ? formatEpisodeName(targetEpisodeName)
-      : progressPercent > 0
-      ? `Đã xem ${progressPercent}%`
-      : "Xem tiếp";
+  const statusLabel = (() => {
+    if (advanceToNextEpisode && targetEpisodeName) {
+      return `Tiếp: ${formatEpisodeName(targetEpisodeName)}`;
+    }
+    if (targetEpisodeName && !isFullEpisodeLabel(targetEpisodeName)) {
+      const epText = formatEpisodeName(targetEpisodeName);
+      return remainingLabel ? `${epText} • ${remainingLabel}` : epText;
+    }
+    return remainingLabel || "Xem tiếp";
+  })();
 
   const handlePosterResolved = useCallback(
     (resolvedUrl: string) => {
@@ -86,7 +88,7 @@ function ContinueWatchingCard({ item, index = 0, onRemove }: ContinueWatchingCar
   );
 
   return (
-    <div className="flex-none w-[134px] min-[380px]:w-[144px] sm:w-[155px] md:w-[172px] snap-start select-none">
+    <div className="flex-none w-[144px] sm:w-[175px] md:w-[196px] snap-start select-none">
       <MediaCard
         slug={item.slug}
         title={item.title}
@@ -105,7 +107,6 @@ function ContinueWatchingCard({ item, index = 0, onRemove }: ContinueWatchingCar
         priority={index < 8}
         progressPercent={progressPercent}
         statusText={statusLabel}
-        rightMetaText={remainingLabel}
         showQuickActions={false}
         hideEpisodeBadge={true}
         onRemove={(e) => onRemove(e, item.slug)}
@@ -230,7 +231,7 @@ function ContinueWatchingRowInner({ className }: ContinueWatchingRowProps = {}) 
         navOffsetClass="top-[38%]"
         leftAriaLabel="Cuộn danh sách đang xem sang trái"
         rightAriaLabel="Cuộn danh sách đang xem sang phải"
-        className="gap-3 sm:gap-4 px-3 sm:px-4 scroll-pl-3 sm:scroll-pl-4 py-3 sm:py-3.5"
+        className="gap-3.5 sm:gap-4 md:gap-5 px-3 sm:px-4 scroll-pl-3 sm:scroll-pl-4 py-3 sm:py-4"
       >
         {displayItems.map((item, idx) => (
           <ContinueWatchingCard key={item.slug} item={item} index={idx} onRemove={handleRemove} />

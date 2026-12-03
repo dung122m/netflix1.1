@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { Film, Compass } from "lucide-react";
 
 interface WatchSidebarTabsProps {
   isSingleEpisode?: boolean;
@@ -45,17 +44,16 @@ export function WatchSidebarTabs({
   return (
     <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-b from-zinc-900/85 via-zinc-950/90 to-black/95 p-2.5 sm:p-3 shadow-2xl backdrop-blur-xl flex flex-col h-[calc(100dvh-84px)] max-h-[calc(100dvh-84px)] overflow-hidden">
       {/* 1. THANH CHUYỂN ĐỔI HAI TAB SIDEBAR (TẬP PHIM / PHIM TƯƠNG TỰ) - TINH GỌN CHIỀU CAO */}
-      <div className="flex items-center gap-1.5 p-1 bg-zinc-950/90 rounded-2xl mb-1.5 flex-shrink-0">
+      <div className="flex items-center gap-1 p-1 bg-zinc-950/90 rounded-2xl mb-1.5 flex-shrink-0">
         <button
           type="button"
           onClick={() => setActiveTab("episodes")}
-          className={`flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-netflix-red ${
+          className={`flex-1 flex items-center justify-center gap-2 py-1.5 px-2.5 rounded-xl text-xs transition-colors cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
             activeTab === "episodes"
-              ? "bg-netflix-red text-white shadow-md shadow-black/50 font-black scale-[1.01]"
-              : "text-zinc-400 hover:text-white hover:bg-white/5"
+              ? "bg-white/[0.12] text-white font-semibold"
+              : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
           }`}
         >
-          <Film className="w-3.5 h-3.5 shrink-0" />
           <span>Tập phim</span>
           {episodeCountBadge}
         </button>
@@ -63,13 +61,12 @@ export function WatchSidebarTabs({
         <button
           type="button"
           onClick={() => setActiveTab("recommendations")}
-          className={`flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-netflix-red ${
+          className={`flex-1 flex items-center justify-center py-1.5 px-2.5 rounded-xl text-xs transition-colors cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
             activeTab === "recommendations"
-              ? "bg-netflix-red text-white shadow-md shadow-black/50 font-black scale-[1.01]"
-              : "text-zinc-400 hover:text-white hover:bg-white/5"
+              ? "bg-white/[0.12] text-white font-semibold"
+              : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
           }`}
         >
-          <Compass className="w-3.5 h-3.5 shrink-0" />
           <span>Phim tương tự</span>
         </button>
       </div>

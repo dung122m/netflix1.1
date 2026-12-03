@@ -3,7 +3,7 @@
 import React from "react";
 import { Loader2, Upload, Check, Save } from "lucide-react";
 import { PRESET_AVATARS } from "@/lib/avatarHelper";
-import { GENRE_OPTIONS, type AVAILABLE_BADGES } from "./profileConstants";
+import { GENRE_OPTIONS } from "./profileConstants";
 
 interface ProfileEditFormTabProps {
   onSubmit: (e: React.FormEvent) => void;
@@ -21,10 +21,6 @@ interface ProfileEditFormTabProps {
   setDisplayName: (val: string) => void;
   bio: string;
   setBio: (val: string) => void;
-  watchMins?: number;
-  userBadges?: string[];
-  badgeHint?: string | null;
-  toggleBadge?: (badge: (typeof AVAILABLE_BADGES)[number]) => void;
   favoriteGenres: string[];
   toggleGenre: (genre: string) => void;
   isSavingProfile: boolean;
@@ -46,10 +42,6 @@ export function ProfileEditFormTab({
   setDisplayName,
   bio,
   setBio,
-  watchMins: _watchMins,
-  userBadges: _userBadges,
-  badgeHint: _badgeHint,
-  toggleBadge: _toggleBadge,
   favoriteGenres,
   toggleGenre,
   isSavingProfile,
@@ -163,7 +155,7 @@ export function ProfileEditFormTab({
                       }}
                       className={`relative w-12 h-12 rounded-2xl overflow-hidden transition-all duration-200 cursor-pointer hover:scale-105 ${
                         isSelected
-                          ? "ring-2 ring-netflix-red scale-105 shadow-lg shadow-netflix-red/30"
+                          ? "ring-2 ring-netflix-red scale-105"
                           : "bg-zinc-900 hover:brightness-110 opacity-80 hover:opacity-100"
                       }`}
                     >
@@ -256,7 +248,7 @@ export function ProfileEditFormTab({
                 onClick={() => toggleGenre(genre)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   active
-                    ? "bg-netflix-red text-white shadow-md shadow-black/40"
+                    ? "bg-white text-zinc-950"
                     : "bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800"
                 }`}
               >
@@ -272,7 +264,7 @@ export function ProfileEditFormTab({
         <button
           type="submit"
           disabled={isSavingProfile}
-          className="px-6 py-2.5 rounded-xl bg-netflix-red hover:brightness-110 active:brightness-95 text-white text-xs sm:text-sm font-bold shadow-lg shadow-black/50 transition flex items-center gap-2 cursor-pointer disabled:opacity-50 active:scale-95"
+          className="px-6 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer disabled:opacity-50 active:scale-95"
         >
           {isSavingProfile ? (
             <>

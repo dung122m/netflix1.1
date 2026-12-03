@@ -117,7 +117,10 @@ function TeamLogo({
 }) {
   const isEsports = sport === "esports";
   const teamAsset = useMemo(() => (teamName ? getTeamAsset(teamName, sport) : null), [teamName, sport]);
-  const espTeam = useMemo(() => resolveEsportsTeam(teamName), [teamName]);
+  const espTeam = useMemo(
+    () => (!sport || sport === "esports" || sport === "other" ? resolveEsportsTeam(teamName) : null),
+    [teamName, sport]
+  );
   const flagEmoji = !isEsports && !espTeam && teamAsset?.isCountry && teamAsset?.emoji ? teamAsset.emoji : null;
 
   const validRawLogo =

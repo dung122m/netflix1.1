@@ -59,12 +59,12 @@ export function SegmentedTabs<T extends string = string>({
 
         if (isContained) {
           buttonStyle = isActive
-            ? "bg-netflix-red text-white shadow-md font-bold"
+            ? "bg-white/[0.12] text-white font-semibold"
             : "text-zinc-400 hover:text-white hover:bg-white/[0.04] font-medium";
         } else {
           buttonStyle = isActive
-            ? "bg-netflix-red text-white shadow-md shadow-black/50 font-bold"
-            : "bg-white/[0.04] text-zinc-400 hover:text-white hover:bg-white/10 font-bold";
+            ? "bg-white text-zinc-950 font-semibold"
+            : "bg-white/[0.04] text-zinc-400 hover:text-white hover:bg-white/10 font-medium";
         }
 
         const sizeStyle = isSm

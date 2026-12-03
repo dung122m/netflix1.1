@@ -89,6 +89,7 @@ export function CarouselContainer({
         style={{
           scrollbarWidth: "none",
           msOverflowStyle: "none",
+          overflowAnchor: "none",
           ...style,
         }}
       >

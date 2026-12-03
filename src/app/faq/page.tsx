@@ -9,7 +9,6 @@ import {
   Tv,
   MonitorSmartphone,
   Compass,
-  LifeBuoy,
   Film,
   BookOpen,
   Smartphone,
@@ -205,8 +204,8 @@ const FAQ_DATA: FAQItem[] = [
     categoryLabel: "Gợi Ý & Tìm Kiếm",
     question: "Hệ thống gợi ý phim thông minh hoạt động như thế nào?",
     answer:
-      "Nanaflix tự động ghi nhận lịch sử xem và đánh giá của bạn để xây dựng hồ sơ sở thích (Taste Profile). Từ đó, danh mục 'Dành Riêng Cho Bạn' (For You) trên trang chủ sẽ ưu tiên đề xuất các tác phẩm điện ảnh tương thích cao nhất về thể loại, phong cách và diễn viên yêu thích.",
-    tips: "Mẹo nhỏ: Càng xem và đánh giá nhiều phim, hệ thống gợi ý càng hiểu đúng gu thưởng thức của bạn.",
+      "Nanaflix tự động ghi nhận lịch sử xem và danh sách yêu thích của bạn để xây dựng hồ sơ sở thích (Taste Profile). Từ đó, danh mục 'Dành Riêng Cho Bạn' (For You) trên trang chủ sẽ ưu tiên đề xuất các tác phẩm điện ảnh tương thích cao nhất về thể loại, phong cách và diễn viên yêu thích.",
+    tips: "Mẹo nhỏ: Càng xem và lưu nhiều phim yêu thích, hệ thống gợi ý càng hiểu đúng gu thưởng thức của bạn.",
   },
   {
     id: "ai2",
@@ -408,14 +407,14 @@ export default function FAQPage() {
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-center gap-3">
-                        <div className={`p-2.5 rounded-2xl ${guide.bgColor} ${guide.color} flex-shrink-0`}>
-                          <Icon size={20} />
+                        <div className="p-2.5 rounded-xl bg-white/[0.06] text-zinc-200 flex-shrink-0">
+                          <Icon size={18} />
                         </div>
                         <div>
-                          <span className="text-[10px] font-sans tabular-nums font-bold px-2 py-0.5 rounded-full bg-white/[0.06] text-zinc-300">
+                          <span className="text-[11px] font-sans tabular-nums text-zinc-400">
                             {guide.badge}
                           </span>
-                          <h3 className="text-base font-bold text-white mt-1">{guide.title}</h3>
+                          <h3 className="text-base font-bold text-white mt-0.5">{guide.title}</h3>
                         </div>
                       </div>
 
@@ -425,7 +424,7 @@ export default function FAQPage() {
                           onClick={() => setOpenGuideId(isExpanded ? null : guide.id)}
                           aria-label={isExpanded ? "Thu gọn" : "Xem chi tiết"}
                           className={`p-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-400 hover:text-white transition-transform cursor-pointer ${
-                            isExpanded ? "rotate-180 bg-netflix-red/20 text-netflix-red" : ""
+                            isExpanded ? "rotate-180 bg-white/[0.14] text-white" : ""
                           }`}
                         >
                           <ChevronDown size={16} />
@@ -480,20 +479,18 @@ export default function FAQPage() {
         <section className="space-y-6">
           <div className="flex items-center justify-center gap-2 flex-wrap pb-2">
             {CATEGORIES.map((cat) => {
-              const Icon = cat.icon;
               const active = selectedCategory === cat.id;
               return (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  className={`px-4 py-2 rounded-xl text-xs transition-colors cursor-pointer ${
                     active
-                      ? "bg-netflix-red text-white shadow-md shadow-black/50 scale-[1.02]"
-                      : "bg-zinc-900/70 hover:bg-zinc-800/80 text-zinc-400 hover:text-white"
+                      ? "bg-white text-zinc-950 font-semibold"
+                      : "bg-zinc-900/70 hover:bg-zinc-800/80 text-zinc-400 hover:text-white font-medium"
                   }`}
                 >
-                  <Icon size={14} />
                   <span>{cat.label}</span>
                 </button>
               );
@@ -534,7 +531,7 @@ export default function FAQPage() {
                         className="w-full p-4 sm:p-5 text-left flex items-start justify-between gap-4 cursor-pointer select-none"
                       >
                         <div className="space-y-1 min-w-0">
-                          <span className="text-[11px] font-sans tabular-nums text-netflix-red font-medium">
+                          <span className="text-[11px] font-sans tabular-nums text-zinc-400 font-medium">
                             {faq.categoryLabel}
                           </span>
                           <h3 className="text-sm sm:text-base font-bold text-white leading-snug">
@@ -543,7 +540,7 @@ export default function FAQPage() {
                         </div>
                         <div
                           className={`p-2 rounded-xl bg-white/[0.05] text-zinc-400 flex-shrink-0 transition-transform duration-300 ${
-                            isOpen ? "rotate-180 bg-netflix-red/20 text-netflix-red" : ""
+                            isOpen ? "rotate-180 bg-white/10 text-white" : ""
                           }`}
                         >
                           <ChevronDown size={16} />
@@ -554,8 +551,8 @@ export default function FAQPage() {
                         <div className="px-5 sm:px-6 pb-6 pt-2 space-y-3 text-xs sm:text-sm text-zinc-300 leading-relaxed border-t border-white/[0.06]">
                           <p>{faq.answer}</p>
                           {faq.tips && (
-                            <div className="p-3.5 rounded-xl bg-amber-500/10 text-amber-300 text-xs flex items-start gap-2.5">
-                              <CheckCircle2 size={14} className="text-amber-400 flex-shrink-0 mt-0.5" />
+                            <div className="p-3.5 rounded-xl bg-white/[0.04] text-zinc-300 text-xs flex items-start gap-2.5">
+                              <CheckCircle2 size={14} className="text-zinc-400 flex-shrink-0 mt-0.5" />
                               <span>{faq.tips}</span>
                             </div>
                           )}
@@ -572,10 +569,9 @@ export default function FAQPage() {
         {/* ================= 5. STILL NEED HELP CTA ================= */}
         <section className="p-5 sm:p-10 rounded-3xl bg-zinc-900/60 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-1.5 text-center md:text-left">
-            <div className="flex items-center justify-center md:justify-start gap-2 text-netflix-red text-xs font-semibold">
-              <LifeBuoy size={14} />
-              <span>Chưa Tìm Thấy Lời Giải Đáp?</span>
-            </div>
+            <span className="block text-zinc-400 text-xs font-medium">
+              Chưa Tìm Thấy Lời Giải Đáp?
+            </span>
             <h3 className="text-lg sm:text-xl font-bold text-white">
               Gửi thông tin sự cố trực tiếp tới đội ngũ kỹ thuật Nanaflix
             </h3>

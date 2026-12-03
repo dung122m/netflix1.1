@@ -338,7 +338,7 @@ export const CinemaIframeOrFallbackStage: React.FC<
             <button
               type="button"
               onClick={onRestoreNativeHls}
-              className={`absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600/90 hover:bg-emerald-600 text-white text-xs font-bold shadow-lg backdrop-blur-md transition-opacity duration-300 cursor-pointer ${showControls || !isPlaying
+              className={`absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold shadow-lg backdrop-blur-md transition-opacity duration-300 cursor-pointer ${showControls || !isPlaying
                 ? "opacity-100"
                 : "opacity-0 pointer-events-none"
                 }`}

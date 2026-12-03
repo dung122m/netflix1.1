@@ -129,7 +129,7 @@ export function MyListCollectionsTab({
               return (
                 <div
                   key={col.id}
-                  className="group/card relative flex flex-col w-full select-none cursor-pointer hover:scale-[1.02] hover:-translate-y-0.5 hover:z-20 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transform-none"
+                  className="group/card relative flex flex-col w-full select-none cursor-pointer transition-colors duration-200"
                 >
                   {/* KHỐI POSTER DỌC 2:3 CHO BỘ SƯU TẬP (CHUẨN ĐỒNG BỘ TRANG CHỦ) */}
                   <div className="relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-zinc-950 bg-gradient-to-br from-zinc-800/70 via-zinc-900 to-zinc-950 group-hover/card:shadow-[0_12px_28px_rgba(0,0,0,0.85)] transition-all duration-300">

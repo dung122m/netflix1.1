@@ -7,7 +7,7 @@ import { Footer } from "@/components/layout/Footer";
 export const metadata: Metadata = {
   title: "Hồ Sơ & Cài Đặt Trình Phát Cloud - Nanaflix",
   description:
-    "Quản lý hồ sơ cá nhân, kho avatar, bộ danh hiệu cày phim và tùy biến đồng bộ trình phát video Cloud trên Nanaflix.",
+    "Quản lý hồ sơ cá nhân, kho avatar và tùy biến đồng bộ trình phát video Cloud trên Nanaflix.",
 };
 
 export default function ProfilePage() {

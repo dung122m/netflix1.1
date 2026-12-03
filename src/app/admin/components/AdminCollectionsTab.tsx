@@ -84,7 +84,7 @@ export const AdminCollectionsTab: React.FC<AdminCollectionsTabProps> = React.mem
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-xs font-bold text-amber-400 px-2 py-0.5 rounded-full bg-amber-500/10">
+                    <span className="text-xs font-medium text-zinc-400 font-sans tabular-nums">
                       {col.movies?.length || 0} phim
                     </span>
                     <span className="text-[10px] text-zinc-500">{formatDate(col.updatedAt)}</span>

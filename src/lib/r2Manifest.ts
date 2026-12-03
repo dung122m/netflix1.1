@@ -54,11 +54,10 @@ export function getR2TeamLogoUrl(
   const collapsed = tokens.join("");
   const kebab = tokens.join("-");
 
+  const normalizedSport = (sport || "").toLowerCase().trim();
   const categories =
-    sport === "basketball"
-      ? ["teams/basketball", "teams/football", "teams/esports"]
-      : sport === "esports"
-      ? ["teams/esports", "teams/football", "teams/basketball"]
+    normalizedSport && normalizedSport !== "other"
+      ? [`teams/${normalizedSport}`]
       : ["teams/football", "teams/basketball", "teams/esports"];
 
   for (const cat of categories) {

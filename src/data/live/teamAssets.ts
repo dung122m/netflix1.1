@@ -11,6 +11,7 @@ export interface TeamAsset {
   emoji?: string;     // Cờ quốc gia emoji (VD: 🇻🇳, 🇯🇵, 🇰🇷, 🇸🇩, 🇹🇿) hoặc icon đặc thù
   logo?: string;      // Logo SVG/PNG/WebP của CLB hoặc đội bóng
   isCountry?: boolean;
+  sport?: "football" | "basketball" | "american_football" | "hockey" | "tennis" | "esports";
 }
 
 import {
@@ -414,6 +415,22 @@ for (const country of NATIONAL_TEAMS_DATA) {
   }
 }
 
+function inferClubSport(emoji?: string): TeamAsset["sport"] {
+  if (emoji === "🏀") return "basketball";
+  if (emoji === "🏈") return "american_football";
+  if (emoji === "🏒") return "hockey";
+  if (emoji === "🎾") return "tennis";
+  if (emoji === "🎮") return "esports";
+  return "football";
+}
+
+function isAssetCompatibleWithSport(asset: TeamAsset, targetSport?: string | null): boolean {
+  const s = (targetSport || "").toLowerCase().trim();
+  if (!s || s === "other") return true;
+  if (asset.isCountry) return s !== "esports";
+  return (asset.sport || "football") === s;
+}
+
 // Đăng ký toàn bộ CLB
 for (const club of CLUBS_DATA) {
   const asset: TeamAsset = {
@@ -421,6 +438,7 @@ for (const club of CLUBS_DATA) {
     logo: club.logo,
     emoji: club.emoji,
     isCountry: false,
+    sport: inferClubSport(club.emoji),
   };
   TEAM_ASSETS_MAP.set(normalizeTeamKey(club.name), asset);
   for (const alias of club.aliases) {
@@ -440,48 +458,59 @@ for (const club of CLUBS_DATA) {
 export function getTeamAsset(rawTeamName?: string | null, sport?: string | null): TeamAsset | null {
   if (!rawTeamName) return null;
 
-  // 0. Ưu tiên tra cứu đội tuyển thể thao điện tử (Esports) để nhận diện chính xác logo và ngăn cờ quốc gia
-  const esp = resolveEsportsTeam(rawTeamName);
-  if (esp) {
-    return {
-      name: esp.name,
-      logo: esp.logo,
-      emoji: "🎮",
-      isCountry: false,
-    };
+  const targetSport = (sport || "").toLowerCase().trim();
+  const hasExplicitSport = Boolean(targetSport && targetSport !== "other");
+
+  // 0. Ưu tiên tra cứu đội tuyển thể thao điện tử (Esports) khi không bị khóa vào môn khác
+  if (!hasExplicitSport || targetSport === "esports") {
+    const esp = resolveEsportsTeam(rawTeamName);
+    if (esp) {
+      return {
+        name: esp.name,
+        logo: esp.logo,
+        emoji: "🎮",
+        isCountry: false,
+        sport: "esports",
+      };
+    }
   }
 
   const key = normalizeTeamKey(rawTeamName);
   if (!key) return null;
 
-  // 1. Exact match trên key đã chuẩn hóa O(1)
+  // 1. Exact match trên key đã chuẩn hóa O(1), bắt buộc khớp bộ môn nếu đã xác định sport
   const mapped = TEAM_ASSETS_MAP.get(key);
-  if (mapped && mapped.logo) {
-    return mapped;
+  const compatibleMapped =
+    mapped && isAssetCompatibleWithSport(mapped, targetSport) ? mapped : null;
+  if (compatibleMapped && compatibleMapped.logo) {
+    return compatibleMapped;
   }
 
-  // 2. Tra cứu R2 CDN thông minh đa tầng (hỗ trợ basketball, football, esports...)
-  const r2Logo = resolveR2Logo(rawTeamName, sport || undefined);
+  // 2. Tra cứu R2 CDN thông minh theo đúng bộ môn thể thao
+  const r2Logo = resolveR2Logo(rawTeamName, hasExplicitSport ? targetSport : undefined);
   if (r2Logo) {
     return {
-      name: mapped?.name || rawTeamName,
+      name: compatibleMapped?.name || rawTeamName,
       logo: r2Logo,
-      emoji: mapped?.emoji,
-      isCountry: Boolean(mapped?.isCountry),
+      emoji: compatibleMapped?.emoji,
+      isCountry: Boolean(compatibleMapped?.isCountry),
+      sport: compatibleMapped?.sport,
     };
   }
 
-  // 3. Tra cứu ĐTQG fallback
-  const nat = resolveNationalTeam(rawTeamName);
-  if (nat) {
-    return {
-      name: nat.name,
-      emoji: nat.emoji,
-      isCountry: true,
-    };
+  // 3. Tra cứu ĐTQG fallback (cờ quốc gia dùng chung cho các môn ĐTQG, trừ esports)
+  if (targetSport !== "esports") {
+    const nat = resolveNationalTeam(rawTeamName);
+    if (nat) {
+      return {
+        name: nat.name,
+        emoji: nat.emoji,
+        isCountry: true,
+      };
+    }
   }
 
-  return mapped || null;
+  return compatibleMapped || null;
 }
 
 /**

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Film } from "lucide-react";
 import { PlayerScrubBar, PlayerTimeDisplay } from "./PlayerScrubBar";
 import { Tooltip } from "@/components/ui/Tooltip";
 import {
@@ -103,8 +102,6 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
     knownDuration,
     embedSrc,
     videoRef,
-    title,
-    activeEpisodeName,
     prevEpisode,
     nextEpisode,
     onTogglePlayPause,
@@ -174,46 +171,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
           isOverlayVisible ? "opacity-100" : "opacity-0"
         }`}
       >
-        {/* 1. TOP HEADER OVERLAY (YOUTUBE CINEMA TITLE & BADGES) */}
-        <div
-          data-player-control="true"
-          onClick={(e) => {
-            e.stopPropagation();
-            onUserInteraction?.();
-          }}
-          className="pointer-events-auto absolute top-0 inset-x-0 w-full bg-gradient-to-b from-black/80 via-black/40 to-transparent pt-2.5 pb-8 px-3.5 sm:px-6 flex items-center justify-between z-10 transition-all"
-          style={{
-            paddingTop: "max(0.75rem, env(safe-area-inset-top, 0.75rem))",
-            paddingLeft: "max(1rem, env(safe-area-inset-left, 1rem))",
-            paddingRight: "max(1rem, env(safe-area-inset-right, 1rem))",
-          }}
-        >
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 pr-3">
-            <span className="flex items-center justify-center w-6 h-6 rounded-lg bg-white/10 text-white/90 shrink-0 shadow-sm">
-              <Film className="w-3.5 h-3.5" />
-            </span>
-            <div className="flex items-center gap-2 min-w-0">
-              <h2 className="text-white font-semibold text-xs sm:text-sm md:text-base tracking-tight truncate max-w-[160px] min-[380px]:max-w-[220px] sm:max-w-md drop-shadow-md">
-                {title || "Đang phát"}
-              </h2>
-              {activeEpisodeName && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/10 text-zinc-200 text-[11px] sm:text-xs font-medium tracking-tight shrink-0 drop-shadow-sm">
-                  {activeEpisodeName}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {currentQualityIndex !== -1 && currentQualityLabel && (
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="px-2 py-0.5 rounded-md bg-white/10 text-white/90 font-bold text-[11px] tracking-wider uppercase backdrop-blur-md shadow-sm">
-                {currentQualityLabel}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* 2. CENTER PLAYBACK CONTROLS (CHUẨN MOBILE TỐI GIẢN: CHỈ DUY NHẤT 1 NÚT PLAY/PAUSE - LUÔN HIỂN THỊ TRÊN MOBILE KỂ CẢ FULLSCREEN) */}
+        {/* 1. CENTER PLAYBACK CONTROLS (CHUẨN MOBILE TỐI GIẢN: CHỈ DUY NHẤT 1 NÚT PLAY/PAUSE - LUÔN HIỂN THỊ TRÊN MOBILE KỂ CẢ FULLSCREEN) */}
         {isBuffering ? (
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none z-10 flex flex-col items-center justify-center">
             <div className="w-12 h-12 sm:w-14 sm:h-14 border-[3px] border-white/20 border-t-white rounded-full animate-spin shadow-2xl" />

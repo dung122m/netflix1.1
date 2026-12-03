@@ -23,6 +23,7 @@ import {
   isOffensiveCommentatorName,
 } from "@/services/live/football/service";
 import { resolveCanonicalTournament, isGenericSportTournament } from "@/services/live/football/canonicalLeagues";
+import { enrichMatchLogosSync } from "@/services/live/football/footballLogoService";
 import { getTeamAsset, TOTAL_MAPPED_TEAMS } from "@/data/live/teamAssets";
 
 describe("Nanaflix Live Match Status & Timeline System", () => {
@@ -2641,6 +2642,69 @@ describe("Nanaflix Hotfix: Live Event Lifecycle & Ballon d'Or Regression Tests",
     const tl133 = getMatchTimeline(kickoff133mAgo, "unknown", "unknown", baseNow, false, "football");
     assert.equal(tl133, "finished", "Football match at 133m elapsed without livescore must be finished");
     assert.equal(isMatchInLiveWindow(tl133, kickoff133mAgo, baseNow), false, "Finished football match must NOT appear in live window");
+  });
+
+  // 13. Bóng chuyền có tên CLB/thành phố trùng V-League (VD: TP. Hồ Chí Minh vs Hà Nội) không bị nhận nhầm thành V-League
+  it("13. Bóng chuyền trùng tên CLB/thành phố V-League luôn giữ sport='volleyball', giải 'Bóng Chuyền' và gộp luồng gắn nhầm ⚽", () => {
+    const rawStreams = [
+      {
+        rawTitle: "🟢 14:00 03/12 🏐 TP. Hồ Chí Minh vs Hà Nội (Chuối Lửa)",
+        url: "https://cdn.example.com/vb1.m3u8",
+        effectiveUrl: "https://cdn.example.com/vb1.m3u8",
+        group: "Chuối Chiên TV",
+        rawLogo: "https://media.example.com/vb-shared.png",
+      },
+      {
+        rawTitle: "🟢 14:00 03/12 🏐 TP.HCM vs Hà Nội (LÝ LIỀU LĨNH)",
+        url: "https://cdn.example.com/vb2.m3u8",
+        effectiveUrl: "https://cdn.example.com/vb2.m3u8",
+        group: "Phá Làng TV",
+        rawLogo: "",
+      },
+      {
+        rawTitle: "🟢 14:00 03/12 ⚽ TP. Hồ Chí Minh vs Hà Nội (Kai)",
+        url: "https://cdn.example.com/vb3.m3u8",
+        effectiveUrl: "https://cdn.example.com/vb3.m3u8",
+        group: "Sao Kê TV",
+        rawLogo: "https://media.example.com/vb-shared.png",
+      },
+    ];
+
+    const { matches } = normalizeAndMergeStreams(rawStreams, baseNow);
+    assert.equal(matches.length, 1, "Các luồng cùng trận bóng chuyền 14:00 phải gộp thành 1 thẻ");
+    assert.equal(matches[0].sport, "volleyball");
+    const canonical = resolveCanonicalTournament({
+      tournament: matches[0].tournament,
+      title: matches[0].title,
+      sport: matches[0].sport,
+      team1: matches[0].team1,
+      team2: matches[0].team2,
+    });
+    assert.equal(canonical, "Bóng Chuyền", "Bóng chuyền không bao giờ bị gán nhãn V-League");
+  });
+
+  // 14. Cách ly logo theo bộ môn: trận Bóng Chuyền không bao giờ lấy nhầm logo CLB bóng đá
+  it("14. enrichMatchLogosSync & getTeamAsset cách ly logo theo bộ môn (volleyball không lấy logo bóng đá)", () => {
+    assert.equal(getTeamAsset("Hà Nội", "volleyball"), null, "Hà Nội ở bóng chuyền không được lấy logo Hà Nội FC");
+    assert.equal(getTeamAsset("Công An TPHCM", "volleyball"), null, "Công An TPHCM ở bóng chuyền không được lấy logo bóng đá");
+    assert.equal(getTeamAsset("Việt Nam", "volleyball")?.emoji, "🇻🇳", "ĐTQG Việt Nam vẫn giữ cờ ở bóng chuyền");
+    assert.equal(getTeamAsset("Hà Nội", "football")?.name, "Hà Nội FC", "Hà Nội ở bóng đá vẫn map về Hà Nội FC");
+
+    const vbMatches = [
+      {
+        team1: "Công An TPHCM",
+        team2: "Hà Nội",
+        homeLogo: "https://imgts.sportpulseapiz.com/volleyball/team/kjw2r0nho0yqz84/image/small",
+        awayLogo: "",
+        sport: "volleyball",
+      },
+    ];
+    enrichMatchLogosSync(vbMatches);
+    assert.equal(
+      vbMatches[0].homeLogo,
+      "https://imgts.sportpulseapiz.com/volleyball/team/kjw2r0nho0yqz84/image/small",
+    );
+    assert.equal(vbMatches[0].awayLogo, "", "awayLogo của bóng chuyền không được điền logo Hà Nội FC");
   });
 });
 

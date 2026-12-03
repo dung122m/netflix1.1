@@ -19,7 +19,6 @@ import {
 import { NanaflixBrandLogo } from "@/components/layout/NetflixLogo";
 import { NavSearchBar } from "@/components/navbar/NavSearchBar";
 import { NavUserMenu } from "@/components/navbar/NavUserMenu";
-import { AccentStudio } from "@/components/navbar/AccentStudio";
 import { NavMobileMenu } from "@/components/navbar/NavMobileMenu";
 import { useAuth } from "@/context/AuthContext";
 import { subscribeUserNotifications } from "@/services/notificationService";
@@ -204,11 +203,6 @@ const NavbarInner: React.FC = () => {
             setIsSearchExpanded={setIsSearchExpanded}
             onOpenMobileSearch={handleOpenMobileSearch}
           />
-
-          {/* ACCENT STUDIO COMPACT (ĐỔI MÀU GIAO DIỆN) - ẨN TRÊN MOBILE, CHỈ HIỆN TỪ SM TRỞ LÊN */}
-          <div className="hidden sm:flex items-center">
-            <AccentStudio />
-          </div>
 
           {/* ISOLATED NOTIFICATION CENTER */}
           <NavNotifications />

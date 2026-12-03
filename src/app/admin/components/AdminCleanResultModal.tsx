@@ -23,10 +23,10 @@ export const AdminCleanResultModal: React.FC<AdminCleanResultModalProps> = React
         subtitle={
           <span>
             Đã quét <strong className="text-white">{cleanResult.scannedCount}</strong> bình luận • Đã xóa sạch{" "}
-            <strong className="text-red-400">{cleanResult.deletedCount}</strong> vi phạm
+            <strong className="text-white">{cleanResult.deletedCount}</strong> vi phạm
           </span>
         }
-        icon={<ShieldAlert className="w-5 h-5 text-red-400" />}
+        icon={<ShieldAlert className="w-5 h-5 text-zinc-300" />}
         bodyClassName="p-4 sm:p-6 space-y-3 max-h-[70vh] overflow-y-auto"
         footer={
           <button
@@ -46,12 +46,12 @@ export const AdminCleanResultModal: React.FC<AdminCleanResultModalProps> = React
           {cleanResult.deletedItems.map((item, idx) => (
             <div
               key={item.id || idx}
-              className="p-3.5 rounded-2xl bg-red-950/20 text-xs space-y-2"
+              className="p-3.5 rounded-2xl bg-zinc-900/75 text-xs space-y-2"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-white">{item.userName}</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 font-semibold">
+                  <span className="text-[10px] px-2 py-0.5 rounded bg-white/[0.08] text-zinc-300 font-medium">
                     {item.reason}
                   </span>
                 </div>

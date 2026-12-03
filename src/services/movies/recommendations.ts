@@ -5,6 +5,11 @@ import { queryMoviesByActor } from "@/services/aiActorService";
 import { getTmdbMovieRecommendations, getDirectorFilmographyFromTmdb } from "@/services/tmdbService";
 import { enrichMovieListPosters } from "@/services/movies/posterEnrichment";
 import { cacheService } from "@/lib/cache";
+import {
+  deduplicateMovieItems,
+  extractMovieIdentityKeys,
+  isMovieInSeenSet,
+} from "@/lib/movieMedia";
 
 export interface TaxonomyRef {
   name: string;
@@ -87,7 +92,7 @@ interface RecommendationCacheEntry {
 
 export type RecommendationCacheStatus = "HIT" | "STALE" | "MISS";
 
-// Module-level L1 memory cache v13 (SWR: 30 phút tươi, 4 giờ stale)
+// Module-level L1 memory cache v14 (SWR: 30 phút tươi, 4 giờ stale)
 const recommendationsL1Cache = new Map<string, RecommendationCacheEntry>();
 
 // Module-level in-flight Promise map: Khử trùng lặp request đang chạy trên server
@@ -101,6 +106,9 @@ interface ItemTaxonomy {
 interface GenericCandidateMovie {
   slug?: string;
   name?: string;
+  origin_name?: string;
+  year?: number | string;
+  type?: string;
   category?: ItemTaxonomy[];
   genre?: string;
   country?: ItemTaxonomy[] | string;
@@ -108,7 +116,7 @@ interface GenericCandidateMovie {
 }
 
 const MARTIAL_ARTS_REGEX = /võ thuật|kung fu|martial|quyền|kiếm hiệp/i;
-const REDIS_REC_PREFIX = "movie:recommendations:v13:";
+const REDIS_REC_PREFIX = "movie:recommendations:v14:";
 
 function hasMartialArtsSignal(body?: Partial<RecommendationsRequestPayload>): boolean {
   if (!body) return false;
@@ -152,12 +160,110 @@ function movieMatchesTargetCountry(item: GenericCandidateMovie, targetSlug: stri
   });
 }
 
+function cloneCandidateForDedupe(
+  item: GenericCandidateMovie,
+  extraFlags?: Record<string, unknown>
+): GenericCandidateMovie {
+  const cloned: GenericCandidateMovie = {
+    ...item,
+    ...(extraFlags || {}),
+  };
+  if (item.tmdb && typeof item.tmdb === "object") {
+    cloned.tmdb = { ...(item.tmdb as Record<string, unknown>) };
+  }
+  if (item.imdb && typeof item.imdb === "object") {
+    cloned.imdb = { ...(item.imdb as Record<string, unknown>) };
+  }
+  return cloned;
+}
+
+export interface RecommendationDeduplicationInput {
+  currentMovie: {
+    slug?: string;
+    title?: string;
+    originName?: string;
+    year?: number | string;
+    tmdbId?: number | string;
+  };
+  tmdbRecs?: GenericCandidateMovie[];
+  genreItems?: GenericCandidateMovie[];
+  countryItems?: GenericCandidateMovie[];
+  actorItems?: GenericCandidateMovie[];
+  directorItems?: GenericCandidateMovie[];
+  martialArtsItems?: GenericCandidateMovie[];
+}
+
+export function deduplicateRecommendationCandidates({
+  currentMovie,
+  tmdbRecs,
+  genreItems,
+  countryItems,
+  actorItems,
+  directorItems,
+  martialArtsItems,
+}: RecommendationDeduplicationInput): {
+  items: GenericCandidateMovie[];
+  tmdbIdentityKeys: Set<string>;
+  actorIdentityKeys: Set<string>;
+  directorIdentityKeys: Set<string>;
+} {
+  const currentMovieKeys = new Set<string>(
+    extractMovieIdentityKeys({
+      slug: currentMovie.slug,
+      name: currentMovie.title,
+      origin_name: currentMovie.originName,
+      year: currentMovie.year,
+      tmdb: currentMovie.tmdbId ? { id: currentMovie.tmdbId } : undefined,
+    })
+  );
+
+  const tmdbIdentityKeys = new Set<string>();
+  const actorIdentityKeys = new Set<string>();
+  const directorIdentityKeys = new Set<string>();
+  const rawPool: GenericCandidateMovie[] = [];
+
+  const collectCandidates = (
+    items: GenericCandidateMovie[] | undefined,
+    extraFlags?: Record<string, unknown>,
+    identityTracker?: Set<string>
+  ) => {
+    for (const item of items || []) {
+      if (!item?.slug) continue;
+      if (currentMovieKeys.size > 0 && isMovieInSeenSet(item, currentMovieKeys)) {
+        continue;
+      }
+      if (identityTracker) {
+        for (const key of extractMovieIdentityKeys(item)) {
+          identityTracker.add(key);
+        }
+      }
+      rawPool.push(cloneCandidateForDedupe(item, extraFlags));
+    }
+  };
+
+  // Thứ tự ưu tiên nguồn giữ nguyên; sau đó khử trùng theo danh tính phim (slug, TMDb/IMDb ID, tên + năm)
+  collectCandidates(tmdbRecs, { _isTmdbRec: true }, tmdbIdentityKeys);
+  collectCandidates(genreItems);
+  collectCandidates(countryItems);
+  collectCandidates(actorItems, { _isActorRec: true, isActorFilmography: true }, actorIdentityKeys);
+  collectCandidates(directorItems, { _isDirectorRec: true }, directorIdentityKeys);
+  collectCandidates(martialArtsItems);
+
+  return {
+    items: deduplicateMovieItems(rawPool) as GenericCandidateMovie[],
+    tmdbIdentityKeys,
+    actorIdentityKeys,
+    directorIdentityKeys,
+  };
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function computeMovieRecommendations(body: any): Promise<RecommendationsData> {
   try {
     const {
       currentMovieSlug,
       currentMovieTitle,
+      currentMovieOriginName,
       categories = [],
       countries = [],
       primaryActor,
@@ -240,71 +346,38 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
         : Promise.resolve(null),
     ]);
 
-    // 4. Khử trùng lặp và loại bỏ phim hiện tại
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const dedupedMap = new Map<string, any>();
-
-    // 4.1 Ưu tiên nạp đề xuất TMDB đã đối chiếu catalog trước
-    for (const item of tmdbRecs || []) {
-      if (item?.slug && item.slug !== currentMovieSlug && !dedupedMap.has(item.slug)) {
-        dedupedMap.set(item.slug, { ...item, _isTmdbRec: true });
-      }
-    }
-
-    for (const res of genreResults) {
-      for (const item of res?.items || []) {
-        if (item?.slug && item.slug !== currentMovieSlug && !dedupedMap.has(item.slug)) {
-          dedupedMap.set(item.slug, item);
-        }
-      }
-    }
-
-    for (const res of countryResults) {
-      for (const item of res?.items || []) {
-        if (item?.slug && item.slug !== currentMovieSlug && !dedupedMap.has(item.slug)) {
-          dedupedMap.set(item.slug, item);
-        }
-      }
-    }
-
-    // Nạp danh sách phim theo diễn viên thực tế
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const actorItems: any[] = Array.isArray(actorResult)
+    // 4. Khử trùng lặp theo danh tính ngữ nghĩa (slug, TMDb/IMDb ID, tên gốc + năm) và loại bỏ phim hiện tại
+    const genreItems = genreResults.flatMap((res) => res?.items || []);
+    const countryItems = countryResults.flatMap((res) => res?.items || []);
+    const actorItems: GenericCandidateMovie[] = Array.isArray(actorResult)
       ? actorResult
       : // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (actorResult as any)?.items || [];
-    const verifiedActorSlugs = new Set<string>();
-    for (const item of actorItems) {
-      if (item?.slug && item.slug !== currentMovieSlug) {
-        verifiedActorSlugs.add(item.slug);
-        if (!dedupedMap.has(item.slug)) {
-          dedupedMap.set(item.slug, { ...item, _isActorRec: true, isActorFilmography: true });
-        }
-      }
-    }
-
-    // Nạp danh sách phim theo đạo diễn thực tế
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const directorItems: any[] = Array.isArray(directorResult)
+    const directorItems: GenericCandidateMovie[] = Array.isArray(directorResult)
       ? directorResult
       : // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (directorResult as any)?.items || [];
-    const verifiedDirectorSlugs = new Set<string>();
-    for (const item of directorItems) {
-      if (item?.slug && item.slug !== currentMovieSlug) {
-        verifiedDirectorSlugs.add(item.slug);
-        if (!dedupedMap.has(item.slug)) {
-          dedupedMap.set(item.slug, { ...item, _isDirectorRec: true });
-        }
-      }
-    }
 
-    // Pool võ thuật bổ sung (chỉ active khi srcHasMartialArts = true)
-    for (const item of martialArtsResult?.items || []) {
-      if (item?.slug && item.slug !== currentMovieSlug && !dedupedMap.has(item.slug)) {
-        dedupedMap.set(item.slug, item);
-      }
-    }
+    const {
+      items: dedupedItems,
+      tmdbIdentityKeys,
+      actorIdentityKeys,
+      directorIdentityKeys,
+    } = deduplicateRecommendationCandidates({
+      currentMovie: {
+        slug: currentMovieSlug,
+        title: currentMovieTitle,
+        originName: currentMovieOriginName,
+        year,
+        tmdbId,
+      },
+      tmdbRecs,
+      genreItems,
+      countryItems,
+      actorItems,
+      directorItems,
+      martialArtsItems: martialArtsResult?.items || [],
+    });
 
     // 5. Chuẩn bị tiêu chuẩn so khớp
     const mainGenre = targetCategories[0];
@@ -335,10 +408,11 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const scoredItems: any[] = [];
 
-    for (const item of dedupedMap.values()) {
+    for (const item of dedupedItems) {
+      const isTmdbRec = Boolean(item._isTmdbRec || isMovieInSeenSet(item, tmdbIdentityKeys));
       let hasActorMatch = false;
       if (primaryActor) {
-        if (verifiedActorSlugs.has(item.slug)) {
+        if (isMovieInSeenSet(item, actorIdentityKeys)) {
           hasActorMatch = true;
         } else {
           const itemActors: string[] = Array.isArray(item.actor)
@@ -354,7 +428,7 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
 
       let hasDirectorMatch = false;
       if (normDirector) {
-        if (verifiedDirectorSlugs.has(item.slug)) {
+        if (isMovieInSeenSet(item, directorIdentityKeys)) {
           hasDirectorMatch = true;
         } else {
           const itemDirectors: string[] = Array.isArray(item.director)
@@ -372,7 +446,7 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
       const hasExactTargetCountry = movieMatchesTargetCountry(item, mainCountrySlug, mainCountryName);
 
       let matchedGenreCount = 0;
-      const itemCategories = Array.isArray(item.category)
+      const itemCategories: ItemTaxonomy[] = Array.isArray(item.category)
         ? item.category
         : typeof item.genre === "string"
         ? item.genre.split(",").map((g: string) => ({ name: g.trim() }))
@@ -426,7 +500,7 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
       );
 
       let score = 0;
-      if (item._isTmdbRec) score += 8;
+      if (isTmdbRec) score += 8;
       if (hasActorMatch) score += 8;
       if (hasDirectorMatch) score += 8;
       score += matchedGenreCount * 3;
@@ -564,7 +638,7 @@ export function getCanonicalRecommendationsCacheKey(body: any): string {
   const srcHasMartialArts = hasMartialArtsSignal(body);
 
   const canonicalObj = {
-    v: 12,
+    v: 13,
     slug: String(currentMovieSlug).toLowerCase().trim(),
     tmdbId: String(tmdbId || "").trim(),
     tmdbType: String(tmdbType || "").toLowerCase().trim(),

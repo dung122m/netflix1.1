@@ -178,8 +178,12 @@ export function resolveR2Logo(teamName: string, sport?: string): string | null {
   const canonical = toCanonicalSlug(teamName);
   const tokens = extractCoreTokens(teamName);
 
-  // 2. Thử các prefix phổ biến
-  const sports = sport ? [sport.toLowerCase()] : ["football", "basketball", "esports"];
+  // 2. Thử các prefix phổ biến (chỉ fallback đa môn khi chưa rõ sport)
+  const normalizedSport = (sport || "").toLowerCase().trim();
+  const sports =
+    normalizedSport && normalizedSport !== "other"
+      ? [normalizedSport]
+      : ["football", "basketball", "esports"];
 
   for (const s of sports) {
     // Kebab match: teams/basketball/detroit-pistons.png

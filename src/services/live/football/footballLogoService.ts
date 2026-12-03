@@ -545,56 +545,71 @@ export async function resolveDynamicSportsLogo(name: string, sport?: string): Pr
  * Tầng 3: Curated team assets & R2 CDN (0ms)
  * Tầng 4: Dynamic APIs (ESPN, TheSportsDB, Wikimedia)
  */
+function getScopedLogoCacheKey(key: string, sport?: string | null): string {
+  const s = (sport || "").toLowerCase().trim();
+  if (!s || s === "football" || s === "other" || s === "all") {
+    return key;
+  }
+  return `${s}:${key}`;
+}
+
 export async function resolveTeamLogo(teamName: string, sport?: string): Promise<string> {
   if (!teamName) return "";
 
-  // 1. Tra cứu logo Esports curated (0ms)
-  const esp = resolveEsportsTeam(teamName);
-  if (esp?.logo) {
-    const key = normalizeTeamKey(teamName);
-    if (key) {
-      STATIC_CLUB_LOGOS[key] = esp.logo;
-      setCachedLogo(`${sport || "all"}:${key}`, esp.logo);
+  const normalizedSport = (sport || "").toLowerCase().trim();
+  const isEsportsOrGeneric = !normalizedSport || normalizedSport === "esports" || normalizedSport === "other";
+  const isFootballOrGeneric = !normalizedSport || normalizedSport === "football" || normalizedSport === "other";
+
+  // 1. Tra cứu logo Esports curated (0ms) - chỉ khi không thuộc môn thể thao khác
+  if (isEsportsOrGeneric) {
+    const esp = resolveEsportsTeam(teamName);
+    if (esp?.logo) {
+      const key = normalizeTeamKey(teamName);
+      if (key) {
+        const scopedKey = getScopedLogoCacheKey(key, normalizedSport);
+        STATIC_CLUB_LOGOS[scopedKey] = esp.logo;
+        setCachedLogo(`${normalizedSport || "all"}:${key}`, esp.logo);
+      }
+      return esp.logo;
     }
-    return esp.logo;
   }
 
   const key = normalizeTeamKey(teamName);
   if (!key) return "";
+  const scopedKey = getScopedLogoCacheKey(key, normalizedSport);
 
-  // 2. Tra cứu RAM cache L1 (0ms)
-  if (STATIC_CLUB_LOGOS[key]) {
-    setCachedLogo(`${sport || "all"}:${key}`, STATIC_CLUB_LOGOS[key]);
-    return STATIC_CLUB_LOGOS[key];
+  // 2. Tra cứu RAM cache L1 (0ms, cách ly theo bộ môn)
+  if (STATIC_CLUB_LOGOS[scopedKey]) {
+    setCachedLogo(`${normalizedSport || "all"}:${key}`, STATIC_CLUB_LOGOS[scopedKey]);
+    return STATIC_CLUB_LOGOS[scopedKey];
   }
 
   // 3. Tra cứu curated TeamAsset từ teamAssets.ts (0ms O(1))
   const asset = getTeamAsset(teamName, sport);
   if (asset?.logo) {
-    STATIC_CLUB_LOGOS[key] = asset.logo;
-    setCachedLogo(`${sport || "all"}:${key}`, asset.logo);
+    STATIC_CLUB_LOGOS[scopedKey] = asset.logo;
+    setCachedLogo(`${normalizedSport || "all"}:${key}`, asset.logo);
     return asset.logo;
   }
 
   // 4. Tra cứu từ Cloudflare R2 Manifest (0ms O(1))
   const r2Logo = getR2TeamLogoUrl(teamName, sport);
   if (r2Logo) {
-    STATIC_CLUB_LOGOS[key] = r2Logo;
-    setCachedLogo(`${sport || "all"}:${key}`, r2Logo);
+    STATIC_CLUB_LOGOS[scopedKey] = r2Logo;
+    setCachedLogo(`${normalizedSport || "all"}:${key}`, r2Logo);
     return r2Logo;
   }
 
-  // 5. Kiểm tra in-memory cache
-  if (LOGO_CACHE.has(key)) return LOGO_CACHE.get(key) || "";
-  const dynamicCached = getCachedLogo(`${sport || "all"}:${key}`);
+  // 5. Kiểm tra in-memory cache (cách ly theo bộ môn)
+  if (LOGO_CACHE.has(scopedKey)) return LOGO_CACHE.get(scopedKey) || "";
+  const dynamicCached = getCachedLogo(`${normalizedSport || "all"}:${key}`);
   if (dynamicCached !== null) return dynamicCached;
 
-  // 6. Basketball, Esports hoặc Tennis -> Dynamic Resolver
-  const s = (sport || "").toLowerCase();
-  if (s === "basketball" || s === "esports" || s === "tennis") {
+  // 6. Các môn khác (Basketball, Esports, Tennis, Volleyball...) -> Không tra cứu TheSportsDB bóng đá
+  if (!isFootballOrGeneric) {
     const dynamicLogo = await resolveDynamicSportsLogo(teamName, sport);
-    LOGO_CACHE.set(key, dynamicLogo);
-    setCachedLogo(`${sport || "all"}:${key}`, dynamicLogo);
+    LOGO_CACHE.set(scopedKey, dynamicLogo);
+    setCachedLogo(`${normalizedSport}:${key}`, dynamicLogo);
     return dynamicLogo;
   }
 
@@ -668,55 +683,39 @@ export async function resolveTeamLogo(teamName: string, sport?: string): Promise
 export function enrichMatchLogosSync<
   T extends { team1: string; team2: string; homeLogo?: string; awayLogo?: string; sport?: string }
 >(matches: T[]): T[] {
+  const resolveSync = (teamName: string, sport?: string): string | null => {
+    const normalizedSport = (sport || "").toLowerCase().trim();
+    const s = normalizedSport || "all";
+    const isEsportsOrGeneric = !normalizedSport || normalizedSport === "esports" || normalizedSport === "other";
+
+    if (isEsportsOrGeneric) {
+      const esp = resolveEsportsTeam(teamName);
+      if (esp?.logo) return esp.logo;
+    }
+
+    const asset = getTeamAsset(teamName, sport);
+    if (asset?.logo) return asset.logo;
+
+    const r2Logo = getR2TeamLogoUrl(teamName, sport);
+    if (r2Logo) return r2Logo;
+
+    const key = normalizeTeamKey(teamName);
+    if (!key) return null;
+    const scopedKey = getScopedLogoCacheKey(key, normalizedSport);
+
+    if (STATIC_CLUB_LOGOS[scopedKey]) return STATIC_CLUB_LOGOS[scopedKey];
+    const cached = getCachedLogo(`${s}:${key}`) ?? LOGO_CACHE.get(scopedKey);
+    return cached || null;
+  };
+
   for (const m of matches) {
-    const s = m.sport || "all";
     if (m.team1 && (!m.homeLogo || m.homeLogo.includes("tinhlagi.pro/logo.jpg"))) {
-      const esp = resolveEsportsTeam(m.team1);
-      if (esp?.logo) {
-        m.homeLogo = esp.logo;
-      } else {
-        const asset = getTeamAsset(m.team1);
-        if (asset?.logo) {
-          m.homeLogo = asset.logo;
-        } else {
-          const r2Logo = getR2TeamLogoUrl(m.team1, m.sport);
-          if (r2Logo) {
-            m.homeLogo = r2Logo;
-          } else {
-            const key = normalizeTeamKey(m.team1);
-            if (key && STATIC_CLUB_LOGOS[key]) {
-              m.homeLogo = STATIC_CLUB_LOGOS[key];
-            } else if (key) {
-              const cached = getCachedLogo(`${s}:${key}`) ?? LOGO_CACHE.get(key);
-              if (cached) m.homeLogo = cached;
-            }
-          }
-        }
-      }
+      const resolved = resolveSync(m.team1, m.sport);
+      if (resolved) m.homeLogo = resolved;
     }
     if (m.team2 && (!m.awayLogo || m.awayLogo.includes("tinhlagi.pro/logo.jpg"))) {
-      const esp = resolveEsportsTeam(m.team2);
-      if (esp?.logo) {
-        m.awayLogo = esp.logo;
-      } else {
-        const asset = getTeamAsset(m.team2);
-        if (asset?.logo) {
-          m.awayLogo = asset.logo;
-        } else {
-          const r2Logo = getR2TeamLogoUrl(m.team2, m.sport);
-          if (r2Logo) {
-            m.awayLogo = r2Logo;
-          } else {
-            const key = normalizeTeamKey(m.team2);
-            if (key && STATIC_CLUB_LOGOS[key]) {
-              m.awayLogo = STATIC_CLUB_LOGOS[key];
-            } else if (key) {
-              const cached = getCachedLogo(`${s}:${key}`) ?? LOGO_CACHE.get(key);
-              if (cached) m.awayLogo = cached;
-            }
-          }
-        }
-      }
+      const resolved = resolveSync(m.team2, m.sport);
+      if (resolved) m.awayLogo = resolved;
     }
   }
   return matches;

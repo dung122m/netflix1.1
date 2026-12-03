@@ -4,24 +4,17 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   Ban,
-  Bookmark,
   ExternalLink,
-  History,
-  MessageSquare,
   ShieldCheck,
   Trash2,
   X,
-  Clock,
-  Film,
   Monitor,
-  Crown,
   AlertTriangle,
 } from "lucide-react";
 import { MemberWithStats } from "@/types/user";
 import { MovieComment } from "@/types/comment";
 import { WatchHistoryItem } from "@/lib/watchHistory";
 import { WatchlistItem } from "@/lib/watchlist";
-import { StarRating } from "@/components/MovieReviews/StarRating";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { formatWatchMinutesVi } from "@/lib/dateFormatters";
 import { BaseModal } from "@/components/ui/BaseModal";
@@ -81,34 +74,33 @@ export const AdminMemberDetailModal: React.FC<AdminMemberDetailModalProps> = Rea
                     {selectedMember.displayName}
                   </h2>
                   {selectedMember.role === "admin" && (
-                    <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold flex-shrink-0">
-                      <Crown size={10} />
-                      <span>Admin</span>
+                    <span className="inline-flex items-center text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded bg-white/[0.08] text-zinc-200 font-semibold flex-shrink-0">
+                      Admin
                     </span>
                   )}
                   {selectedMember.isWatchingNow ? (
-                    <span className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold flex items-center gap-1 flex-shrink-0">
+                    <span className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded bg-white/[0.06] text-zinc-200 font-medium flex items-center gap-1.5 flex-shrink-0">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                       Đang xem
                     </span>
                   ) : selectedMember.isOnline ? (
-                    <span className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold flex items-center gap-1 flex-shrink-0">
+                    <span className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded bg-white/[0.06] text-zinc-200 font-medium flex items-center gap-1.5 flex-shrink-0">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                       Online
                     </span>
                   ) : (
-                    <span className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400 flex-shrink-0">
+                    <span className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 flex-shrink-0">
                       Ngoại tuyến
                     </span>
                   )}
                   {selectedMember.isCommentRestricted && (
-                    <span className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 font-bold flex items-center gap-1 flex-shrink-0">
+                    <span className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded bg-white/[0.06] text-red-400 font-medium flex items-center gap-1 flex-shrink-0">
                       <Ban size={10} />
                       <span>Bị khóa cmt</span>
                     </span>
                   )}
                   {selectedMember.violationsCount && selectedMember.violationsCount > 0 ? (
-                    <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold flex-shrink-0">
+                    <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded bg-white/[0.06] text-zinc-300 font-medium flex-shrink-0">
                       <AlertTriangle size={10} />
                       <span>{selectedMember.violationsCount} vi phạm</span>
                     </span>
@@ -117,9 +109,9 @@ export const AdminMemberDetailModal: React.FC<AdminMemberDetailModalProps> = Rea
                 <p className="text-[11px] sm:text-xs text-zinc-400 truncate mt-0.5">{selectedMember.email || "Chưa có email"}</p>
                 <p className="text-[10px] sm:text-[11px] text-zinc-500 font-sans tabular-nums mt-0.5 truncate max-w-[200px] sm:max-w-none">UID: {selectedMember.uid}</p>
                 {selectedMember.deviceInfo?.deviceType && (
-                  <div className="flex items-center gap-1.5 flex-wrap mt-1.5 text-[10px] sm:text-[11px]">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 font-medium">
-                      <Monitor size={10} className="text-blue-400 flex-shrink-0" />
+                  <div className="flex items-center gap-1.5 flex-wrap mt-1 text-[10px] sm:text-[11px] text-zinc-400">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.06] text-zinc-300 font-medium">
+                      <Monitor size={10} className="text-zinc-400 flex-shrink-0" />
                       <span>
                         {selectedMember.deviceInfo.deviceType} / {selectedMember.deviceInfo.os || "Other"}
                       </span>
@@ -164,88 +156,73 @@ export const AdminMemberDetailModal: React.FC<AdminMemberDetailModalProps> = Rea
           </div>
 
           {/* Quick Member Overview Bar */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 rounded-2xl bg-white/[0.03] text-xs flex-shrink-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <Clock size={14} className="text-emerald-400 flex-shrink-0" />
-              <div className="min-w-0">
-                <span className="text-[10px] text-zinc-400 block">Tổng cày phim</span>
-                <span className="font-bold text-white truncate block">
-                  {formatWatchMinutesVi(selectedMember.watchTimeMinutes, true)}
-                </span>
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 rounded-2xl bg-white/[0.03] border border-white/[0.05] text-xs flex-shrink-0">
+            <div className="min-w-0">
+              <span className="text-[10px] text-zinc-500 block">Tổng cày phim</span>
+              <span className="font-semibold text-white truncate block font-sans tabular-nums mt-0.5">
+                {formatWatchMinutesVi(selectedMember.watchTimeMinutes, true)}
+              </span>
             </div>
 
-            <div className="flex items-center gap-2 min-w-0">
-              <MessageSquare size={14} className="text-blue-400 flex-shrink-0" />
-              <div className="min-w-0">
-                <span className="text-[10px] text-zinc-400 block">Lần cuối hoạt động</span>
-                <span className="font-semibold text-zinc-300 truncate block">
-                  {formatDate(selectedMember.lastActiveAt || selectedMember.lastLoginAt)}
-                </span>
-              </div>
+            <div className="min-w-0">
+              <span className="text-[10px] text-zinc-500 block">Lần cuối hoạt động</span>
+              <span className="font-semibold text-zinc-200 truncate block mt-0.5">
+                {formatDate(selectedMember.lastActiveAt || selectedMember.lastLoginAt)}
+              </span>
             </div>
 
             {selectedMember.isWatchingNow && selectedMember.currentWatching ? (
-              <div className="flex items-center gap-2 min-w-0">
-                <Film size={14} className="text-amber-400 flex-shrink-0" />
-                <div className="min-w-0">
-                  <span className="text-[10px] text-zinc-400 block">Đang xem</span>
-                  <span className="font-bold text-amber-300 truncate block">
-                    {selectedMember.currentWatching.movieTitle} ({selectedMember.currentWatching.progressPercent}%)
-                  </span>
-                </div>
+              <div className="min-w-0">
+                <span className="text-[10px] text-zinc-500 block">Đang xem</span>
+                <span className="font-semibold text-emerald-300 truncate block mt-0.5">
+                  {selectedMember.currentWatching.movieTitle} ({selectedMember.currentWatching.progressPercent}%)
+                </span>
               </div>
             ) : (
-              <div className="flex items-center gap-2 min-w-0">
-                <Bookmark size={14} className="text-purple-400 flex-shrink-0" />
-                <div className="min-w-0">
-                  <span className="text-[10px] text-zinc-400 block">Tham gia ngày</span>
-                  <span className="font-semibold text-zinc-300 truncate block">
-                    {formatDate(selectedMember.createdAt)}
-                  </span>
-                </div>
+              <div className="min-w-0">
+                <span className="text-[10px] text-zinc-500 block">Tham gia ngày</span>
+                <span className="font-semibold text-zinc-200 truncate block mt-0.5">
+                  {formatDate(selectedMember.createdAt)}
+                </span>
               </div>
             )}
           </div>
 
           {/* Modal Tabs */}
-          <div className="flex items-center gap-1.5 sm:gap-2 border-b border-white/[0.08] pb-2 flex-shrink-0 overflow-x-auto no-scrollbar scrollbar-none">
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-zinc-900/90 border border-white/[0.06] flex-shrink-0 overflow-x-auto no-scrollbar scrollbar-none max-w-full">
             <button
               type="button"
               onClick={() => setMemberDetailTab("comments")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 flex-shrink-0 ${
+              className={`px-3 py-1.5 rounded-lg text-xs transition-colors flex-shrink-0 cursor-pointer ${
                 memberDetailTab === "comments"
-                  ? "bg-netflix-red text-white"
-                  : "text-zinc-400 hover:text-white"
+                  ? "bg-white/[0.12] text-white font-semibold"
+                  : "text-zinc-400 hover:text-white font-medium"
               }`}
             >
-              <MessageSquare size={13} />
               <span>Bình luận ({selectedMember.commentsCount})</span>
             </button>
 
             <button
               type="button"
               onClick={() => setMemberDetailTab("history")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 flex-shrink-0 ${
+              className={`px-3 py-1.5 rounded-lg text-xs transition-colors flex-shrink-0 cursor-pointer ${
                 memberDetailTab === "history"
-                  ? "bg-netflix-red text-white"
-                  : "text-zinc-400 hover:text-white"
+                  ? "bg-white/[0.12] text-white font-semibold"
+                  : "text-zinc-400 hover:text-white font-medium"
               }`}
             >
-              <History size={13} />
               <span>Lịch sử ({memberHistory.length})</span>
             </button>
 
             <button
               type="button"
               onClick={() => setMemberDetailTab("watchlist")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 flex-shrink-0 ${
+              className={`px-3 py-1.5 rounded-lg text-xs transition-colors flex-shrink-0 cursor-pointer ${
                 memberDetailTab === "watchlist"
-                  ? "bg-netflix-red text-white"
-                  : "text-zinc-400 hover:text-white"
+                  ? "bg-white/[0.12] text-white font-semibold"
+                  : "text-zinc-400 hover:text-white font-medium"
               }`}
             >
-              <Bookmark size={13} />
               <span>Đã lưu ({memberWatchlist.length})</span>
             </button>
           </div>
@@ -290,7 +267,7 @@ export const AdminMemberDetailModal: React.FC<AdminMemberDetailModalProps> = Rea
                               </span>
                             )}
                             {c.isSpoiler && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold">
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-300 font-medium">
                                 Spoil
                               </span>
                             )}
@@ -299,13 +276,11 @@ export const AdminMemberDetailModal: React.FC<AdminMemberDetailModalProps> = Rea
                         </div>
 
                         {c.isFlagged && (
-                          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-300 text-[11px]">
-                            <ShieldCheck size={13} className="flex-shrink-0 text-amber-400" />
+                          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.05] text-zinc-300 text-[11px]">
+                            <ShieldCheck size={13} className="flex-shrink-0 text-zinc-400" />
                             <span>Bình luận này đã bị báo cáo vi phạm.</span>
                           </div>
                         )}
-
-                        {c.rating > 0 && <StarRating value={c.rating} size="sm" readOnly />}
 
                         <p className="text-zinc-300 bg-black/40 p-2.5 rounded-lg">
                           &ldquo;{c.content}&rdquo;

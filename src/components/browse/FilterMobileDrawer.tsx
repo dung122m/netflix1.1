@@ -78,7 +78,7 @@ export const FilterMobileDrawer: React.FC<FilterMobileDrawerProps> = React.memo(
             <div className="flex items-center gap-2">
               <h3 className="text-base font-bold text-white">Bộ Lọc Phim</h3>
               {draftActiveCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-netflix-red/20 text-netflix-red text-xs font-bold tabular-nums">
+                <span className="px-2 py-0.5 rounded-full bg-white text-zinc-950 text-xs font-bold tabular-nums">
                   {draftActiveCount} đang chọn
                 </span>
               )}
@@ -105,7 +105,7 @@ export const FilterMobileDrawer: React.FC<FilterMobileDrawerProps> = React.memo(
                   <button
                     type="button"
                     onClick={() => setDraftSort("latest")}
-                    className="text-[11px] text-netflix-red hover:brightness-110 font-medium cursor-pointer"
+                    className="text-[11px] text-zinc-300 hover:text-white font-medium cursor-pointer"
                   >
                     Mặc định
                   </button>
@@ -123,7 +123,7 @@ export const FilterMobileDrawer: React.FC<FilterMobileDrawerProps> = React.memo(
                       onClick={() => setDraftSort(opt.value)}
                       className={`py-2 px-3 rounded-xl text-xs font-semibold transition active:scale-95 cursor-pointer text-center ${
                         isSelected
-                          ? "bg-netflix-red text-white font-bold shadow-md shadow-black/50"
+                          ? "bg-white text-zinc-950 font-semibold"
                           : "bg-zinc-900/90 text-zinc-300 hover:bg-zinc-800"
                       }`}
                     >
@@ -144,7 +144,7 @@ export const FilterMobileDrawer: React.FC<FilterMobileDrawerProps> = React.memo(
                   <button
                     type="button"
                     onClick={() => setDraftType("")}
-                    className="text-[11px] text-netflix-red hover:brightness-110 font-medium cursor-pointer"
+                    className="text-[11px] text-zinc-300 hover:text-white font-medium cursor-pointer"
                   >
                     Bỏ chọn
                   </button>
@@ -156,7 +156,7 @@ export const FilterMobileDrawer: React.FC<FilterMobileDrawerProps> = React.memo(
                   onClick={() => setDraftType("")}
                   className={`py-2 px-3.5 min-h-[36px] rounded-xl text-xs font-semibold transition active:scale-95 cursor-pointer ${
                     !draftType
-                      ? "bg-netflix-red text-white font-bold"
+                      ? "bg-white text-zinc-950 font-semibold"
                       : "bg-zinc-900/90 text-zinc-300"
                   }`}
                 >
@@ -171,7 +171,7 @@ export const FilterMobileDrawer: React.FC<FilterMobileDrawerProps> = React.memo(
                       onClick={() => setDraftType(isSelected ? "" : t.slug)}
                       className={`py-2 px-3.5 min-h-[36px] rounded-xl text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 cursor-pointer ${
                         isSelected
-                          ? "bg-netflix-red text-white font-bold shadow-sm"
+                          ? "bg-white text-zinc-950 font-semibold"
                           : "bg-zinc-900/90 text-zinc-300"
                       }`}
                     >
@@ -192,7 +192,7 @@ export const FilterMobileDrawer: React.FC<FilterMobileDrawerProps> = React.memo(
                   <button
                     type="button"
                     onClick={() => setDraftCategory("")}
-                    className="text-[11px] text-netflix-red hover:brightness-110 font-medium cursor-pointer"
+                    className="text-[11px] text-zinc-300 hover:text-white font-medium cursor-pointer"
                   >
                     Bỏ chọn
                   </button>
@@ -204,7 +204,7 @@ export const FilterMobileDrawer: React.FC<FilterMobileDrawerProps> = React.memo(
                   onClick={() => setDraftCategory("")}
                   className={`py-2 px-3.5 min-h-[36px] rounded-xl text-xs font-semibold transition active:scale-95 cursor-pointer ${
                     !draftCategory
-                      ? "bg-netflix-red text-white font-bold"
+                      ? "bg-white text-zinc-950 font-semibold"
                       : "bg-zinc-900/90 text-zinc-300"
                   }`}
                 >
@@ -219,7 +219,7 @@ export const FilterMobileDrawer: React.FC<FilterMobileDrawerProps> = React.memo(
                       onClick={() => setDraftCategory(isSelected ? "" : g.slug)}
                       className={`py-2 px-3.5 min-h-[36px] rounded-xl text-xs font-semibold transition active:scale-95 cursor-pointer ${
                         isSelected
-                          ? "bg-netflix-red text-white font-bold shadow-sm"
+                          ? "bg-white text-zinc-950 font-semibold"
                           : "bg-zinc-900/90 text-zinc-300"
                       }`}
                     >
@@ -240,7 +240,7 @@ export const FilterMobileDrawer: React.FC<FilterMobileDrawerProps> = React.memo(
                   <button
                     type="button"
                     onClick={() => setDraftCountry("")}
-                    className="text-[11px] text-netflix-red hover:brightness-110 font-medium cursor-pointer"
+                    className="text-[11px] text-zinc-300 hover:text-white font-medium cursor-pointer"
                   >
                     Bỏ chọn
                   </button>
@@ -252,7 +252,7 @@ export const FilterMobileDrawer: React.FC<FilterMobileDrawerProps> = React.memo(
                   onClick={() => setDraftCountry("")}
                   className={`py-2 px-3.5 min-h-[36px] rounded-xl text-xs font-semibold transition active:scale-95 cursor-pointer ${
                     !draftCountry
-                      ? "bg-netflix-red text-white font-bold"
+                      ? "bg-white text-zinc-950 font-semibold"
                       : "bg-zinc-900/90 text-zinc-300"
                   }`}
                 >
@@ -267,7 +267,7 @@ export const FilterMobileDrawer: React.FC<FilterMobileDrawerProps> = React.memo(
                       onClick={() => setDraftCountry(isSelected ? "" : c.slug)}
                       className={`py-2 px-3.5 min-h-[36px] rounded-xl text-xs font-semibold transition active:scale-95 cursor-pointer ${
                         isSelected
-                          ? "bg-netflix-red text-white font-bold shadow-sm"
+                          ? "bg-white text-zinc-950 font-semibold"
                           : "bg-zinc-900/90 text-zinc-300"
                       }`}
                     >
@@ -288,7 +288,7 @@ export const FilterMobileDrawer: React.FC<FilterMobileDrawerProps> = React.memo(
                   <button
                     type="button"
                     onClick={() => setDraftYear("")}
-                    className="text-[11px] text-netflix-red hover:brightness-110 font-medium cursor-pointer"
+                    className="text-[11px] text-zinc-300 hover:text-white font-medium cursor-pointer"
                   >
                     Bỏ chọn
                   </button>
@@ -301,7 +301,7 @@ export const FilterMobileDrawer: React.FC<FilterMobileDrawerProps> = React.memo(
                   onClick={() => setDraftYear("")}
                   className={`py-2 min-h-[36px] px-1 text-center rounded-xl text-xs font-semibold transition active:scale-95 cursor-pointer ${
                     !draftYear
-                      ? "bg-netflix-red text-white font-bold shadow-sm"
+                      ? "bg-white text-zinc-950 font-semibold"
                       : "bg-zinc-900/90 text-zinc-300 hover:bg-zinc-800"
                   }`}
                 >
@@ -316,7 +316,7 @@ export const FilterMobileDrawer: React.FC<FilterMobileDrawerProps> = React.memo(
                       onClick={() => setDraftYear(isSelected ? "" : y)}
                       className={`py-2 min-h-[36px] px-1 text-center rounded-xl text-xs font-semibold tabular-nums transition active:scale-95 cursor-pointer ${
                         isSelected
-                          ? "bg-netflix-red text-white font-bold shadow-sm"
+                          ? "bg-white text-zinc-950 font-semibold"
                           : "bg-zinc-900/90 text-zinc-300 hover:bg-zinc-800"
                       }`}
                     >

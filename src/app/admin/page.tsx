@@ -2,11 +2,6 @@
 
 import React, { useState, useEffect, useMemo, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import {
-  MessageSquare,
-  Users,
-  FolderHeart,
-} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { isUserAdmin } from "@/lib/adminConfig";
 import {
@@ -66,8 +61,6 @@ function AdminDashboardContent() {
     loadingData,
     searchQuery,
     setSearchQuery,
-    starFilter,
-    setStarFilter,
     spoilerFilter,
     setSpoilerFilter,
     flaggedFilter,
@@ -147,23 +140,22 @@ function AdminDashboardContent() {
         />
 
         {/* TABS NAVIGATION */}
-        <div className="flex items-center gap-1.5 sm:gap-2 border-b border-white/[0.08] pb-3 overflow-x-auto no-scrollbar scrollbar-none -mx-3 px-3 sm:mx-0 sm:px-0">
+        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-zinc-900/90 border border-white/[0.06] overflow-x-auto no-scrollbar scrollbar-none max-w-full">
           <button
             type="button"
             onClick={() => handleTabChange("comments")}
-            className={`flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition cursor-pointer flex-shrink-0 whitespace-nowrap ${
+            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs transition-colors cursor-pointer flex-shrink-0 whitespace-nowrap ${
               activeTab === "comments"
-                ? "bg-netflix-red text-white shadow-md shadow-black/50"
-                : "bg-white/5 text-zinc-400 hover:text-white hover:bg-white/10"
+                ? "bg-white/[0.12] text-white font-semibold"
+                : "text-zinc-400 hover:text-white hover:bg-white/[0.04] font-medium"
             }`}
           >
-            <MessageSquare size={14} />
             <span>Bình Luận</span>
-            <span className="px-1.5 py-0.5 rounded-full bg-black/40 text-[10px] font-sans tabular-nums">
+            <span className="text-[11px] font-sans tabular-nums text-zinc-400">
               {comments.length}
             </span>
             {metrics.flaggedCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[9px] font-bold animate-pulse">
+              <span className="px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-400 text-[10px] font-bold font-sans tabular-nums">
                 {metrics.flaggedCount}
               </span>
             )}
@@ -172,15 +164,14 @@ function AdminDashboardContent() {
           <button
             type="button"
             onClick={() => handleTabChange("members")}
-            className={`flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition cursor-pointer flex-shrink-0 whitespace-nowrap ${
+            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs transition-colors cursor-pointer flex-shrink-0 whitespace-nowrap ${
               activeTab === "members"
-                ? "bg-netflix-red text-white shadow-md shadow-black/50"
-                : "bg-white/5 text-zinc-400 hover:text-white hover:bg-white/10"
+                ? "bg-white/[0.12] text-white font-semibold"
+                : "text-zinc-400 hover:text-white hover:bg-white/[0.04] font-medium"
             }`}
           >
-            <Users size={14} />
             <span>Thành Viên</span>
-            <span className="px-1.5 py-0.5 rounded-full bg-black/40 text-[10px] font-sans tabular-nums">
+            <span className="text-[11px] font-sans tabular-nums text-zinc-400">
               {totalMemberCount === null ? "—" : totalMemberCount}
             </span>
           </button>
@@ -188,15 +179,14 @@ function AdminDashboardContent() {
           <button
             type="button"
             onClick={() => handleTabChange("collections")}
-            className={`flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition cursor-pointer flex-shrink-0 whitespace-nowrap ${
+            className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs transition-colors cursor-pointer flex-shrink-0 whitespace-nowrap ${
               activeTab === "collections"
-                ? "bg-netflix-red text-white shadow-md shadow-black/50"
-                : "bg-white/5 text-zinc-400 hover:text-white hover:bg-white/10"
+                ? "bg-white/[0.12] text-white font-semibold"
+                : "text-zinc-400 hover:text-white hover:bg-white/[0.04] font-medium"
             }`}
           >
-            <FolderHeart size={14} />
             <span>Bộ Sưu Tập</span>
-            <span className="px-1.5 py-0.5 rounded-full bg-black/40 text-[10px] font-sans tabular-nums">
+            <span className="text-[11px] font-sans tabular-nums text-zinc-400">
               {collections.length}
             </span>
           </button>
@@ -210,8 +200,6 @@ function AdminDashboardContent() {
             loadingData={loadingData}
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
-            starFilter={starFilter}
-            setStarFilter={setStarFilter}
             spoilerFilter={spoilerFilter}
             setSpoilerFilter={setSpoilerFilter}
             flaggedFilter={flaggedFilter}

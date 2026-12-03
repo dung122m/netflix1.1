@@ -163,4 +163,79 @@ describe("Movie Recommendations API & Deduplication Unit Tests", () => {
       })
     );
   });
+
+  it("7. deduplicateRecommendationCandidates merges alternate-slug uploads of the same film without mutating inputs", async () => {
+    const { deduplicateRecommendationCandidates } = await import("@/services/movies/recommendations");
+    const { isMovieInSeenSet } = await import("@/lib/movieMedia");
+
+    const sourceFirstVariant = {
+      slug: "thoi-nien-thieu-cua-washington",
+      name: "Thời niên thiếu của Washington",
+      origin_name: "Young Washington",
+      year: 2026,
+      tmdb: { id: "1308767", vote_average: 7.4 },
+      poster_url: "https://image.tmdb.org/t/p/w500/young-washington.jpg",
+    };
+
+    const sourceSecondVariant = {
+      slug: "thoi-tre-cua-washington",
+      name: "Thời Trẻ Của Washington",
+      origin_name: "Young Washington",
+      year: 2026,
+      tmdb: { id: "1308767", vote_average: 7.4 },
+    };
+
+    const sourceSameOriginNoTmdb = {
+      slug: "war-classic-copy-b",
+      name: "Chiến Tranh Bản B",
+      origin_name: "Shared War Classic",
+      year: 2021,
+    };
+
+    const result = deduplicateRecommendationCandidates({
+      currentMovie: {
+        slug: "bong-ma-va-khau-sung",
+        title: "Bóng Ma Và Khẩu Súng",
+        year: 2025,
+        tmdbId: 999888,
+      },
+      tmdbRecs: [],
+      genreItems: [
+        sourceFirstVariant,
+        sourceSecondVariant,
+        {
+          slug: "war-classic-copy-a",
+          name: "Chiến Tranh Bản A",
+          origin_name: "Shared War Classic",
+          year: 2021,
+        },
+        {
+          // Alternate-slug upload of current movie -> must be excluded by TMDb identity
+          slug: "bong-ma-va-khau-sung-ban-khac",
+          name: "Bóng Ma & Khẩu Súng (Bản Khác)",
+          origin_name: "Ghost & Gun",
+          year: 2025,
+          tmdb: { id: "999888" },
+        },
+      ],
+      countryItems: [],
+      actorItems: [
+        // Alternate slug matching first variant -> actorIdentityKeys must still match kept canonical item
+        sourceSecondVariant,
+        sourceSameOriginNoTmdb,
+      ],
+      directorItems: [],
+      martialArtsItems: [],
+    });
+
+    assert.equal(result.items.length, 2);
+    assert.deepEqual(
+      result.items.map((item) => item.slug),
+      ["thoi-nien-thieu-cua-washington", "war-classic-copy-a"]
+    );
+    assert.equal(isMovieInSeenSet(result.items[0], result.actorIdentityKeys), true);
+    assert.equal(isMovieInSeenSet(result.items[1], result.actorIdentityKeys), true);
+    // Input objects must remain untouched when deduplicateMovieItems enriches merged candidate
+    assert.equal((sourceFirstVariant as Record<string, unknown>).sources, undefined);
+  });
 });

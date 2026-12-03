@@ -197,7 +197,7 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
           <div className="flex items-center justify-between p-3 rounded-2xl bg-zinc-900/70">
             <div className="flex items-center gap-2.5">
               {isPublic ? (
-                <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400">
+                <div className="p-1.5 rounded-lg bg-white/[0.08] text-zinc-200">
                   <Globe className="w-4 h-4" />
                 </div>
               ) : (
@@ -221,12 +221,12 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
               type="button"
               onClick={() => setIsPublic(!isPublic)}
               className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                isPublic ? "bg-netflix-red" : "bg-zinc-700"
+                isPublic ? "bg-white" : "bg-zinc-700"
               }`}
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                  isPublic ? "translate-x-6" : "translate-x-1"
+                className={`inline-block h-4 w-4 transform rounded-full transition-transform ${
+                  isPublic ? "translate-x-6 bg-zinc-950" : "translate-x-1 bg-white"
                 }`}
               />
             </button>

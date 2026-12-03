@@ -118,7 +118,7 @@ export const AdminTablePagination: React.FC<AdminTablePaginationProps> = React.m
                   onClick={() => goToPage(p)}
                   className={`min-w-8 h-8 px-2 rounded-xl font-sans tabular-nums text-xs font-semibold transition cursor-pointer ${
                     p === currentPage
-                      ? "bg-netflix-red text-white shadow-md shadow-black/50"
+                      ? "bg-white text-zinc-950 font-bold"
                       : "bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white"
                   }`}
                 >

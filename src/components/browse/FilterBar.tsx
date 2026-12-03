@@ -382,7 +382,7 @@ export const FilterBar: React.FC = () => {
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-semibold text-xs text-zinc-200 truncate">Bộ lọc & Phân loại</span>
             {activeFiltersCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-netflix-red text-white text-[10px] font-bold shrink-0">
+              <span className="px-1.5 py-0.5 rounded-full bg-white text-zinc-950 text-[10px] font-bold shrink-0 font-sans tabular-nums">
                 {activeFiltersCount}
               </span>
             )}
@@ -395,10 +395,10 @@ export const FilterBar: React.FC = () => {
             type="button"
             onClick={handleClearAll}
             aria-label="Xóa tất cả bộ lọc"
-            className="h-10 px-3 rounded-xl bg-zinc-900 hover:bg-netflix-red/15 text-netflix-red text-xs font-semibold flex items-center justify-center shrink-0 active:scale-95 transition cursor-pointer"
+            className="h-10 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-semibold flex items-center justify-center shrink-0 active:scale-95 transition cursor-pointer"
           >
             {isPending && pendingGroup === "all" ? (
-              <Loader2 className="w-3.5 h-3.5 text-netflix-red animate-spin" />
+              <Loader2 className="w-3.5 h-3.5 text-white animate-spin" />
             ) : (
               <span>Đặt lại</span>
             )}
@@ -420,8 +420,8 @@ export const FilterBar: React.FC = () => {
             aria-expanded={activeDropdown === "type"}
             aria-haspopup="listbox"
             aria-label="Lọc theo loại phim"
-            className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center gap-2 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black shrink-0 ${currentType
-              ? "bg-netflix-red text-white shadow-md shadow-black/50"
+            className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-colors duration-150 flex items-center gap-2 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-offset-2 focus-visible:ring-offset-black shrink-0 ${currentType
+              ? "bg-white text-zinc-950 shadow-sm"
               : activeDropdown === "type"
                 ? "bg-zinc-800 text-white"
                 : "bg-zinc-900/90 text-zinc-300 hover:bg-zinc-800 hover:text-white"
@@ -431,11 +431,15 @@ export const FilterBar: React.FC = () => {
               {currentType ? activeTypeName : "Loại phim"}
             </span>
             {isPending && pendingGroup === "type" ? (
-              <Loader2 className="w-3.5 h-3.5 text-white animate-spin shrink-0" />
+              <Loader2 className={`w-3.5 h-3.5 animate-spin shrink-0 ${currentType ? "text-zinc-950" : "text-white"}`} />
             ) : (
               <ChevronDown
-                className={`w-3.5 h-3.5 text-zinc-400 transition-transform duration-200 shrink-0 ${activeDropdown === "type" ? "rotate-180 text-white" : "rotate-0"
-                  }`}
+                className={`w-3.5 h-3.5 transition-transform duration-200 shrink-0 ${currentType
+                  ? "text-zinc-700"
+                  : activeDropdown === "type"
+                    ? "text-white"
+                    : "text-zinc-400"
+                  } ${activeDropdown === "type" ? "rotate-180" : "rotate-0"}`}
               />
             )}
           </button>
@@ -450,8 +454,8 @@ export const FilterBar: React.FC = () => {
             aria-expanded={activeDropdown === "genre"}
             aria-haspopup="listbox"
             aria-label="Lọc theo thể loại phim"
-            className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center gap-2 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black shrink-0 ${currentCategory
-              ? "bg-netflix-red text-white shadow-md shadow-black/50"
+            className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-colors duration-150 flex items-center gap-2 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-offset-2 focus-visible:ring-offset-black shrink-0 ${currentCategory
+              ? "bg-white text-zinc-950 shadow-sm"
               : activeDropdown === "genre"
                 ? "bg-zinc-800 text-white"
                 : "bg-zinc-900/90 text-zinc-300 hover:bg-zinc-800 hover:text-white"
@@ -461,11 +465,15 @@ export const FilterBar: React.FC = () => {
               {currentCategory ? activeCategoryName : "Thể loại"}
             </span>
             {isPending && pendingGroup === "genre" ? (
-              <Loader2 className="w-3.5 h-3.5 text-white animate-spin shrink-0" />
+              <Loader2 className={`w-3.5 h-3.5 animate-spin shrink-0 ${currentCategory ? "text-zinc-950" : "text-white"}`} />
             ) : (
               <ChevronDown
-                className={`w-3.5 h-3.5 text-zinc-400 transition-transform duration-200 shrink-0 ${activeDropdown === "genre" ? "rotate-180 text-white" : "rotate-0"
-                  }`}
+                className={`w-3.5 h-3.5 transition-transform duration-200 shrink-0 ${currentCategory
+                  ? "text-zinc-700"
+                  : activeDropdown === "genre"
+                    ? "text-white"
+                    : "text-zinc-400"
+                  } ${activeDropdown === "genre" ? "rotate-180" : "rotate-0"}`}
               />
             )}
           </button>
@@ -480,8 +488,8 @@ export const FilterBar: React.FC = () => {
             aria-expanded={activeDropdown === "country"}
             aria-haspopup="listbox"
             aria-label="Lọc theo quốc gia sản xuất"
-            className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center gap-2 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black shrink-0 ${currentCountry
-              ? "bg-netflix-red text-white shadow-md shadow-black/50"
+            className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-colors duration-150 flex items-center gap-2 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-offset-2 focus-visible:ring-offset-black shrink-0 ${currentCountry
+              ? "bg-white text-zinc-950 shadow-sm"
               : activeDropdown === "country"
                 ? "bg-zinc-800 text-white"
                 : "bg-zinc-900/90 text-zinc-300 hover:bg-zinc-800 hover:text-white"
@@ -491,11 +499,15 @@ export const FilterBar: React.FC = () => {
               {currentCountry ? activeCountryName : "Quốc gia"}
             </span>
             {isPending && pendingGroup === "country" ? (
-              <Loader2 className="w-3.5 h-3.5 text-white animate-spin shrink-0" />
+              <Loader2 className={`w-3.5 h-3.5 animate-spin shrink-0 ${currentCountry ? "text-zinc-950" : "text-white"}`} />
             ) : (
               <ChevronDown
-                className={`w-3.5 h-3.5 text-zinc-400 transition-transform duration-200 shrink-0 ${activeDropdown === "country" ? "rotate-180 text-white" : "rotate-0"
-                  }`}
+                className={`w-3.5 h-3.5 transition-transform duration-200 shrink-0 ${currentCountry
+                  ? "text-zinc-700"
+                  : activeDropdown === "country"
+                    ? "text-white"
+                    : "text-zinc-400"
+                  } ${activeDropdown === "country" ? "rotate-180" : "rotate-0"}`}
               />
             )}
           </button>
@@ -510,8 +522,8 @@ export const FilterBar: React.FC = () => {
             aria-expanded={activeDropdown === "year"}
             aria-haspopup="listbox"
             aria-label="Lọc theo năm phát hành"
-            className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center gap-2 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black shrink-0 ${currentYear
-              ? "bg-netflix-red text-white shadow-md shadow-black/50"
+            className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-colors duration-150 flex items-center gap-2 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-offset-2 focus-visible:ring-offset-black shrink-0 ${currentYear
+              ? "bg-white text-zinc-950 shadow-sm"
               : activeDropdown === "year"
                 ? "bg-zinc-800 text-white"
                 : "bg-zinc-900/90 text-zinc-300 hover:bg-zinc-800 hover:text-white"
@@ -521,11 +533,15 @@ export const FilterBar: React.FC = () => {
               {currentYear ? currentYear : "Năm"}
             </span>
             {isPending && pendingGroup === "year" ? (
-              <Loader2 className="w-3.5 h-3.5 text-white animate-spin shrink-0" />
+              <Loader2 className={`w-3.5 h-3.5 animate-spin shrink-0 ${currentYear ? "text-zinc-950" : "text-white"}`} />
             ) : (
               <ChevronDown
-                className={`w-3.5 h-3.5 text-zinc-400 transition-transform duration-200 shrink-0 ${activeDropdown === "year" ? "rotate-180 text-white" : "rotate-0"
-                  }`}
+                className={`w-3.5 h-3.5 transition-transform duration-200 shrink-0 ${currentYear
+                  ? "text-zinc-700"
+                  : activeDropdown === "year"
+                    ? "text-white"
+                    : "text-zinc-400"
+                  } ${activeDropdown === "year" ? "rotate-180" : "rotate-0"}`}
               />
             )}
           </button>
@@ -536,10 +552,10 @@ export const FilterBar: React.FC = () => {
               type="button"
               onClick={handleClearAll}
               aria-label="Xóa tất cả các bộ lọc hiện tại"
-              className="h-10 px-3.5 rounded-xl text-zinc-400 hover:text-netflix-red hover:bg-zinc-900 text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center gap-1.5 cursor-pointer shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-netflix-red active:scale-95"
+              className="h-10 px-3.5 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-900 text-xs sm:text-sm font-semibold transition-colors duration-150 flex items-center gap-1.5 cursor-pointer shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-white/40 active:scale-95"
             >
               {isPending && pendingGroup === "all" ? (
-                <Loader2 className="w-3.5 h-3.5 text-netflix-red animate-spin shrink-0" />
+                <Loader2 className="w-3.5 h-3.5 text-white animate-spin shrink-0" />
               ) : null}
               <span>Đặt lại</span>
             </button>

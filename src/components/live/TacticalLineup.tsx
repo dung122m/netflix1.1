@@ -128,14 +128,14 @@ export function TacticalLineup({
           type="button"
           onClick={() => handleTeamChange("home")}
           aria-label={`${homeTeam.displayName} (${homeRoster?.formation || "Chưa rõ sơ đồ"})`}
-          className={`flex items-center justify-between py-1.5 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer select-none truncate ${
+          className={`flex items-center justify-between py-1.5 px-2.5 rounded-lg text-xs transition-colors cursor-pointer select-none truncate ${
             teamFilter === "home"
-              ? "bg-gradient-to-r from-red-600/90 to-red-800/90 text-white shadow-md shadow-black/50  font-black"
-              : "bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.08]  font-medium"
+              ? "bg-white/[0.12] text-white font-semibold"
+              : "bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.08] font-medium"
           }`}
         >
           <div className="flex items-center gap-1.5 min-w-0 truncate">
-            <div className={`w-2 h-2 rounded-full shrink-0 ${teamFilter === "home" ? "bg-white " : "bg-red-500"}`} />
+            <div className="w-2 h-2 rounded-full shrink-0 bg-rose-500" />
             <span className="truncate">{homeTeam.displayName}</span>
           </div>
           {homeRoster?.formation && (
@@ -153,14 +153,14 @@ export function TacticalLineup({
           type="button"
           onClick={() => handleTeamChange("away")}
           aria-label={`${awayTeam.displayName} (${awayRoster?.formation || "Chưa rõ sơ đồ"})`}
-          className={`flex items-center justify-between py-1.5 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer select-none truncate ${
+          className={`flex items-center justify-between py-1.5 px-2.5 rounded-lg text-xs transition-colors cursor-pointer select-none truncate ${
             teamFilter === "away"
-              ? "bg-gradient-to-r from-sky-600/90 to-sky-800/90 text-white shadow-md shadow-black/50  font-black"
-              : "bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.08]  font-medium"
+              ? "bg-white/[0.12] text-white font-semibold"
+              : "bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.08] font-medium"
           }`}
         >
           <div className="flex items-center gap-1.5 min-w-0 truncate">
-            <div className={`w-2 h-2 rounded-full shrink-0 ${teamFilter === "away" ? "bg-white " : "bg-sky-400"}`} />
+            <div className="w-2 h-2 rounded-full shrink-0 bg-sky-400" />
             <span className="truncate">{awayTeam.displayName}</span>
           </div>
           {awayRoster?.formation && (

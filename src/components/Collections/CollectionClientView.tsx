@@ -10,7 +10,6 @@ import {
   Film,
   Check,
   Loader2,
-  Layers,
   Plus,
 } from "lucide-react";
 import { MediaCard } from "@/components/browse/MediaCard";
@@ -149,27 +148,23 @@ export function CollectionClientView({
       ) : (
         <>
           {/* HEADER BỘ SƯU TẬP */}
-          <div className="relative rounded-3xl bg-gradient-to-r from-zinc-950 via-zinc-900/90 to-zinc-950 p-6 sm:p-8 mb-8 shadow-2xl shadow-black/80 overflow-hidden">
+          <div className="relative rounded-3xl bg-zinc-900/75 border border-white/[0.06] p-6 sm:p-8 mb-8 overflow-hidden">
             {collection.coverUrl && (
               <div
-                className="absolute inset-0 bg-cover bg-center opacity-35 mix-blend-screen filter blur-[1px] transform scale-105 pointer-events-none"
+                className="absolute inset-0 bg-cover bg-center opacity-25 pointer-events-none"
                 style={{ backgroundImage: `url(${collection.coverUrl})` }}
               />
             )}
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="max-w-2xl">
-                <div className="flex items-center gap-2.5 mb-2.5">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-netflix-red/20 text-netflix-red text-xs font-semibold">
-                    <Layers className="w-3.5 h-3.5" />
-                    Tuyển tập phim
-                  </span>
+                <div className="flex items-center gap-2 mb-2 text-xs text-zinc-300">
                   {collection.isPublic ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-semibold">
-                      <Globe className="w-3 h-3" /> Công khai
+                    <span className="inline-flex items-center gap-1.5 text-zinc-300 font-medium">
+                      <Globe className="w-3.5 h-3.5 text-emerald-400" /> Công khai
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-400 text-xs font-semibold">
-                      <Lock className="w-3 h-3" /> Riêng tư
+                    <span className="inline-flex items-center gap-1.5 text-zinc-400 font-medium">
+                      <Lock className="w-3.5 h-3.5 text-zinc-400" /> Riêng tư
                     </span>
                   )}
                 </div>
@@ -202,7 +197,7 @@ export function CollectionClientView({
                       }
                     }}
                     aria-label={`Xem trang cá nhân của ${collection.creatorName || "thành viên"}`}
-                    className="flex items-center gap-2 hover:text-amber-300 hover:underline transition cursor-pointer"
+                    className="flex items-center gap-2 hover:text-white hover:underline transition cursor-pointer"
                   >
                     <UserAvatar
                       src={collection.creatorPhoto || undefined}
@@ -211,12 +206,12 @@ export function CollectionClientView({
                       sizeClassName="w-6 h-6 text-[10px] font-bold"
                       className=""
                     />
-                    <span className="text-zinc-200 hover:text-amber-300 font-semibold">
+                    <span className="text-zinc-200 font-semibold">
                       {collection.creatorName}
                     </span>
                   </button>
                   <span>•</span>
-                  <span className="text-rose-300 font-bold">
+                  <span className="text-zinc-300 font-semibold font-sans tabular-nums">
                     {collection.movies?.length || 0} bộ phim
                   </span>
                 </div>

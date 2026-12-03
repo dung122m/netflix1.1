@@ -3,7 +3,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import {
   Trash2,
-  AlertTriangle,
   Eye,
   EyeOff,
   Pencil,
@@ -13,16 +12,13 @@ import {
   CornerDownRight,
   Reply,
   Pin,
-  ShieldCheck,
 } from "lucide-react";
 import type { MovieComment, CommentReactionType } from "@/types/comment";
-import { StarRating } from "./StarRating";
 import { ReactionPicker } from "./ReactionPicker";
 import { setCommentReaction, togglePinComment } from "@/services/commentService";
 import { isUserAdmin } from "@/lib/adminConfig";
 import { toast } from "@/components/ui/Toast";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { cleanBadgeText } from "@/services/userService";
 import { formatRelativeTime, renderCommentContent } from "./commentFormatters";
 import { useCommentReplies } from "./hooks/useCommentReplies";
 import { CommentReplyForm } from "./CommentReplyForm";
@@ -305,49 +301,25 @@ export const CommentItem: React.FC<CommentItemProps> = ({
               </button>
 
               {isCommentAuthorAdmin && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-gradient-to-r from-netflix-red/30 to-netflix-red/15 text-netflix-red shadow-sm shadow-black/40 whitespace-nowrap shrink-0 leading-none animate-in fade-in">
-                  <ShieldCheck className="w-3 h-3 text-netflix-red shrink-0" />
-                  <span className="leading-none">Admin</span>
-                </span>
-              )}
-
-              {comment.userBadges && comment.userBadges.length > 0
-                ? comment.userBadges.slice(0, 2).map((badgeLabel, bIdx) => (
-                    <span
-                      key={bIdx}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-gradient-to-r from-amber-500/20 to-rose-500/20 text-amber-300 shadow-sm shadow-black/40 whitespace-nowrap shrink-0 leading-none animate-in fade-in"
-                    >
-                      <span className="leading-none">
-                        {cleanBadgeText(badgeLabel)}
-                      </span>
-                    </span>
-                  ))
-                : null}
-
-              {isAuthor && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-500/15 text-amber-300 whitespace-nowrap shrink-0 leading-none">
-                  <span className="leading-none">Đánh giá của bạn</span>
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white/[0.08] text-zinc-300 whitespace-nowrap shrink-0 leading-none">
+                  Admin
                 </span>
               )}
 
               {comment.episodeName && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-netflix-red/10 text-netflix-red whitespace-nowrap shrink-0 leading-none">
-                  <span className="leading-none">{comment.episodeName}</span>
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-white/[0.06] text-zinc-400 whitespace-nowrap shrink-0 leading-none">
+                  {comment.episodeName}
                 </span>
               )}
 
               {comment.isSpoiler && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-amber-500/10 text-amber-400 whitespace-nowrap shrink-0 leading-none">
-                  <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0" />
-                  <span className="leading-none">Spoil</span>
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-white/[0.06] text-zinc-300 whitespace-nowrap shrink-0 leading-none">
+                  Spoil
                 </span>
               )}
             </div>
 
             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-              {comment.rating > 0 && (
-                <StarRating value={comment.rating} readOnly size="sm" />
-              )}
               <span className="text-[10px] sm:text-xs text-zinc-500">
                 {formatRelativeTime(comment.createdAt)}
                 {comment.isEdited ? " (đã sửa)" : ""}
@@ -363,8 +335,8 @@ export const CommentItem: React.FC<CommentItemProps> = ({
               <button
                 type="button"
                 onClick={() => onEdit(comment)}
-                title="Chỉnh sửa đánh giá"
-                aria-label="Chỉnh sửa đánh giá của bạn"
+                title="Chỉnh sửa bình luận"
+                aria-label="Chỉnh sửa bình luận của bạn"
                 className="text-zinc-400 hover:text-amber-400 transition-all p-1 sm:p-1.5 rounded-lg hover:bg-white/5 cursor-pointer"
               >
                 <Pencil className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -394,7 +366,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
               <button
                 type="button"
                 onClick={() => setShowSpoiler(true)}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 transition-colors shadow-lg"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-white/10 hover:bg-white/15 text-zinc-200 transition-colors cursor-pointer"
               >
                 <Eye className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                 <span>Nội dung có tiết lộ tình tiết. Bấm xem</span>

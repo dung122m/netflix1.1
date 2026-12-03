@@ -308,7 +308,7 @@ export const AddMovieToCollectionModal: React.FC<AddMovieToCollectionModalProps>
 
                 <div className="flex-shrink-0">
                   {isAdded ? (
-                    <div className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 text-xs font-semibold">
+                    <div className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/[0.08] text-zinc-300 text-xs font-semibold">
                       <Check className="w-3.5 h-3.5" />
                       <span>Đã có</span>
                     </div>
@@ -317,7 +317,7 @@ export const AddMovieToCollectionModal: React.FC<AddMovieToCollectionModalProps>
                       type="button"
                       disabled={isProcessing}
                       onClick={() => handleAddMovie(item)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-netflix-red hover:brightness-110 active:brightness-95 disabled:opacity-50 text-white text-xs font-bold transition shadow-md shadow-black/40 cursor-pointer active:scale-95"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white hover:bg-zinc-200 disabled:opacity-50 text-zinc-950 text-xs font-bold transition cursor-pointer active:scale-95"
                     >
                       {isProcessing ? (
                         <>

@@ -171,7 +171,7 @@ const PaginationControlInner: React.FC<PaginationControlProps> = ({
                 onClick={(e) => handlePageClick(e, pageNum)}
                 className={`w-9 h-9 sm:w-10 sm:h-10 text-xs sm:text-sm flex items-center justify-center rounded-lg font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black focus-visible:scale-110 cursor-pointer ${
                   isActive
-                    ? "bg-netflix-red text-white shadow-sm font-bold"
+                    ? "bg-white text-zinc-950 font-bold"
                     : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-white"
                 }`}
               >
@@ -188,7 +188,7 @@ const PaginationControlInner: React.FC<PaginationControlProps> = ({
               prefetch={false}
               className={`w-9 h-9 sm:w-10 sm:h-10 text-xs sm:text-sm flex items-center justify-center rounded-lg font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black focus-visible:scale-110 cursor-pointer ${
                 isActive
-                  ? "bg-netflix-red text-white shadow-sm font-bold"
+                  ? "bg-white text-zinc-950 font-bold"
                   : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-white"
               }`}
             >
@@ -205,7 +205,7 @@ const PaginationControlInner: React.FC<PaginationControlProps> = ({
         <button
           type="button"
           onClick={() => setIsJumpOpen((prev) => !prev)}
-          className="px-3.5 py-2 min-h-[40px] text-xs font-bold text-white bg-netflix-red rounded-xl shadow-md hover:brightness-110 active:brightness-95 transition-all flex items-center justify-center gap-1 touch-target outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black focus-visible:scale-105 cursor-pointer"
+          className="px-3.5 py-2 min-h-[40px] text-xs font-bold text-white bg-zinc-800 hover:bg-zinc-700 border border-white/10 rounded-xl transition-colors flex items-center justify-center gap-1 touch-target outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black cursor-pointer font-sans tabular-nums"
           aria-label="Đi tới trang"
         >
           <span>{safeCurrentPage} / {safeTotalPages}</span>

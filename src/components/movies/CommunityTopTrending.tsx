@@ -218,10 +218,10 @@ function CommunityTopTrendingInner({
             <button
               type="button"
               onClick={() => switchTab("total")}
-              className={`px-3 py-1.5 rounded-lg transition-all duration-200 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer ${
                 timeframe === "total"
-                  ? "bg-netflix-red text-white font-bold shadow-md shadow-black/50 scale-100"
-                  : "text-zinc-400 hover:text-white hover:bg-white/5 active:scale-95"
+                  ? "bg-white/[0.12] text-white font-semibold"
+                  : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
               }`}
             >
               Toàn Thời Gian
@@ -229,10 +229,10 @@ function CommunityTopTrendingInner({
             <button
               type="button"
               onClick={() => switchTab("week")}
-              className={`px-3 py-1.5 rounded-lg transition-all duration-200 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer ${
                 timeframe === "week"
-                  ? "bg-netflix-red text-white font-bold shadow-md shadow-black/50 scale-100"
-                  : "text-zinc-400 hover:text-white hover:bg-white/5 active:scale-95"
+                  ? "bg-white/[0.12] text-white font-semibold"
+                  : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
               }`}
             >
               Trong Tuần

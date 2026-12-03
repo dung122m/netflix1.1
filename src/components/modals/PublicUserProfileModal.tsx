@@ -2,11 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  User,
   Clock,
-  Film,
-  ShieldCheck,
-  Layers,
   Share2,
   Check,
   Bookmark,
@@ -183,13 +179,11 @@ export function PublicUserProfileModal({ initialDetail }: PublicUserProfileModal
                   {profile.displayName}
                 </h3>
                 {isAdmin ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-500/15 text-red-400 flex-shrink-0">
-                    <ShieldCheck className="w-3.5 h-3.5" />
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-white/[0.08] text-zinc-200 flex-shrink-0">
                     Quản Trị Viên
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white/5 text-zinc-300 flex-shrink-0">
-                    <User className="w-3 h-3 text-zinc-400" />
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-white/[0.05] text-zinc-400 flex-shrink-0">
                     Thành viên
                   </span>
                 )}
@@ -231,8 +225,7 @@ export function PublicUserProfileModal({ initialDetail }: PublicUserProfileModal
 
           {/* CỘT 2: VAI TRÒ */}
           <div className="p-2.5 sm:p-4 rounded-2xl bg-white/[0.03] hover:bg-white/[0.05] transition-all text-center flex flex-col items-center justify-center gap-1 min-h-[76px] sm:min-h-[88px] group">
-            <div className="flex items-center justify-center gap-1 text-zinc-400">
-              <User className="w-3.5 h-3.5 flex-shrink-0" />
+            <div className="flex items-center justify-center text-zinc-400">
               <span className="text-[11px] font-semibold text-zinc-400">
                 Vai trò
               </span>
@@ -263,29 +256,27 @@ export function PublicUserProfileModal({ initialDetail }: PublicUserProfileModal
         </div>
 
         {/* TABS SELECTOR (TỔNG QUAN & BỘ SƯU TẬP) */}
-        <div className="flex items-center gap-1 p-1 bg-black/40 rounded-2xl text-xs font-semibold backdrop-blur-md">
+        <div className="flex items-center gap-1 p-1 bg-zinc-900/90 rounded-xl text-xs">
           <button
             type="button"
             onClick={() => setActiveTab("overview")}
-            className={`flex-1 py-2 px-3 rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap ${
+            className={`flex-1 py-2 px-3 rounded-lg transition-colors cursor-pointer flex items-center justify-center whitespace-nowrap ${
               activeTab === "overview"
-                ? "bg-netflix-red text-white font-bold shadow-sm shadow-black/40"
-                : "text-zinc-400 hover:text-white hover:bg-white/5"
+                ? "bg-white/[0.12] text-white font-semibold"
+                : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
             }`}
           >
-            <User className="w-3.5 h-3.5 flex-shrink-0" />
             <span>Tổng Quan</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("collections")}
-            className={`flex-1 py-2 px-3 rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap ${
+            className={`flex-1 py-2 px-3 rounded-lg transition-colors cursor-pointer flex items-center justify-center whitespace-nowrap ${
               activeTab === "collections"
-                ? "bg-netflix-red text-white font-bold shadow-sm shadow-black/40"
-                : "text-zinc-400 hover:text-white hover:bg-white/5"
+                ? "bg-white/[0.12] text-white font-semibold"
+                : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
             }`}
           >
-            <Layers className="w-3.5 h-3.5 flex-shrink-0" />
             <span>Bộ Sưu Tập ({collections.length})</span>
           </button>
         </div>
@@ -297,8 +288,7 @@ export function PublicUserProfileModal({ initialDetail }: PublicUserProfileModal
             <div className="space-y-3.5">
               {/* GU THỂ LOẠI YÊU THÍCH */}
               <div className="p-3.5 sm:p-4 rounded-2xl bg-white/[0.02] space-y-2.5">
-                <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-zinc-200">
-                  <Film className="w-4 h-4 text-netflix-red flex-shrink-0" />
+                <div className="text-xs sm:text-sm font-bold text-zinc-200">
                   <span>Gu Thể Loại Yêu Thích</span>
                 </div>
                 {profile.favoriteGenres && profile.favoriteGenres.length > 0 ? (
@@ -306,10 +296,9 @@ export function PublicUserProfileModal({ initialDetail }: PublicUserProfileModal
                     {profile.favoriteGenres.map((genre, gIdx) => (
                       <span
                         key={gIdx}
-                        className="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                        className="px-3 py-1 rounded-full text-xs font-medium bg-white/[0.06] text-zinc-200 whitespace-nowrap"
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-netflix-red/80 flex-shrink-0" />
-                        <span>{cleanBadgeText(genre)}</span>
+                        {cleanBadgeText(genre)}
                       </span>
                     ))}
                   </div>

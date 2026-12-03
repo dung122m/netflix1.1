@@ -191,7 +191,7 @@ export const InstallPwaModal: React.FC<InstallPwaModalProps> = ({
             <button
               type="button"
               onClick={handleInstallClick}
-              className="w-full py-3.5 px-4 rounded-2xl bg-netflix-red hover:brightness-110 active:brightness-95 text-white font-bold text-sm shadow-lg shadow-netflix-red/30 flex items-center justify-center gap-2 transition cursor-pointer active:scale-98"
+              className="w-full py-3.5 px-4 rounded-2xl bg-netflix-red hover:brightness-110 active:brightness-95 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer active:scale-98"
             >
               <Download className="w-4 h-4" />
               <span>Cài Đặt Ngay Bây Giờ (Miễn Phí)</span>

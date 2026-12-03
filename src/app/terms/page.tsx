@@ -6,7 +6,6 @@ import {
   Scale,
   Copyright,
   Mail,
-  AlertTriangle,
   ExternalLink,
   ShieldCheck,
   Info,
@@ -218,7 +217,7 @@ export default function TermsPage() {
                 className="p-5 sm:p-6 rounded-2xl bg-zinc-900/50 hover:bg-zinc-900/75 transition-colors space-y-2"
               >
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-sans font-semibold text-netflix-red">
+                  <span className="text-xs font-sans font-semibold text-zinc-400">
                     {sec.number}
                   </span>
                   <span className="text-zinc-600">•</span>
@@ -235,10 +234,9 @@ export default function TermsPage() {
         {/* ================= 4. DMCA TAKEDOWN PROCEDURE ================= */}
         <section className="space-y-6">
           <div className="text-center sm:text-left">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 text-rose-400 text-xs font-semibold mb-2">
-              <AlertTriangle className="w-3.5 h-3.5" />
-              <span>Bảo vệ quyền sở hữu trí tuệ</span>
-            </div>
+            <span className="inline-block text-zinc-400 text-xs font-semibold mb-1.5">
+              Bảo vệ quyền sở hữu trí tuệ
+            </span>
             <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
               Quy Trình Tiếp Nhận & Xử Lý Khiếu Nại Bản Quyền (DMCA Takedown)
             </h2>
@@ -253,7 +251,7 @@ export default function TermsPage() {
                 key={req.step}
                 className="p-5 rounded-2xl bg-zinc-900/55 flex items-start gap-3.5"
               >
-                <span className="text-xs font-semibold font-sans tabular-nums text-netflix-red pt-0.5 shrink-0">
+                <span className="text-xs font-semibold font-sans tabular-nums text-zinc-400 pt-0.5 shrink-0">
                   {req.step}
                 </span>
                 <div className="space-y-1">

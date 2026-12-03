@@ -366,10 +366,19 @@ export function resolveCanonicalTournament(params: {
   const isLikelyFootball =
     sport === "football" ||
     (!sport && /\b(?:fc|cf|clb)\b/i.test(teamsCorpus));
+  const isExplicitNonFootball = Boolean(
+    sport && sport !== "football" && sport !== "soccer" && sport !== "other"
+  );
 
   // 2. TẦNG 2: Nhận diện từ Title hoặc Tournament string có từ khóa giải đấu rõ ràng
   for (const pattern of TITLE_TOURNAMENT_PATTERNS) {
     if (isLikelyFootball && pattern.sport && pattern.sport !== "football") {
+      continue;
+    }
+    if (isExplicitNonFootball && pattern.sport === "football") {
+      continue;
+    }
+    if (sport && sport !== "basketball" && sport !== "other" && pattern.sport === "basketball") {
       continue;
     }
     if (pattern.regex.test(searchCorpus)) {
@@ -379,7 +388,14 @@ export function resolveCanonicalTournament(params: {
 
   // 3. TẦNG 3: Chuẩn hóa từ chuỗi tournament hiện có (nếu hợp lệ và không phải nhãn playlist rác)
   const cleanRaw = sanitizeRawTournamentName(tournament);
-  if (cleanRaw && !isNonLeagueLabel(cleanRaw) && !isGenericSportTournament(cleanRaw)) {
+  const isFootballLeagueLabel =
+    /\b(?:la\s*liga|laliga|serie\s*a|seriea|premier\s*league|ngoại\s*hạng\s*anh|bundesliga|ligue\s*1|v[-_ ]?league|vleague)\b/i.test(cleanRaw);
+  if (
+    cleanRaw &&
+    !isNonLeagueLabel(cleanRaw) &&
+    !isGenericSportTournament(cleanRaw) &&
+    !(isExplicitNonFootball && isFootballLeagueLabel)
+  ) {
     if (isLikelyFootball && /bóng\s*rổ|basketball|\bnba\b|\bvba\b|\bpba\b|\bkbl\b/i.test(cleanRaw)) {
       // Trận bóng đá không bao giờ nhận nhãn giải bóng rổ do lỗi metadata
     } else {

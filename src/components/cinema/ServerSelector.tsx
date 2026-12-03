@@ -61,10 +61,10 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
                 e.preventDefault();
                 switchServer?.(sIdx);
               }}
-              className={`group relative inline-flex items-center px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer ${
+              className={`group relative inline-flex items-center px-3 py-1.5 min-h-[34px] rounded-lg text-xs whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
                 isSelected
-                  ? "bg-netflix-red text-white shadow-sm font-bold scale-[1.01]"
-                  : "bg-zinc-900/80 text-zinc-300 hover:text-white hover:bg-zinc-800"
+                  ? "bg-white text-zinc-950 font-semibold"
+                  : "bg-zinc-900/80 text-zinc-300 hover:text-white hover:bg-zinc-800 font-medium"
               }`}
             >
               <span>{displayName}</span>

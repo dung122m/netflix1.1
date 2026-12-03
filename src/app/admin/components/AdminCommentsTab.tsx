@@ -6,12 +6,8 @@ import {
   ShieldAlert,
   Trash2,
   Search,
-  Flag,
-  Star,
-  AlertTriangle,
   ArrowUpDown,
   MessageSquare,
-  Film,
   ExternalLink,
   Heart,
   ShieldCheck,
@@ -22,11 +18,10 @@ import {
 import { MovieComment } from "@/types/comment";
 import { MemberWithStats } from "@/types/user";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { StarRating } from "@/components/MovieReviews/StarRating";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { AdminTablePagination, useClientPagination } from "./AdminTablePagination";
 
-export type SortOption = "newest" | "oldest" | "highest_rating" | "lowest_rating" | "most_liked";
+export type SortOption = "newest" | "oldest" | "most_liked";
 
 export interface AdminCommentsTabProps {
   filteredComments: MovieComment[];
@@ -34,8 +29,6 @@ export interface AdminCommentsTabProps {
   loadingData: boolean;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
-  starFilter: number | "all";
-  setStarFilter: (star: number | "all") => void;
   spoilerFilter: "all" | "spoiler" | "no_spoiler";
   setSpoilerFilter: (filter: "all" | "spoiler" | "no_spoiler") => void;
   flaggedFilter: "all" | "flagged" | "clean";
@@ -60,8 +53,6 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
     loadingData,
     searchQuery,
     setSearchQuery,
-    starFilter,
-    setStarFilter,
     spoilerFilter,
     setSpoilerFilter,
     flaggedFilter,
@@ -93,15 +84,15 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
     } = useClientPagination(
       filteredComments,
       10,
-      `${searchQuery}|${starFilter}|${spoilerFilter}|${flaggedFilter}|${sortBy}`,
+      `${searchQuery}|${spoilerFilter}|${flaggedFilter}|${sortBy}`,
     );
     return (
       <div className="space-y-4">
         {/* AUTO CLEAN & PURGE CONTROL BAR */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-red-950/60 via-zinc-900/90 to-amber-950/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-900/90 border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3">
-            <div className="p-2 sm:p-2.5 rounded-xl bg-red-500/15 text-red-400 shadow-inner flex-shrink-0 mt-0.5 sm:mt-0">
-              <ShieldAlert size={18} className="sm:w-5 sm:h-5 animate-pulse" />
+            <div className="p-2 sm:p-2.5 rounded-xl bg-red-500/15 text-red-400 flex-shrink-0 mt-0.5 sm:mt-0">
+              <ShieldAlert size={18} className="sm:w-5 sm:h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -118,7 +109,7 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
               type="button"
               onClick={onAutoCleanComments}
               disabled={isCleaning}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white text-xs font-bold transition cursor-pointer flex items-center justify-center gap-2 shadow-md shadow-black/50 active:scale-95 disabled:opacity-50"
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-bold transition cursor-pointer flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50"
             >
               <ShieldAlert size={14} className={isCleaning ? "animate-spin" : ""} />
               <span>{isCleaning ? "Đang quét..." : "Quét & Xóa Rác Tự Động"}</span>
@@ -167,8 +158,8 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
               <button
                 type="button"
                 onClick={() => setFlaggedFilter("all")}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  flaggedFilter === "all" ? "bg-white/15 text-white" : "text-zinc-400 hover:text-white"
+                className={`px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${
+                  flaggedFilter === "all" ? "bg-white text-zinc-950 font-semibold" : "text-zinc-400 hover:text-white font-medium"
                 }`}
               >
                 Tất cả
@@ -176,49 +167,21 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
               <button
                 type="button"
                 onClick={() => setFlaggedFilter("flagged")}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1 ${
+                className={`px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer flex items-center gap-1 ${
                   flaggedFilter === "flagged"
-                    ? "bg-red-500/25 text-red-400 font-bold shadow-sm"
-                    : "text-zinc-400 hover:text-white"
+                    ? "bg-white text-zinc-950 font-semibold"
+                    : "text-zinc-400 hover:text-white font-medium"
                 }`}
               >
-                <Flag size={11} className={flaggedCount > 0 ? "text-red-400" : ""} />
                 <span>Vi phạm</span>
                 {flaggedCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[9px] font-bold">
+                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold font-sans tabular-nums ${
+                    flaggedFilter === "flagged" ? "bg-red-600 text-white" : "bg-red-500/20 text-red-400"
+                  }`}>
                     {flaggedCount}
                   </span>
                 )}
               </button>
-            </div>
-
-            {/* Star Filter */}
-            <div className="flex items-center gap-1 bg-black/50 p-1 rounded-xl text-xs flex-shrink-0">
-              <span className="text-[11px] text-zinc-400 px-1.5 flex items-center gap-1">
-                <Star size={11} className="text-amber-400 fill-amber-400" />
-                <span>Sao:</span>
-              </span>
-              {(["all", 5, 4, 3, 2, 1] as const).map((star) => (
-                <button
-                  key={star}
-                  type="button"
-                  onClick={() => setStarFilter(star)}
-                  className={`px-2 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                    starFilter === star
-                      ? "bg-amber-500 text-black font-bold shadow-sm"
-                      : "text-zinc-400 hover:text-white"
-                  }`}
-                >
-                  {star === "all" ? (
-                    "Tất cả"
-                  ) : (
-                    <span className="inline-flex items-center gap-0.5 font-sans tabular-nums">
-                      {star}
-                      <Star size={10} className="fill-current" />
-                    </span>
-                  )}
-                </button>
-              ))}
             </div>
 
             {/* Spoiler Filter */}
@@ -226,8 +189,8 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
               <button
                 type="button"
                 onClick={() => setSpoilerFilter("all")}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  spoilerFilter === "all" ? "bg-white/15 text-white" : "text-zinc-400 hover:text-white"
+                className={`px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${
+                  spoilerFilter === "all" ? "bg-white text-zinc-950 font-semibold" : "text-zinc-400 hover:text-white font-medium"
                 }`}
               >
                 Tất cả
@@ -235,18 +198,17 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
               <button
                 type="button"
                 onClick={() => setSpoilerFilter("spoiler")}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1 ${
-                  spoilerFilter === "spoiler" ? "bg-rose-500/20 text-rose-400 font-bold" : "text-zinc-400 hover:text-white"
+                className={`px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${
+                  spoilerFilter === "spoiler" ? "bg-white text-zinc-950 font-semibold" : "text-zinc-400 hover:text-white font-medium"
                 }`}
               >
-                <AlertTriangle size={11} />
                 <span>Spoil</span>
               </button>
               <button
                 type="button"
                 onClick={() => setSpoilerFilter("no_spoiler")}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  spoilerFilter === "no_spoiler" ? "bg-white/15 text-white" : "text-zinc-400 hover:text-white"
+                className={`px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${
+                  spoilerFilter === "no_spoiler" ? "bg-white text-zinc-950 font-semibold" : "text-zinc-400 hover:text-white font-medium"
                 }`}
               >
                 Không Spoil
@@ -263,8 +225,6 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
               >
                 <option value="newest" className="bg-zinc-900 text-white">Mới nhất</option>
                 <option value="oldest" className="bg-zinc-900 text-white">Cũ nhất</option>
-                <option value="highest_rating" className="bg-zinc-900 text-white">Điểm cao nhất</option>
-                <option value="lowest_rating" className="bg-zinc-900 text-white">Điểm thấp nhất</option>
                 <option value="most_liked" className="bg-zinc-900 text-white">Nhiều tim nhất</option>
               </select>
             </div>
@@ -287,8 +247,8 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
               )}
             </span>
             {totalPages > 1 && (
-              <span className="px-2 py-0.5 rounded-full bg-white/5 text-[11px] font-sans tabular-nums text-zinc-300">
-                Trang {currentPage} / {totalPages}
+              <span className="text-xs font-sans tabular-nums text-zinc-400">
+                · Trang {currentPage} / {totalPages}
               </span>
             )}
           </div>
@@ -308,12 +268,11 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
               </select>
             </div>
 
-            {(searchQuery || starFilter !== "all" || spoilerFilter !== "all" || flaggedFilter !== "all") && (
+            {(searchQuery || spoilerFilter !== "all" || flaggedFilter !== "all") && (
               <button
                 type="button"
                 onClick={() => {
                   setSearchQuery("");
-                  setStarFilter("all");
                   setSpoilerFilter("all");
                   setFlaggedFilter("all");
                   setCurrentPage(1);
@@ -368,7 +327,7 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
                         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                           <span className="text-xs font-bold text-white truncate">{item.userName}</span>
                           {item.userEmail && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-zinc-400 font-sans tabular-nums truncate max-w-[160px] sm:max-w-[200px]">
+                            <span className="text-[11px] text-zinc-400 font-sans truncate max-w-[160px] sm:max-w-[220px]">
                               {item.userEmail}
                             </span>
                           )}
@@ -384,12 +343,6 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
                           </span>
                         </div>
                       </div>
-
-                      {item.rating > 0 && (
-                        <div className="w-full sm:w-auto sm:ml-auto">
-                          <StarRating value={item.rating} size="sm" readOnly />
-                        </div>
-                      )}
                     </div>
 
                     {/* Movie tag & Episode info */}
@@ -399,11 +352,10 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
                         href={`/movies/${item.movieSlug}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-netflix-red/15 text-red-300 hover:text-white hover:bg-netflix-red/25 transition text-xs font-semibold max-w-[240px] truncate"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-zinc-200 hover:text-white transition text-xs font-medium max-w-[240px] truncate"
                       >
-                        <Film size={12} className="flex-shrink-0" />
                         <span className="truncate">{item.movieTitle || item.movieSlug}</span>
-                        <ExternalLink size={11} className="opacity-70 flex-shrink-0" />
+                        <ExternalLink size={11} className="opacity-60 flex-shrink-0" />
                       </Link>
 
                       {item.episodeName && (
@@ -413,28 +365,24 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
                       )}
 
                       {item.isFlagged && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-600/30 text-[10px] text-red-300 font-bold animate-pulse">
-                          <Flag size={11} className="fill-red-400 text-red-400" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-500/20 text-[10px] text-red-300 font-semibold">
                           <span>Vi phạm</span>
                         </span>
                       )}
 
                       {item.isSpoiler && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 text-[10px] text-rose-400 font-bold">
-                          <AlertTriangle size={11} />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 text-[10px] text-amber-300 font-semibold">
                           <span>Spoil</span>
                         </span>
                       )}
 
                       {item.parentId ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/20 text-[10px] text-blue-300 font-medium">
-                          <MessageSquare size={10} />
-                          <span>Trả lời</span>
+                        <span className="text-[11px] text-zinc-400 font-medium">
+                          Trả lời
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/20 text-[10px] text-amber-300 font-medium">
-                          <Star size={10} className="fill-current" />
-                          <span>Đánh giá</span>
+                        <span className="text-[11px] text-zinc-400 font-medium">
+                          Bình luận
                         </span>
                       )}
 
@@ -473,20 +421,20 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
                     )}
 
                     {/* Content */}
-                    <div className="text-xs text-zinc-200 leading-relaxed bg-black/40 p-3 rounded-xl whitespace-pre-wrap font-sans break-words">
+                    <p className="text-[13px] text-zinc-200 leading-relaxed whitespace-pre-wrap font-sans break-words pt-0.5">
                       &ldquo;{item.content}&rdquo;
-                    </div>
+                    </p>
                   </div>
 
                   {/* Actions */}
-                  <div className="grid grid-cols-2 sm:flex sm:flex-col items-stretch sm:items-end gap-2 pt-2 sm:pt-0 flex-shrink-0 w-full sm:w-auto">
+                  <div className="grid grid-cols-2 sm:flex sm:flex-col items-stretch sm:items-end gap-1.5 pt-2 sm:pt-0 flex-shrink-0 w-full sm:w-auto">
                     <Link
                       href={`/movies/${item.movieSlug}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-2 sm:py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-zinc-200 hover:text-white text-xs font-medium transition flex items-center justify-center gap-1.5"
+                      className="px-3 py-1.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] text-zinc-200 hover:text-white text-xs font-medium transition flex items-center justify-center gap-1.5"
                     >
-                      <ExternalLink size={13} />
+                      <ExternalLink size={12} />
                       <span>Xem phim</span>
                     </Link>
 
@@ -496,9 +444,9 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
                           type="button"
                           onClick={() => onUnflagComment(item)}
                           aria-label="Gỡ cờ & duyệt bình luận này hợp lệ"
-                          className="w-full px-3 py-2 sm:py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 transition cursor-pointer text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
+                          className="w-full px-3 py-1.5 rounded-lg bg-white/[0.07] hover:bg-emerald-500/20 text-zinc-200 hover:text-emerald-300 transition cursor-pointer text-xs font-medium flex items-center justify-center gap-1.5"
                         >
-                          <ShieldCheck size={13} />
+                          <ShieldCheck size={12} />
                           <span>Gỡ cờ</span>
                         </button>
                       </Tooltip>
@@ -513,13 +461,13 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
                           type="button"
                           onClick={() => onToggleUserCommentBan(itemUser)}
                           aria-label={isUserRestricted ? "Mở lại quyền bình luận" : "Khóa quyền bình luận thành viên"}
-                          className={`w-full px-3 py-2 sm:py-1.5 rounded-xl transition cursor-pointer text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 ${
+                          className={`w-full px-3 py-1.5 rounded-lg transition cursor-pointer text-xs font-medium flex items-center justify-center gap-1.5 ${
                             isUserRestricted
                               ? "bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300"
-                              : "bg-amber-500/10 hover:bg-amber-500/20 text-amber-300"
+                              : "bg-white/[0.07] hover:bg-white/[0.14] text-zinc-300 hover:text-amber-300"
                           }`}
                         >
-                          {isUserRestricted ? <ShieldCheck size={13} /> : <Ban size={13} />}
+                          {isUserRestricted ? <ShieldCheck size={12} /> : <Ban size={12} />}
                           <span>{isUserRestricted ? "Mở cmt" : "Khóa cmt"}</span>
                         </button>
                       </Tooltip>
@@ -528,11 +476,11 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
                     <button
                       type="button"
                       onClick={() => onDeleteComment(item)}
-                      className={`px-3 py-2 sm:py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 transition cursor-pointer text-xs font-medium flex items-center justify-center gap-1.5 shadow-sm active:scale-95 ${
+                      className={`px-3 py-1.5 rounded-lg bg-white/[0.07] hover:bg-red-500/20 text-zinc-300 hover:text-red-300 transition cursor-pointer text-xs font-medium flex items-center justify-center gap-1.5 ${
                         !item.isFlagged && !itemUser ? "col-span-2 sm:col-span-1" : ""
                       }`}
                     >
-                      <Trash2 size={13} />
+                      <Trash2 size={12} />
                       <span>Xóa bỏ</span>
                     </button>
                   </div>

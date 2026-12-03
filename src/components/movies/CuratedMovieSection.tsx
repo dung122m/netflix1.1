@@ -319,9 +319,9 @@ export const CuratedMovieSection: React.FC<CuratedMovieSectionProps> = ({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleSelectTab(tab.id)}
-                className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer select-none shrink-0 ${
+                className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors duration-150 cursor-pointer select-none shrink-0 ${
                   isActive
-                    ? "bg-netflix-red text-white shadow-md shadow-black/60 scale-[1.02]"
+                    ? "bg-white text-zinc-950"
                     : "bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 hover:text-white"
                 }`}
               >
@@ -357,7 +357,7 @@ export const CuratedMovieSection: React.FC<CuratedMovieSectionProps> = ({
         >
           {normalizedMovies.map(({ norm, bestThumb }, idx) => (
             <div
-              key={norm.slug || idx}
+              key={`${activeTab}:${norm.slug || idx}`}
               className="flex-none w-[140px] sm:w-[175px] md:w-[190px] snap-start select-none"
             >
               <MediaCard

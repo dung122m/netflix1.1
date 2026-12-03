@@ -7,7 +7,6 @@ import {
   LogIn,
   Loader2,
   Flame,
-  Star,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { AuthModal } from "@/components/modals/AuthModal";
@@ -20,13 +19,11 @@ import {
   updateMovieComment,
   setCommentReaction,
   deleteMovieComment,
-  calculateMovieRatingStats,
   reportCommentViolation,
 } from "@/services/commentService";
 import { checkContentModeration, detectSpoiler } from "@/lib/contentModeration";
 import { subscribeUserProfile } from "@/services/userService";
 import { UserProfile } from "@/types/user";
-import { StarRating } from "./StarRating";
 import { CommentItem } from "./CommentItem";
 import { CommentReviewForm } from "./CommentReviewForm";
 
@@ -85,7 +82,6 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
 
   useEffect(() => {
     setUserProfile(null);
-    setHasInitializedForm(false);
     if (!user?.uid) {
       return;
     }
@@ -209,24 +205,22 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
   }, [targetComment]);
 
   // Form states
-  const [rating, setRating] = useState<number>(0);
   const [content, setContent] = useState("");
   const [isSpoiler, setIsSpoiler] = useState(false);
   const [scopeEpisode, setScopeEpisode] = useState<"all" | "episode">("all");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [hasInitializedForm, setHasInitializedForm] = useState(false);
+  const [editingComment, setEditingComment] = useState<MovieComment | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   // Filter / Sort states
-  const [sortBy, setSortBy] = useState<"newest" | "topLikes" | "onlyFiveStar">("newest");
+  const [sortBy, setSortBy] = useState<"newest" | "topLikes">("newest");
   const [loadError, setLoadError] = useState<string | null>(null);
 
   // Reset comments and form state when movieSlug changes
   useEffect(() => {
     setComments([]);
-    setHasInitializedForm(false);
+    setEditingComment(null);
     setContent("");
-    setRating(0);
     setIsSpoiler(false);
     setScopeEpisode("all");
     const hasDeepLink = Boolean(
@@ -258,51 +252,25 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
     return () => unsubscribe();
   }, [movieSlug, isCommentsActivated]);
 
-  // Tìm bài đánh giá đã có của chính người dùng hiện tại (chỉ tính đánh giá gốc của đúng movieSlug này, không tính reply)
-  const myExistingReview = useMemo(() => {
-    if (!user?.uid) return null;
-    return comments.find((c) => !c.parentId && c.userId === user.uid && (!c.movieSlug || c.movieSlug === movieSlug)) || null;
-  }, [comments, user?.uid, movieSlug]);
-
-  // Tự động điền dữ liệu đánh giá cũ vào form khi tải xong
-  useEffect(() => {
-    if (myExistingReview && !hasInitializedForm) {
-      setRating(myExistingReview.rating || 0);
-      setContent(myExistingReview.content || "");
-      setIsSpoiler(Boolean(myExistingReview.isSpoiler));
-      if (myExistingReview.episodeSlug) {
-        setScopeEpisode("episode");
-      }
-      setHasInitializedForm(true);
-    } else if (!myExistingReview && hasInitializedForm) {
-      setContent("");
-      setRating(0);
-      setIsSpoiler(false);
-      setHasInitializedForm(false);
-    }
-  }, [myExistingReview, hasInitializedForm]);
-
-  // Khi click nút sửa trên bài đánh giá ở danh sách bên dưới
-  const handleEditReview = (item: MovieComment) => {
-    setRating(item.rating || 0);
+  // Khi click nút sửa trên bình luận ở danh sách bên dưới
+  const handleEditComment = (item: MovieComment) => {
+    setEditingComment(item);
     setContent(item.content || "");
     setIsSpoiler(Boolean(item.isSpoiler));
-    if (item.episodeSlug) {
-      setScopeEpisode("episode");
-    }
+    setScopeEpisode(item.episodeSlug ? "episode" : "all");
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
-  // Calculate rating statistics (đã khử trùng lặp theo từng user)
-  const stats = useMemo(() => calculateMovieRatingStats(comments), [comments]);
+  const handleCancelEdit = () => {
+    setEditingComment(null);
+    setContent("");
+    setIsSpoiler(false);
+    setScopeEpisode("all");
+  };
 
   // Filter & sort comments - CHỈ hiển thị top-level comments (không phải replies)
   const sortedComments = useMemo(() => {
-    let result = comments.filter((c) => !c.parentId); // Lọc bỏ replies
-
-    if (sortBy === "onlyFiveStar") {
-      result = result.filter((c) => c.rating === 5);
-    }
+    const result = comments.filter((c) => !c.parentId); // Lọc bỏ replies
 
     result.sort((a, b) => {
       if (a.isPinned && !b.isPinned) return -1;
@@ -387,9 +355,9 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
     }, 10000);
 
     try {
-      if (myExistingReview) {
+      if (editingComment) {
         const updatePayload = {
-          rating,
+          rating: editingComment.rating || 0,
           content: trimmed,
           episodeSlug:
             scopeEpisode === "episode" && currentEpisodeSlug ? currentEpisodeSlug : undefined,
@@ -402,7 +370,7 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
         // 1. Optimistic update local state ngay lập tức
         setComments((prev) =>
           prev.map((c) =>
-            c.id === myExistingReview.id
+            c.id === editingComment.id
               ? {
                 ...c,
                 ...updatePayload,
@@ -416,14 +384,15 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
 
         // 2. Ghi vào database Supabase
         try {
-          await updateMovieComment(myExistingReview.id, updatePayload, movieSlug);
-          toast.success(rating > 0 ? "Đã cập nhật đánh giá của bạn thành công!" : "Đã cập nhật bình luận thành công!");
+          await updateMovieComment(editingComment.id, updatePayload, movieSlug);
+          toast.success("Đã cập nhật bình luận thành công!");
+          handleCancelEdit();
         } catch (updateErr) {
           setComments(previousComments);
           throw updateErr;
         }
       } else {
-        // Tạo đánh giá mới (lần đầu)
+        // Tạo bình luận mới
         const createdId = await addMovieComment({
           movieSlug,
           movieTitle: movieTitle || undefined,
@@ -431,7 +400,7 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
           userName: effectiveDisplayName,
           userAvatar: effectiveAvatar || undefined,
           userEmail: user.email || undefined,
-          rating,
+          rating: 0,
           content: trimmed,
           episodeSlug:
             scopeEpisode === "episode" && currentEpisodeSlug ? currentEpisodeSlug : undefined,
@@ -448,7 +417,7 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
             userName: effectiveDisplayName,
             userAvatar: effectiveAvatar || undefined,
             userEmail: user.email || undefined,
-            rating,
+            rating: 0,
             content: trimmed,
             episodeSlug:
               scopeEpisode === "episode" && currentEpisodeSlug ? currentEpisodeSlug : undefined,
@@ -468,17 +437,16 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
           ...prev.filter((c) => c.id !== createdId),
         ]);
         setContent("");
-        setRating(0);
         setIsSpoiler(false);
         setScopeEpisode("all");
-        toast.success(rating > 0 ? "Đã đăng bình luận và đánh giá thành công!" : "Đã đăng bình luận thành công!");
+        toast.success("Đã đăng bình luận thành công!");
       }
       clearTimeout(timeoutId);
     } catch (err: unknown) {
       clearTimeout(timeoutId);
       const errorMsg =
-        err instanceof Error ? err.message : "Không thể lưu đánh giá. Vui lòng thử lại!";
-      console.error("Lỗi khi lưu đánh giá:", err);
+        err instanceof Error ? err.message : "Không thể lưu bình luận. Vui lòng thử lại!";
+      console.error("Lỗi khi lưu bình luận:", err);
       toast.error(errorMsg);
     } finally {
       setIsSubmitting(false);
@@ -581,77 +549,28 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
           : "mt-8 sm:mt-12 bg-zinc-950/80 rounded-2xl sm:rounded-3xl  p-4 sm:p-6 md:p-8 backdrop-blur-md shadow-2xl"
       }
     >
-      {/* Title & Section Header: Chỉ render khi dùng độc lập (!hideOuterCard) hoặc hiện widget điểm khi bọc trong MovieReviewsContainer */}
-      {!hideOuterCard ? (
+      {/* Title & Section Header: Chỉ render khi dùng độc lập (!hideOuterCard) */}
+      {!hideOuterCard && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-5 sm:pb-6 border-b border-white/[0.08]">
           <div>
             <h3 className="text-lg sm:text-xl md:text-2xl font-extrabold text-white flex items-center gap-2 sm:gap-2.5 flex-wrap">
-              <span>Đánh Giá &amp; Bình Luận Cộng Đồng</span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-500/10 text-red-400">
-                {sortedComments.length}
+              <span>Bình Luận Cộng Đồng</span>
+              <span className="text-xs font-semibold text-zinc-400 font-sans tabular-nums">
+                ({sortedComments.length})
               </span>
             </h3>
             <p className="text-xs text-zinc-400 mt-1 line-clamp-2 sm:line-clamp-none">
-              Cùng trao đổi, chấm điểm và thảo luận về các tình tiết trong &quot;{movieTitle}&quot;.
+              Thảo luận và chia sẻ cảm nhận về các tình tiết trong &quot;{movieTitle}&quot;.
             </p>
           </div>
-
-          {/* Aggregate Score Card */}
-          {stats.totalReviews > 0 && (
-            <div className="flex items-center gap-3 sm:gap-4 bg-zinc-900/90 rounded-xl sm:rounded-2xl px-3 sm:px-4 py-2 sm:py-2.5 shrink-0 self-start sm:self-auto">
-              <div className="text-center">
-                <div className="text-xl sm:text-2xl font-black text-amber-400 flex items-center justify-center gap-1">
-                  <span>{stats.averageRating}</span>
-                  <span className="text-sm font-normal text-zinc-400">/5</span>
-                </div>
-                <div className="text-[10px] text-zinc-500">
-                  {stats.totalReviews} lượt đánh giá
-                </div>
-              </div>
-              <div className="h-8 w-[1px] bg-white/10" />
-              <div className="flex flex-col gap-0.5">
-                <StarRating value={Math.round(stats.averageRating)} readOnly size="sm" />
-                <span className="text-[11px] text-zinc-400 font-medium">
-                  {stats.averageRating >= 4.5
-                    ? "Tuyệt tác được yêu thích"
-                    : stats.averageRating >= 3.5
-                      ? "Đánh giá tích cực"
-                      : "Đánh giá hỗn hợp"}
-                </span>
-              </div>
-            </div>
-          )}
         </div>
-      ) : stats.totalReviews > 0 ? (
-        <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-zinc-300">Tổng quan đánh giá:</span>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-500/10 text-red-400">
-              {sortedComments.length} bình luận
-            </span>
-          </div>
+      )}
 
-          <div className="flex items-center gap-2.5 bg-zinc-900/80 rounded-xl px-3 py-1.5 shrink-0">
-            <div className="flex items-center gap-1">
-              <span className="text-base font-black text-amber-400">{stats.averageRating}</span>
-              <span className="text-xs text-zinc-400">/5</span>
-            </div>
-            <div className="h-4 w-[1px] bg-white/10" />
-            <StarRating value={Math.round(stats.averageRating)} readOnly size="sm" />
-            <span className="text-[11px] text-zinc-400 hidden min-[380px]:inline">
-              ({stats.totalReviews} lượt)
-            </span>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Main Review Form */}
+      {/* Main Comment Form */}
       <div className="mt-6">
         {user ? (
           <CommentReviewForm
             formRef={formRef}
-            rating={rating}
-            setRating={setRating}
             content={content}
             setContent={setContent}
             isSpoiler={isSpoiler}
@@ -660,11 +579,11 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
             setScopeEpisode={setScopeEpisode}
             currentEpisodeName={currentEpisodeName}
             isSubmitting={isSubmitting}
-            myExistingReview={myExistingReview}
+            editingComment={editingComment}
             effectiveAvatar={effectiveAvatar}
             effectiveDisplayName={effectiveDisplayName}
             onSubmit={handleSubmit}
-            onDeleteReview={handleDeleteComment}
+            onCancelEdit={handleCancelEdit}
           />
         ) : (
           /* Login Banner */
@@ -673,10 +592,10 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
               <LogIn className="w-6 h-6 text-netflix-red shrink-0" />
               <div className="flex-1 min-w-0">
                 <h4 className="font-bold text-white text-sm sm:text-base">
-                  Đăng nhập để bình luận và chấm điểm phim
+                  Đăng nhập để tham gia bình luận
                 </h4>
                 <p className="text-xs text-zinc-400 mt-0.5 line-clamp-2 sm:line-clamp-none">
-                  Đăng nhập bằng Google để gửi đánh giá và thảo luận về bộ phim.
+                  Đăng nhập bằng Google để viết bình luận và thảo luận về bộ phim.
                 </p>
               </div>
             </div>
@@ -717,7 +636,7 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
                   type="button"
                   onClick={() => setSortBy("newest")}
                   className={`px-2.5 sm:px-3 py-1 rounded-lg font-medium transition-colors cursor-pointer ${sortBy === "newest"
-                    ? "bg-zinc-800 text-white shadow-sm font-semibold"
+                    ? "bg-white/[0.12] text-white font-semibold"
                     : "text-zinc-400 hover:text-zinc-200"
                     }`}
                 >
@@ -727,23 +646,12 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
                   type="button"
                   onClick={() => setSortBy("topLikes")}
                   className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg font-medium transition-colors cursor-pointer ${sortBy === "topLikes"
-                    ? "bg-zinc-800 text-white shadow-sm font-semibold"
+                    ? "bg-white/[0.12] text-white font-semibold"
                     : "text-zinc-400 hover:text-zinc-200"
                     }`}
                 >
                   <Flame className="w-3.5 h-3.5 text-orange-400 shrink-0" />
-                  <span className="hidden sm:inline">Nhiều thích nhất</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSortBy("onlyFiveStar")}
-                  className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-lg font-medium transition-colors cursor-pointer ${sortBy === "onlyFiveStar"
-                    ? "bg-zinc-800 text-white shadow-sm font-semibold"
-                    : "text-zinc-400 hover:text-zinc-200"
-                    }`}
-                >
-                  <span>5 sao</span>
-                  <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" />
+                  <span>Nhiều thích nhất</span>
                 </button>
               </div>
             </div>
@@ -760,7 +668,7 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
                   currentUserEmail={user?.email || undefined}
                   onReact={handleReact}
                   onDelete={handleDeleteComment}
-                  onEdit={handleEditReview}
+                  onEdit={handleEditComment}
                   onTogglePin={handleTogglePinComment}
                   onRequireAuth={() => setShowAuthModal(true)}
                   highlightCommentId={highlightId}
@@ -797,7 +705,7 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
               Chưa có bình luận nào cho bộ phim này
             </div>
             <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 max-w-md mx-auto leading-relaxed">
-              Hãy là người đầu tiên để lại cảm nghĩ và chấm điểm cho{" "}
+              Hãy là người đầu tiên viết bình luận cho{" "}
               <span className="text-zinc-200 font-semibold inline-block">
                 &ldquo;{movieTitle}&rdquo;
               </span>!

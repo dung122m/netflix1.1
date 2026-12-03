@@ -252,7 +252,7 @@ export function LiveHubClient({ footballData, tvData: initialTvData, initialScor
               <button
                 type="button"
                 onClick={loadTvChannels}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition shadow-lg shadow-red-950/50"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Thử lại</span>

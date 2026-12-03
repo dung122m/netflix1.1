@@ -11,7 +11,6 @@ import {
   History,
   ChevronRight,
   Info,
-  Palette,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { isUserAdmin } from "@/lib/adminConfig";
@@ -19,12 +18,6 @@ import { subscribeUserProfile, getCachedUserProfile } from "@/services/userServi
 import { UserProfile } from "@/types/user";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useBodyScrollLock } from "@/lib/scrollLock";
-import {
-  ACCENT_PRESETS,
-  AccentPreset,
-  getActiveAccent,
-  applyAccent,
-} from "@/lib/accentStudio";
 
 interface NavLinkItem {
   name: string;
@@ -76,22 +69,6 @@ export const NavMobileMenu: React.FC<NavMobileMenuProps> = React.memo(function N
     });
     return () => unsub();
   }, [activeUid]);
-
-  const [currentAccent, setCurrentAccent] = useState<AccentPreset>(ACCENT_PRESETS[0]);
-
-  useEffect(() => {
-    setCurrentAccent(getActiveAccent());
-    const handleAccentChange = (e: Event) => {
-      const customEvent = e as CustomEvent<AccentPreset>;
-      if (customEvent.detail) {
-        setCurrentAccent(customEvent.detail);
-      }
-    };
-    window.addEventListener("nanaflix-accent-changed", handleAccentChange);
-    return () => {
-      window.removeEventListener("nanaflix-accent-changed", handleAccentChange);
-    };
-  }, []);
 
   if (!isOpen) return null;
 
@@ -287,50 +264,6 @@ export const NavMobileMenu: React.FC<NavMobileMenuProps> = React.memo(function N
               </Link>
             );
           })}
-        </div>
-
-        {/* ACCENT STUDIO MOBILE SELECTOR */}
-        <div className="pt-2.5 mt-1 p-3 rounded-2xl bg-white/[0.03] space-y-2.5">
-          <div className="flex items-center justify-between text-xs">
-            <div className="flex items-center gap-1.5 font-semibold text-zinc-200">
-              <Palette size={14} className="text-zinc-400" />
-              <span>Màu nhấn giao diện</span>
-            </div>
-            <span className="text-[11px] text-zinc-400 font-medium">
-              {currentAccent.badgeText}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-1.5">
-            {ACCENT_PRESETS.map((preset) => {
-              const isSelected = currentAccent.id === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  aria-label={preset.name}
-                  aria-pressed={isSelected}
-                  onClick={() => {
-                    const updated = applyAccent(preset.id);
-                    setCurrentAccent(updated);
-                  }}
-                  className={`flex items-center gap-2 px-2.5 py-2 rounded-xl transition-colors cursor-pointer ${
-                    isSelected
-                      ? "bg-white/12 text-white font-semibold ring-1 ring-inset ring-white/25"
-                      : "bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300"
-                  }`}
-                >
-                  <span
-                    className="w-3 h-3 rounded-full shrink-0"
-                    style={{ backgroundColor: preset.color }}
-                  />
-                  <span className="text-[11px] truncate">
-                    {preset.badgeText}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
         </div>
 
         {/* ABOUT NANAFLIX */}

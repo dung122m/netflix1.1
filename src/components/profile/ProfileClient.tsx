@@ -5,8 +5,6 @@ import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
   User,
-  Sliders,
-  MessageSquare,
   ChevronRight,
   LogIn,
 } from "lucide-react";
@@ -16,7 +14,6 @@ import {
   subscribeUserProfile,
   getCachedUserProfile,
   updateUserProfile,
-  getWatchLevelInfo,
   cleanBadgeText,
   updatePlayerSettings,
   getPlayerSettings,
@@ -36,16 +33,14 @@ import {
 import { useUserMovieComments } from "@/hooks/useUserMovieComments";
 import {
   GENRE_OPTIONS,
-  AVAILABLE_BADGES,
   ProfileTab,
 } from "./profileConstants";
 import { uploadUserAvatarFile } from "./avatarUploadHelper";
 import { ProfileHeroCard } from "./ProfileHeroCard";
 import { ProfileEditFormTab } from "./ProfileEditFormTab";
 import { ProfilePlayerSettingsTab } from "./ProfilePlayerSettingsTab";
-import { ProfileCommentsTab } from "./ProfileCommentsTab";
 
-export { GENRE_OPTIONS, AVAILABLE_BADGES };
+export { GENRE_OPTIONS };
 export type { ProfileTab };
 
 export function ProfileClient() {
@@ -57,7 +52,7 @@ export function ProfileClient() {
 
   const tabParam = searchParams.get("tab") as ProfileTab | null;
   const [activeTab, setActiveTab] = useState<ProfileTab>(
-    tabParam === "player_settings" || tabParam === "comments" ? tabParam : "profile"
+    tabParam === "player_settings" ? "player_settings" : "profile"
   );
 
   const [profile, setProfile] = useState<UserProfile | null>(() => {
@@ -75,8 +70,6 @@ export function ProfileClient() {
   const [selectedAvatar, setSelectedAvatar] = useState("");
   const [customAvatarUrl, setCustomAvatarUrl] = useState("");
   const [favoriteGenres, setFavoriteGenres] = useState<string[]>([]);
-  const [userBadges, setUserBadges] = useState<string[]>([]);
-  const [badgeHint, setBadgeHint] = useState<string | null>(null);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [useCustomUrl, setUseCustomUrl] = useState(false);
@@ -87,12 +80,7 @@ export function ProfileClient() {
   const [isSavingPlayerSettings, setIsSavingPlayerSettings] = useState(false);
 
   // Comments & Stats
-  const {
-    userComments,
-    moviePosterMap,
-    deletingCommentId,
-    handleDeleteComment,
-  } = useUserMovieComments({ userId: user?.uid });
+  const { userComments } = useUserMovieComments({ userId: user?.uid });
   const [watchlistCount, setWatchlistCount] = useState(0);
   const [watchHistoryCount, setWatchHistoryCount] = useState(0);
   const [collectionsCount, setCollectionsCount] = useState(0);
@@ -103,7 +91,7 @@ export function ProfileClient() {
 
   // Sync tab with URL query parameter
   useEffect(() => {
-    if (tabParam && (tabParam === "profile" || tabParam === "player_settings" || tabParam === "comments")) {
+    if (tabParam === "profile" || tabParam === "player_settings") {
       setActiveTab(tabParam);
     }
   }, [tabParam]);
@@ -164,7 +152,6 @@ export function ProfileClient() {
     setDisplayName(user?.displayName || cachedUser?.displayName || "");
     setBio("");
     setFavoriteGenres([]);
-    setUserBadges([]);
     setSelectedAvatar(user?.photoURL || cachedUser?.photoURL || "");
     setCustomAvatarUrl("");
     setUseCustomUrl(false);
@@ -178,20 +165,6 @@ export function ProfileClient() {
         setDisplayName(data.displayName || user?.displayName || cachedUser?.displayName || "");
         setBio(data.bio || "");
         setFavoriteGenres((data.favoriteGenres || []).map(cleanBadgeText));
-
-        const userWatchMins = data.watchTimeMinutes || 0;
-        const savedBadges = (data.badges || []).map(cleanBadgeText);
-        const unlockedBadges = savedBadges.filter((badgeLabel) => {
-          const badgeConfig = AVAILABLE_BADGES.find((b) => b.label === badgeLabel);
-          return badgeConfig ? userWatchMins >= badgeConfig.minMinutesReq : true;
-        });
-
-        if (!data.badges || data.badges.length === 0) {
-          const defaultLevelBadges = getWatchLevelInfo(userWatchMins).badges.map(cleanBadgeText);
-          setUserBadges(defaultLevelBadges);
-        } else {
-          setUserBadges(unlockedBadges);
-        }
 
         const currentAvatar = data.customAvatar || data.photoURL || user?.photoURL || cachedUser?.photoURL || "";
         setSelectedAvatar(currentAvatar);
@@ -252,7 +225,6 @@ export function ProfileClient() {
           photoURL: finalUrl,
           bio: bio.trim(),
           favoriteGenres,
-          badges: userBadges,
         }).catch((err) => console.warn("Lỗi lưu profile sau upload avatar:", err));
       }
 
@@ -301,32 +273,6 @@ export function ProfileClient() {
     }
   };
 
-  const toggleBadge = (badgeObj: (typeof AVAILABLE_BADGES)[number]) => {
-    const watchMins = profile?.watchTimeMinutes || 0;
-    const isUnlocked = watchMins >= badgeObj.minMinutesReq;
-    if (!isUnlocked) {
-      const hoursStr =
-        badgeObj.minMinutesReq >= 60
-          ? `${(badgeObj.minMinutesReq / 60).toFixed(0)} giờ`
-          : `${badgeObj.minMinutesReq} phút`;
-      setBadgeHint(
-        `Danh hiệu "${badgeObj.label}" đang bị khóa. Bạn cần cày tối thiểu ${hoursStr} xem phim để mở khóa!`
-      );
-      return;
-    }
-
-    setBadgeHint(null);
-    if (userBadges.includes(badgeObj.label)) {
-      setUserBadges(userBadges.filter((b) => b !== badgeObj.label));
-    } else {
-      if (userBadges.length >= 2) {
-        toast.info("Bạn có thể chọn tối đa 2 huy hiệu hiển thị cùng lúc!");
-        return;
-      }
-      setUserBadges([...userBadges, badgeObj.label]);
-    }
-  };
-
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.uid) return;
@@ -349,7 +295,6 @@ export function ProfileClient() {
               photoURL: finalAvatar,
               bio: bio.trim(),
               favoriteGenres,
-              badges: userBadges,
             }
           : null
       );
@@ -359,7 +304,6 @@ export function ProfileClient() {
         photoURL: finalAvatar,
         bio: bio.trim(),
         favoriteGenres,
-        badges: userBadges,
       });
       toast.success("Đã cập nhật hồ sơ cá nhân thành công!");
     } catch (err) {
@@ -405,7 +349,7 @@ export function ProfileClient() {
         <div className="space-y-2">
           <h1 className="text-2xl font-black text-white tracking-tight">Yêu cầu đăng nhập</h1>
           <p className="text-sm text-zinc-400 leading-relaxed">
-            Vui lòng đăng nhập để quản lý hồ sơ cá nhân, kho avatar, danh hiệu cày phim và đồng bộ cài đặt trình phát Cloud trên mọi thiết bị.
+            Vui lòng đăng nhập để quản lý hồ sơ cá nhân, kho avatar và đồng bộ cài đặt trình phát Cloud trên mọi thiết bị.
           </p>
         </div>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -416,7 +360,7 @@ export function ProfileClient() {
                 window.dispatchEvent(new CustomEvent("open-auth-modal"));
               }
             }}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-netflix-red hover:brightness-110 active:brightness-95 text-white font-bold text-sm shadow-lg shadow-netflix-red/30 transition flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-netflix-red hover:brightness-110 active:brightness-95 text-white font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
           >
             <LogIn className="w-4 h-4" />
             <span>Đăng nhập ngay</span>
@@ -433,14 +377,10 @@ export function ProfileClient() {
   }
 
   const watchMins = profile?.watchTimeMinutes || 0;
-  const levelInfo = getWatchLevelInfo(watchMins);
   const watchHours = (watchMins / 60).toFixed(1);
   const effectiveAvatar =
     selectedAvatar || customAvatarUrl || profile?.customAvatar || profile?.photoURL || currentUser.photoURL || "";
   const effectiveDisplayName = profile?.displayName || currentUser.displayName || "Thành viên Nanaflix";
-  const progressPct = levelInfo.nextMinMinutes
-    ? Math.min(100, Math.round((watchMins / levelInfo.nextMinMinutes) * 100))
-    : 100;
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
@@ -468,70 +408,41 @@ export function ProfileClient() {
         profile={profile}
         effectiveAvatar={effectiveAvatar}
         effectiveDisplayName={effectiveDisplayName}
-        levelInfo={levelInfo}
-        watchMins={watchMins}
         watchHours={watchHours}
-        progressPct={progressPct}
         isUploadingAvatar={isUploadingAvatar}
         onTriggerAvatarUpload={() => fileInputRef.current?.click()}
         watchHistoryCount={watchHistoryCount}
         watchlistCount={watchlistCount}
         collectionsCount={collectionsCount}
         commentsCount={userComments.length}
-        onOpenCommentsTab={() => handleTabChange("comments")}
       />
 
       {/* 4. MODERN TAB SWITCHER */}
-      <div className="grid grid-cols-3 gap-1 sm:gap-1.5 p-1 rounded-2xl bg-zinc-900/90">
+      <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-zinc-900/90">
         <button
           type="button"
           onClick={() => handleTabChange("profile")}
-          className={`flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap min-w-0 ${
+          className={`flex items-center justify-center py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
             activeTab === "profile"
-              ? "bg-netflix-red text-white shadow-sm shadow-black/40"
-              : "text-zinc-400 hover:text-white hover:bg-white/5"
+              ? "bg-white/[0.12] text-white font-semibold"
+              : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
           }`}
         >
-          <User className="hidden sm:block w-4 h-4 shrink-0" />
-          <span>
-            <span className="sm:hidden">Hồ sơ</span>
-            <span className="hidden sm:inline">Hồ sơ & Danh hiệu</span>
-          </span>
+          <span>Hồ sơ cá nhân</span>
         </button>
 
         <button
           type="button"
           onClick={() => handleTabChange("player_settings")}
-          className={`flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap min-w-0 ${
+          className={`flex items-center justify-center py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
             activeTab === "player_settings"
-              ? "bg-netflix-red text-white shadow-sm shadow-black/40"
-              : "text-zinc-400 hover:text-white hover:bg-white/5"
+              ? "bg-white/[0.12] text-white font-semibold"
+              : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
           }`}
         >
-          <Sliders className="hidden sm:block w-4 h-4 shrink-0" />
           <span>
             <span className="sm:hidden">Trình phát</span>
             <span className="hidden sm:inline">Cài đặt trình phát</span>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleTabChange("comments")}
-          className={`flex items-center justify-center gap-1.5 py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap min-w-0 ${
-            activeTab === "comments"
-              ? "bg-netflix-red text-white shadow-sm shadow-black/40"
-              : "text-zinc-400 hover:text-white hover:bg-white/5"
-          }`}
-        >
-          <MessageSquare className="hidden sm:block w-4 h-4 shrink-0" />
-          <span>Đánh giá</span>
-          <span
-            className={`text-[11px] tabular-nums shrink-0 ${
-              activeTab === "comments" ? "text-white/90" : "text-zinc-500"
-            }`}
-          >
-            ({userComments.length})
           </span>
         </button>
       </div>
@@ -555,10 +466,6 @@ export function ProfileClient() {
             setDisplayName={setDisplayName}
             bio={bio}
             setBio={setBio}
-            watchMins={watchMins}
-            userBadges={userBadges}
-            badgeHint={badgeHint}
-            toggleBadge={toggleBadge}
             favoriteGenres={favoriteGenres}
             toggleGenre={toggleGenre}
             isSavingProfile={isSavingProfile}
@@ -572,15 +479,6 @@ export function ProfileClient() {
             handleSavePlayerSettings={handleSavePlayerSettings}
             isSavingPlayerSettings={isSavingPlayerSettings}
             userId={user?.uid}
-          />
-        )}
-
-        {activeTab === "comments" && (
-          <ProfileCommentsTab
-            userComments={userComments}
-            moviePosterMap={moviePosterMap}
-            deletingCommentId={deletingCommentId}
-            handleDeleteComment={handleDeleteComment}
           />
         )}
       </div>

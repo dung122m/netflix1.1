@@ -99,7 +99,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link href="/collection" prefetch={false} className="hover:text-white transition-colors block truncate">
+                <Link href="/my-list?tab=collections" prefetch={false} className="hover:text-white transition-colors block truncate">
                   Bộ sưu tập phim
                 </Link>
               </li>
@@ -209,7 +209,7 @@ export const Footer: React.FC = () => {
               Điều khoản & DMCA
             </Link>
             <Link
-              href="/collection"
+              href="/my-list?tab=collections"
               prefetch={false}
               className="text-zinc-400 hover:text-white active:text-netflix-red transition-colors block truncate py-1"
             >

@@ -129,7 +129,7 @@ export const FavoriteActorButton: React.FC<FavoriteActorButtonProps> = ({
       aria-pressed={isFavorited}
       className={`inline-flex items-center justify-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300 active:scale-95 cursor-pointer backdrop-blur-md shadow-lg ${
         isFavorited
-          ? "bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 ring-1 ring-rose-500/40 shadow-rose-950/20"
+          ? "bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 ring-1 ring-rose-500/40"
           : "bg-white/[0.08] hover:bg-white/[0.14] text-zinc-100 hover:text-white"
       } ${className}`}
     >

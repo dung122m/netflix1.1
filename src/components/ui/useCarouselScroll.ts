@@ -13,7 +13,17 @@ function easeOutQuart(t: number): number {
  * Custom smooth scroll bằng RAF — không phụ thuộc browser native smooth scroll
  * Kiểm soát hoàn toàn duration và easing, nhất quán trên mọi browser/OS
  */
-function smoothScrollTo(el: HTMLElement, targetLeft: number, duration = 460): void {
+function smoothScrollTo(
+  el: HTMLElement,
+  targetLeft: number,
+  duration = 460,
+  animRafRef?: React.MutableRefObject<number | null>
+): void {
+  if (animRafRef?.current !== null && animRafRef?.current !== undefined) {
+    cancelAnimationFrame(animRafRef.current);
+    animRafRef.current = null;
+  }
+
   const startLeft = el.scrollLeft;
   const distance = targetLeft - startLeft;
   if (Math.abs(distance) < 1) return;
@@ -31,15 +41,50 @@ function smoothScrollTo(el: HTMLElement, targetLeft: number, duration = 460): vo
     el.scrollLeft = startLeft + distance * eased;
 
     if (progress < 1) {
-      requestAnimationFrame(step);
+      const id = requestAnimationFrame(step);
+      if (animRafRef) animRafRef.current = id;
     } else {
       el.scrollLeft = targetLeft;
       // Bật lại snap sau khi animation xong
       el.style.scrollSnapType = prevSnap;
+      if (animRafRef) animRafRef.current = null;
     }
   }
 
-  requestAnimationFrame(step);
+  const id = requestAnimationFrame(step);
+  if (animRafRef) animRafRef.current = id;
+}
+
+/**
+ * Đặt lại scrollLeft về 0 tức thì mà không bị CSS scroll-snap hoặc scroll-anchoring kéo lệch
+ */
+function resetScrollToStart(
+  el: HTMLElement,
+  animRafRef: React.MutableRefObject<number | null>,
+  resetRafRef: React.MutableRefObject<number | null>,
+  onSettled?: () => void
+): void {
+  if (animRafRef.current !== null) {
+    cancelAnimationFrame(animRafRef.current);
+    animRafRef.current = null;
+  }
+  if (resetRafRef.current !== null) {
+    cancelAnimationFrame(resetRafRef.current);
+    resetRafRef.current = null;
+  }
+
+  const prevSnap = el.style.scrollSnapType;
+  el.style.scrollSnapType = "none";
+  el.scrollLeft = 0;
+
+  resetRafRef.current = requestAnimationFrame(() => {
+    resetRafRef.current = null;
+    if (el.isConnected) {
+      el.scrollLeft = 0;
+      el.style.scrollSnapType = prevSnap;
+      onSettled?.();
+    }
+  });
 }
 
 export interface UseCarouselScrollOptions {
@@ -78,6 +123,11 @@ export function useCarouselScroll<T extends HTMLElement = HTMLDivElement>(
 
   const scrollRef = useRef<T | null>(null);
   const rafRef = useRef<number | null>(null);
+  const animRafRef = useRef<number | null>(null);
+  const resetRafRef = useRef<number | null>(null);
+  const prevResetTriggerRef = useRef<unknown>(resetTrigger);
+  const prevWatchTriggerRef = useRef<unknown>(watchTrigger);
+  const pendingResetRef = useRef<boolean>(false);
 
   // Trạng thái hiển thị mũi tên trái / phải
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -114,18 +164,30 @@ export function useCarouselScroll<T extends HTMLElement = HTMLDivElement>(
     });
   }, [boundaryThreshold]);
 
-  // 1. Reset scroll về đầu khi resetTrigger thay đổi (ví dụ đổi tab danh mục)
+  // 1 & 2. Reset scroll về đầu khi resetTrigger thay đổi (kể cả khi watchTrigger trả về bất đồng bộ sau fetch)
   useEffect(() => {
-    if (resetTrigger !== undefined && scrollRef.current) {
-      scrollRef.current.scrollLeft = 0;
-    }
-    checkScroll();
-  }, [resetTrigger, checkScroll]);
+    const resetChanged =
+      resetTrigger !== undefined && !Object.is(resetTrigger, prevResetTriggerRef.current);
+    const watchChanged = !Object.is(watchTrigger, prevWatchTriggerRef.current);
 
-  // 2. Tự động kiểm tra biên khi watchTrigger thay đổi (ví dụ danh sách items hoàn tất tải)
-  useEffect(() => {
+    if (resetChanged) {
+      prevResetTriggerRef.current = resetTrigger;
+      pendingResetRef.current = true;
+      if (scrollRef.current) {
+        resetScrollToStart(scrollRef.current, animRafRef, resetRafRef, checkScroll);
+      }
+    }
+
+    if (watchChanged) {
+      prevWatchTriggerRef.current = watchTrigger;
+      if (pendingResetRef.current && scrollRef.current) {
+        pendingResetRef.current = false;
+        resetScrollToStart(scrollRef.current, animRafRef, resetRafRef, checkScroll);
+      }
+    }
+
     checkScroll();
-  }, [watchTrigger, checkScroll]);
+  }, [resetTrigger, watchTrigger, checkScroll]);
 
   // 3. Tối ưu theo dõi kích thước và sự kiện cuộn nhẹ nhàng (chuẩn Netflix / Apple TV)
   useEffect(() => {
@@ -151,9 +213,19 @@ export function useCarouselScroll<T extends HTMLElement = HTMLDivElement>(
     el.addEventListener("scroll", onScroll, { passive: true });
     el.addEventListener("scrollend", checkScroll, { passive: true });
 
+    const checkRaf = rafRef;
+    const scrollAnimRaf = animRafRef;
+    const scrollResetRaf = resetRafRef;
+
     return () => {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
+      if (checkRaf.current !== null) {
+        cancelAnimationFrame(checkRaf.current);
+      }
+      if (scrollAnimRaf.current !== null) {
+        cancelAnimationFrame(scrollAnimRaf.current);
+      }
+      if (scrollResetRaf.current !== null) {
+        cancelAnimationFrame(scrollResetRaf.current);
       }
       if (resizeObserver) resizeObserver.disconnect();
       el.removeEventListener("scroll", onScroll);
@@ -239,7 +311,7 @@ export function useCarouselScroll<T extends HTMLElement = HTMLDivElement>(
       targetScroll = Math.max(0, Math.min(maxScroll, Math.round(targetScroll)));
 
       // Custom smooth scroll — ease-out cubic 300ms, không phụ thuộc browser native
-      smoothScrollTo(el, targetScroll, 460);
+      smoothScrollTo(el, targetScroll, 460, animRafRef);
 
       // Tự động kiểm tra cập nhật lại trạng thái mũi tên
       setTimeout(checkScroll, 350);

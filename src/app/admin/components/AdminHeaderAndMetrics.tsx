@@ -3,15 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import {
-  ShieldCheck,
-  MessageSquare,
-  Star,
-  Users,
-  Film,
-  AlertTriangle,
   RefreshCw,
   Home,
-  Flag,
 } from "lucide-react";
 import { AdminMetrics } from "../adminUtils";
 
@@ -29,24 +22,21 @@ export function AdminHeader({
   return (
     <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 sm:pb-6 border-b border-white/[0.08]">
       <div className="min-w-0">
-        <div className="flex items-center gap-2.5 mb-1.5">
-          <div className="p-2 rounded-xl bg-amber-500/15 text-amber-400 shadow-md flex-shrink-0">
-            <ShieldCheck size={20} className="sm:w-[22px] sm:h-[22px]" />
-          </div>
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-white flex items-center gap-2 flex-wrap min-w-0">
-            <span className="truncate">Nanaflix Admin</span>
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-semibold flex-shrink-0">
-              Super Admin
-            </span>
+        <div className="flex items-center gap-2.5 mb-1 flex-wrap">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-white truncate">
+            Nanaflix Admin
           </h1>
+          <span className="text-[11px] px-2 py-0.5 rounded-md bg-white/[0.08] text-zinc-300 font-medium flex-shrink-0">
+            Super Admin
+          </span>
         </div>
         <p className="text-xs text-zinc-400 flex items-center gap-2 flex-wrap">
           <span className="truncate max-w-[260px] sm:max-w-none">
-            Đăng nhập: <strong className="text-white">{userEmail}</strong>
+            Đăng nhập: <strong className="text-zinc-200 font-medium">{userEmail}</strong>
           </span>
-          <span>•</span>
-          <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="text-zinc-600">•</span>
+          <span className="inline-flex items-center gap-1.5 text-zinc-400 font-medium">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             Supabase Connected
           </span>
         </p>
@@ -57,14 +47,14 @@ export function AdminHeader({
           type="button"
           onClick={onManualRefresh}
           disabled={isManualRefreshing}
-          className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-xl bg-netflix-red/20 hover:bg-netflix-red/30 text-red-300 hover:text-white text-xs font-semibold transition cursor-pointer active:scale-95 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-zinc-100 text-xs font-semibold transition cursor-pointer active:scale-95 disabled:opacity-50"
         >
           <RefreshCw size={13} className={isManualRefreshing ? "animate-spin" : ""} />
           <span>{isManualRefreshing ? "Đang tải..." : "Làm Mới"}</span>
         </button>
         <Link
           href="/"
-          className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition"
+          className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-zinc-200 hover:text-white text-xs font-semibold transition"
         >
           <Home size={13} />
           <span>Về Trang Chủ</span>
@@ -83,96 +73,58 @@ export function AdminMetricsGrid({
   metrics,
   totalMemberCount,
 }: AdminMetricsGridProps) {
+  const metricCards = [
+    {
+      label: "Tổng bình luận",
+      value: metrics.totalComments,
+      caption: "Bình luận & phản hồi",
+      highlightClass: "text-white",
+    },
+    {
+      label: "Thành viên",
+      value: totalMemberCount === null ? "—" : metrics.uniqueUsers,
+      caption: "Thành viên ghi nhận",
+      highlightClass: "text-white",
+      isLoading: totalMemberCount === null,
+    },
+    {
+      label: "Phim có bình luận",
+      value: metrics.uniqueMovies,
+      caption: "Phim được thảo luận",
+      highlightClass: "text-white",
+    },
+    {
+      label: "Vi phạm / Cờ",
+      value: metrics.flaggedCount,
+      caption: "Cần Admin xét duyệt",
+      highlightClass: metrics.flaggedCount > 0 ? "text-red-400" : "text-white",
+    },
+    {
+      label: "Cảnh báo Spoil",
+      value: metrics.spoilerCount,
+      caption: "Cảnh báo nội dung",
+      highlightClass: metrics.spoilerCount > 0 ? "text-amber-300" : "text-white",
+    },
+  ];
+
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-4">
-      {/* Card 1: Total Comments */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-900/85 hover:bg-zinc-900/95 transition relative overflow-hidden group">
-        <div className="flex items-center justify-between text-zinc-400 mb-1.5 sm:mb-2">
-          <span className="text-[11px] sm:text-xs font-medium truncate">Tổng Bình Luận</span>
-          <div className="p-1 sm:p-1.5 rounded-lg bg-blue-500/10 text-blue-400 flex-shrink-0">
-            <MessageSquare size={14} className="sm:w-4 sm:h-4" />
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
+      {metricCards.map((card) => (
+        <div
+          key={card.label}
+          className="p-3.5 sm:p-4 rounded-2xl bg-zinc-900/75 border border-white/[0.06] flex flex-col justify-between"
+        >
+          <span className="text-[11px] sm:text-xs font-medium text-zinc-400 truncate">
+            {card.label}
+          </span>
+          <div className={`text-xl sm:text-2xl font-bold mt-2 flex items-baseline gap-1 font-sans tabular-nums ${card.highlightClass}`}>
+            <span className={card.isLoading ? "text-zinc-500 text-lg" : ""}>
+              {card.value}
+            </span>
           </div>
+          <p className="text-[11px] text-zinc-500 mt-1 truncate">{card.caption}</p>
         </div>
-        <div className="text-xl sm:text-2xl font-black text-white group-hover:scale-105 transition-transform origin-left tabular-nums">
-          {metrics.totalComments}
-        </div>
-        <p className="text-[10px] text-zinc-400 mt-1 truncate">Bình luận & phản hồi</p>
-      </div>
-
-      {/* Card 2: Average Score */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-900/85 hover:bg-zinc-900/95 transition relative overflow-hidden group">
-        <div className="flex items-center justify-between text-zinc-400 mb-1.5 sm:mb-2">
-          <span className="text-[11px] sm:text-xs font-medium truncate">Điểm Đánh Giá</span>
-          <div className="p-1 sm:p-1.5 rounded-lg bg-amber-500/10 text-amber-400 flex-shrink-0">
-            <Star size={14} className="sm:w-4 sm:h-4 fill-amber-400" />
-          </div>
-        </div>
-        <div className="text-xl sm:text-2xl font-black text-amber-400 flex items-baseline gap-1 group-hover:scale-105 transition-transform origin-left tabular-nums">
-          <span>{metrics.avgScore}</span>
-          <span className="text-[11px] sm:text-xs font-normal text-zinc-400">/ 5.0</span>
-        </div>
-        <p className="text-[10px] text-zinc-400 mt-1 truncate">{metrics.totalRatingReviews} lượt chấm sao</p>
-      </div>
-
-      {/* Card 3: Unique Users / Members */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-900/85 hover:bg-zinc-900/95 transition relative overflow-hidden group">
-        <div className="flex items-center justify-between text-zinc-400 mb-1.5 sm:mb-2">
-          <span className="text-[11px] sm:text-xs font-medium truncate">Thành Viên</span>
-          <div className="p-1 sm:p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 flex-shrink-0">
-            <Users size={14} className="sm:w-4 sm:h-4" />
-          </div>
-        </div>
-        <div className="text-xl sm:text-2xl font-black text-white group-hover:scale-105 transition-transform origin-left tabular-nums">
-          {totalMemberCount === null ? (
-            <span className="text-zinc-500 animate-pulse text-lg font-sans tabular-nums">—</span>
-          ) : (
-            metrics.uniqueUsers
-          )}
-        </div>
-        <p className="text-[10px] text-zinc-400 mt-1 truncate">Thành viên ghi nhận</p>
-      </div>
-
-      {/* Card 4: Unique Movies */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-900/85 hover:bg-zinc-900/95 transition relative overflow-hidden group">
-        <div className="flex items-center justify-between text-zinc-400 mb-1.5 sm:mb-2">
-          <span className="text-[11px] sm:text-xs font-medium truncate">Phim Đánh Giá</span>
-          <div className="p-1 sm:p-1.5 rounded-lg bg-purple-500/10 text-purple-400 flex-shrink-0">
-            <Film size={14} className="sm:w-4 sm:h-4" />
-          </div>
-        </div>
-        <div className="text-xl sm:text-2xl font-black text-white group-hover:scale-105 transition-transform origin-left tabular-nums">
-          {metrics.uniqueMovies}
-        </div>
-        <p className="text-[10px] text-zinc-400 mt-1 truncate">Phim có bình luận</p>
-      </div>
-
-      {/* Card 5: Flagged & Moderation */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-900/85 hover:bg-zinc-900/95 transition relative overflow-hidden group">
-        <div className="flex items-center justify-between text-zinc-400 mb-1.5 sm:mb-2">
-          <span className="text-[11px] sm:text-xs font-medium truncate">Vi Phạm / Cờ</span>
-          <div className={`p-1 sm:p-1.5 rounded-lg flex-shrink-0 ${metrics.flaggedCount > 0 ? "bg-red-500/20 text-red-400" : "bg-zinc-800 text-zinc-400"}`}>
-            <Flag size={14} className={`sm:w-4 sm:h-4 ${metrics.flaggedCount > 0 ? "text-red-400" : ""}`} />
-          </div>
-        </div>
-        <div className={`text-xl sm:text-2xl font-black tabular-nums ${metrics.flaggedCount > 0 ? "text-red-400" : "text-white"} group-hover:scale-105 transition-transform origin-left`}>
-          {metrics.flaggedCount}
-        </div>
-        <p className="text-[10px] text-zinc-400 mt-1 truncate">Cần Admin xét duyệt</p>
-      </div>
-
-      {/* Card 6: Spoilers */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-900/85 hover:bg-zinc-900/95 transition relative overflow-hidden group">
-        <div className="flex items-center justify-between text-zinc-400 mb-1.5 sm:mb-2">
-          <span className="text-[11px] sm:text-xs font-medium truncate">Cảnh Báo Spoil</span>
-          <div className="p-1 sm:p-1.5 rounded-lg bg-rose-500/10 text-rose-400 flex-shrink-0">
-            <AlertTriangle size={14} className="sm:w-4 sm:h-4" />
-          </div>
-        </div>
-        <div className="text-xl sm:text-2xl font-black text-rose-400 group-hover:scale-105 transition-transform origin-left tabular-nums">
-          {metrics.spoilerCount}
-        </div>
-        <p className="text-[10px] text-zinc-400 mt-1 truncate">Cảnh báo nội dung</p>
-      </div>
+      ))}
     </div>
   );
 }

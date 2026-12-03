@@ -306,9 +306,9 @@ export function RecommendationTabs({
                     variant === "sidebar"
                       ? "px-2.5 py-1 rounded-full text-[11px]"
                       : "px-3 py-1.5 rounded-xl text-xs"
-                  } font-bold transition-all whitespace-nowrap cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-netflix-red shrink-0 ${
+                  } font-semibold transition-colors whitespace-nowrap cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 shrink-0 ${
                     isActive
-                      ? "bg-netflix-red text-white shadow-sm"
+                      ? "bg-white text-zinc-950"
                       : "bg-zinc-900/90 text-zinc-300 hover:text-white hover:bg-zinc-800"
                   }`}
                 >

@@ -113,7 +113,11 @@ export const RankedCarouselSection: React.FC<RankedCarouselSectionProps> = React
           ) : (
             items.map((movie, index) => (
               <NumberedRankCard
-                key={movie.slug || `ranked-card-${index}`}
+                key={
+                  resetTrigger !== undefined
+                    ? `${String(resetTrigger)}:${movie.slug || index}`
+                    : movie.slug || `ranked-card-${index}`
+                }
                 rank={index + 1}
                 slug={movie.slug}
                 title={movie.title}

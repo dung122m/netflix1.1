@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, Film, Loader2, AlertCircle, LogOut } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle, LogOut } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { BaseModal } from "@/components/ui/BaseModal";
@@ -55,21 +55,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           />
 
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-semibold mb-2">
-              <CheckCircle2 size={13} />
-              <span>Đã đồng bộ</span>
-            </div>
             <h3 className="text-xl font-bold text-white">
               {user.displayName || "Nanaflix User"}
             </h3>
-            <p className="text-xs text-zinc-400 mt-0.5">{user.email}</p>
+            <p className="text-xs text-zinc-400 mt-1">{user.email}</p>
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-400 mt-2">
+              <CheckCircle2 size={12} className="text-emerald-400" />
+              <span>Tài khoản đã đồng bộ</span>
+            </p>
           </div>
 
           <div className="flex gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-netflix-red hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer shadow-md shadow-black/50"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-bold transition cursor-pointer"
             >
               Tiếp tục xem phim
             </button>
@@ -90,9 +90,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         /* TRẠNG THÁI CHƯA ĐĂNG NHẬP */
         <div className="space-y-6">
           <div className="text-center space-y-2 pt-2">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-netflix-red/12 text-netflix-red mb-1">
-              <Film className="w-6 h-6" />
-            </div>
             <h3 className="text-2xl font-black text-white tracking-tight">
               {customTitle || "Đăng nhập Nanaflix"}
             </h3>

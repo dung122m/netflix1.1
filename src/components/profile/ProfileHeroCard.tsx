@@ -8,7 +8,6 @@ import {
   Upload,
 } from "lucide-react";
 import { UserProfile } from "@/types/user";
-import { getWatchLevelInfo } from "@/services/userService";
 import { isUserAdmin } from "@/lib/adminConfig";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -18,17 +17,13 @@ interface ProfileHeroCardProps {
   profile: UserProfile | null;
   effectiveAvatar: string;
   effectiveDisplayName: string;
-  levelInfo?: ReturnType<typeof getWatchLevelInfo>;
-  watchMins?: number;
   watchHours: string;
-  progressPct?: number;
   isUploadingAvatar: boolean;
   onTriggerAvatarUpload: () => void;
   watchHistoryCount: number;
   watchlistCount: number;
   collectionsCount: number;
   commentsCount: number;
-  onOpenCommentsTab: () => void;
 }
 
 export function ProfileHeroCard({
@@ -36,17 +31,13 @@ export function ProfileHeroCard({
   profile,
   effectiveAvatar,
   effectiveDisplayName,
-  levelInfo: _levelInfo,
-  watchMins: _watchMins,
   watchHours,
-  progressPct: _progressPct,
   isUploadingAvatar,
   onTriggerAvatarUpload,
   watchHistoryCount,
   watchlistCount,
   collectionsCount,
   commentsCount,
-  onOpenCommentsTab,
 }: ProfileHeroCardProps) {
   return (
     <div className="relative rounded-2xl bg-zinc-900/70 p-4 sm:p-6 shadow-xl overflow-hidden space-y-5">
@@ -144,14 +135,14 @@ export function ProfileHeroCard({
           <span className="text-[11px] text-zinc-400 font-medium whitespace-nowrap mt-0.5">Bộ sưu tập</span>
         </Link>
 
-        <button
-          type="button"
-          onClick={onOpenCommentsTab}
-          className="col-span-3 sm:col-span-1 py-2.5 px-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] transition flex flex-col items-center justify-center text-center cursor-pointer"
+        <Link
+          href="/my-list?tab=comments"
+          prefetch={false}
+          className="col-span-3 sm:col-span-1 py-2.5 px-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] transition flex flex-col items-center justify-center text-center"
         >
           <span className="text-base sm:text-lg font-bold text-white tabular-nums leading-tight">{commentsCount}</span>
-          <span className="text-[11px] text-zinc-400 font-medium whitespace-nowrap mt-0.5">Đánh giá</span>
-        </button>
+          <span className="text-[11px] text-zinc-400 font-medium whitespace-nowrap mt-0.5">Bình luận</span>
+        </Link>
       </div>
     </div>
   );

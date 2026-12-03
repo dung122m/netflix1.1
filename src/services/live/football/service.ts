@@ -521,6 +521,8 @@ export function normalizeAndMergeStreams(
     category: MatchCategory;
     gender?: "men" | "women";
     isCategoryExplicit?: boolean;
+    hasExplicitFootballKeyword?: boolean;
+    hasExplicitNonFootballKeyword?: boolean;
     isEvent: boolean;
     tournament: string;
     normT1: string;
@@ -770,7 +772,8 @@ export function normalizeAndMergeStreams(
       }
     }
 
-    const rawDetectedTourn = item.tournament || prefixTournament || detectTournament(rawTitle, team1, team2);
+    const rawDetectedTourn =
+      item.tournament || prefixTournament || detectTournament(rawTitle, team1, team2, sport);
     const tournament =
       sport && sport !== "football"
         ? getSportLabel(sport, rawDetectedTourn)
@@ -783,6 +786,21 @@ export function normalizeAndMergeStreams(
             category,
             gender,
           });
+
+    const sportKeywordCorpus = `${rawTitle} ${group} ${item.tournament || ""} ${prefixTournament}`;
+    const hasExplicitFootballKeyword =
+      /\b(?:football|soccer|futsal|v[-_ ]?league|vleague|premier\s*league|ngoại\s*hạng\s*anh|ngoai\s*hang\s*anh|la\s*liga|laliga|serie\s*a|bundesliga|ligue\s*1|champions\s*league|europa\s*league|conference\s*league|cúp\s*c[123]|cup\s*c[123]|fc|cf|clb)\b|bóng\s*đá|bong\s*da/i.test(
+        sportKeywordCorpus,
+      );
+    const hasExplicitNonFootballKeyword =
+      sport !== "football" &&
+      sport !== "other" &&
+      (/[\u{1F3C0}\u{1F3D0}\u{1F3BE}\u{1F3F8}\u{1F94A}\u{1F3B1}\u{1F3AE}\u{1F3CE}\u{1F3C1}]/u.test(
+        rawTitle,
+      ) ||
+        /\b(?:volleyball|basketball|tennis|badminton|esports?|billiards|snooker|boxing|ufc|mma|f1|formula\s*1|motogp|nba|vba|cba|kbl|pba|atp|wta|lck|lpl|vcs)\b|bóng\s*chuyền|bong\s*chuyen|bóng\s*rổ|bong\s*ro|quần\s*vợt|quan\s*vot|cầu\s*lông|cau\s*long|quyền\s*anh|quyen\s*anh|bida|đua\s*xe|dua\s*xe/i.test(
+          sportKeywordCorpus,
+        ));
 
     const normT1 = !isEvent && team1 ? normalizeClubKey(team1) : "";
     const normT2 = !isEvent && team2 ? normalizeClubKey(team2) : "";
@@ -809,6 +827,8 @@ export function normalizeAndMergeStreams(
       category,
       gender,
       isCategoryExplicit,
+      hasExplicitFootballKeyword,
+      hasExplicitNonFootballKeyword,
       isEvent,
       tournament,
       normT1,
@@ -816,6 +836,70 @@ export function normalizeAndMergeStreams(
       referer: item.referer,
       userAgent: item.userAgent,
     });
+  }
+
+  // Hòa giải luồng bị nhà đài gắn nhầm emoji mặc định ⚽ khi cùng cặp đấu & giờ phát đã được các luồng khác xác nhận bộ môn cụ thể (VD: 🏐 Bóng Chuyền)
+  const explicitNonFootballStreams = normalizedList.filter(
+    (s) =>
+      s.hasExplicitNonFootballKeyword &&
+      !s.isEvent &&
+      Boolean(s.team1) &&
+      Boolean(s.team2),
+  );
+  if (explicitNonFootballStreams.length > 0) {
+    for (const item of normalizedList) {
+      if (
+        item.sport !== "football" ||
+        item.hasExplicitFootballKeyword ||
+        item.isEvent ||
+        !item.team1 ||
+        !item.team2
+      ) {
+        continue;
+      }
+      const matchingExplicit = explicitNonFootballStreams.filter((ex) => {
+        if (ex.category !== item.category) return false;
+        const hasValidTs =
+          item.timestamp > 0 &&
+          item.timestamp !== Number.MAX_SAFE_INTEGER &&
+          ex.timestamp > 0 &&
+          ex.timestamp !== Number.MAX_SAFE_INTEGER;
+        const sameTime = hasValidTs
+          ? Math.abs(item.timestamp - ex.timestamp) <= 15 * 60 * 1000
+          : Boolean(item.time && ex.time && item.time === ex.time && item.time !== "24/7");
+        if (!sameTime) return false;
+        const direct =
+          isSingleTeamMatching(item.team1, ex.team1) &&
+          isSingleTeamMatching(item.team2, ex.team2);
+        const swapped =
+          !direct &&
+          isSingleTeamMatching(item.team1, ex.team2) &&
+          isSingleTeamMatching(item.team2, ex.team1);
+        return direct || swapped;
+      });
+      if (matchingExplicit.length === 0) continue;
+
+      const bySport = new Map<NormalizedStream["sport"], NormalizedStream[]>();
+      for (const ex of matchingExplicit) {
+        const list = bySport.get(ex.sport) || [];
+        list.push(ex);
+        bySport.set(ex.sport, list);
+      }
+      for (const [targetSport, groupStreams] of bySport.entries()) {
+        const sharesUpstreamLogo = Boolean(
+          item.rawLogo &&
+            groupStreams.some((ex) => ex.rawLogo && ex.rawLogo === item.rawLogo),
+        );
+        if (groupStreams.length >= 2 || sharesUpstreamLogo) {
+          item.sport = targetSport;
+          item.tournament = getSportLabel(
+            targetSport,
+            detectTournament(item.rawTitle, item.team1, item.team2, targetSport),
+          );
+          break;
+        }
+      }
+    }
   }
 
   const mergedMatches: FootballMatch[] = [];
@@ -1412,12 +1496,19 @@ export async function fetchHailabStreams(now: number = Date.now()): Promise<RawS
       const homeLogo = logos.homeLogo || ch.image?.url || "";
       const awayLogo = logos.awayLogo || "";
 
-      let sport = "football";
-      const descLower = (ch.description || "").toLowerCase();
-      if (descLower.includes("bóng rổ") || descLower.includes("basketball")) sport = "basketball";
-      else if (descLower.includes("tennis") || descLower.includes("quần vợt")) sport = "tennis";
-
-      const sportEmoji = sport === "basketball" ? "🏀 " : sport === "tennis" ? "🎾 " : "⚽ ";
+      const { sport: hailabSport } = extractSportAndCategory(`${ch.name} ${ch.description || ""}`);
+      const sportEmojiMap: Record<string, string> = {
+        basketball: "🏀 ",
+        volleyball: "🏐 ",
+        tennis: "🎾 ",
+        esports: "🎮 ",
+        billiards: "🎱 ",
+        f1: "🏎️ ",
+        motorsport: "🏎️ ",
+        boxing: "🥊 ",
+        badminton: "🏸 ",
+      };
+      const sportEmoji = sportEmojiMap[hailabSport] || "⚽ ";
       const isLive = candidate.timeline === "live" || candidate.sourceStatus === "live";
       const statusMarker = isLive ? "🟢 " : "";
 
@@ -1468,7 +1559,7 @@ let memoryCache: {
   staleUntil: number;
 } | null = null;
 let inFlightFetch: Promise<LiveFootballData> | null = null;
-const FOOTBALL_REDIS_KEY = "live:football:matches:v5";
+const FOOTBALL_REDIS_KEY = "live:football:matches:v6";
 const FOOTBALL_REDIS_TTL = 600; // 10 phút (giảm 70% tải CPU & Redis)
 
 function updateMemoryCacheFromSnapshot(snapshot: LiveFootballData, now: number): void {
@@ -1581,7 +1672,7 @@ try {
             }
             return data;
           },
-          ["nanaflix-live-football-matches-v6"],
+          ["nanaflix-live-football-matches-v7"],
           { revalidate: 600, tags: ["live-football"] }
         )
       : null;

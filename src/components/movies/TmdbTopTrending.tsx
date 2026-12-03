@@ -300,37 +300,34 @@ function TmdbTopTrendingInner({
             <button
               type="button"
               onClick={() => switchTab("week")}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-lg transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 text-[11px] sm:text-xs ${
+              className={`px-3 sm:px-3.5 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer flex items-center justify-center whitespace-nowrap shrink-0 text-[11px] sm:text-xs ${
                 activeTab === "week"
-                  ? "bg-netflix-red text-white font-bold shadow-md shadow-black/50 scale-100"
-                  : "text-zinc-400 hover:text-white hover:bg-white/5 active:scale-95"
+                  ? "bg-white/[0.12] text-white font-semibold"
+                  : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
               }`}
             >
-              <Flame className="w-3.5 h-3.5 shrink-0" />
               <span>Thịnh Hành Tuần</span>
             </button>
             <button
               type="button"
               onClick={() => switchTab("month")}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-lg transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 text-[11px] sm:text-xs ${
+              className={`px-3 sm:px-3.5 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer flex items-center justify-center whitespace-nowrap shrink-0 text-[11px] sm:text-xs ${
                 activeTab === "month"
-                  ? "bg-netflix-red text-white font-bold shadow-md shadow-black/50 scale-100"
-                  : "text-zinc-400 hover:text-white hover:bg-white/5 active:scale-95"
+                  ? "bg-white/[0.12] text-white font-semibold"
+                  : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
               }`}
             >
-              <Calendar className="w-3.5 h-3.5 shrink-0" />
               <span>Nổi Bật Tháng</span>
             </button>
             <button
               type="button"
               onClick={() => switchTab("top_rated")}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-lg transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 text-[11px] sm:text-xs ${
+              className={`px-3 sm:px-3.5 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer flex items-center justify-center whitespace-nowrap shrink-0 text-[11px] sm:text-xs ${
                 activeTab === "top_rated"
-                  ? "bg-netflix-red text-white font-bold shadow-md shadow-black/50 scale-100"
-                  : "text-zinc-400 hover:text-white hover:bg-white/5 active:scale-95"
+                  ? "bg-white/[0.12] text-white font-semibold"
+                  : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
               }`}
             >
-              <Crown className="w-3.5 h-3.5 shrink-0" />
               <span>Mọi Thời Đại</span>
             </button>
           </div>

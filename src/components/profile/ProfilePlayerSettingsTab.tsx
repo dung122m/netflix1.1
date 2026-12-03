@@ -150,10 +150,10 @@ export const ProfilePlayerSettingsTab: React.FC<ProfilePlayerSettingsTabProps> =
                   onClick={() =>
                     setPlayerSettingsState({ ...playerSettings, playbackSpeed: speed })
                   }
-                  className={`py-2 px-1 rounded-xl text-xs font-bold transition cursor-pointer text-center tabular-nums ${
+                  className={`py-2 px-1 rounded-xl text-xs transition-colors cursor-pointer text-center tabular-nums ${
                     playerSettings.playbackSpeed === speed
-                      ? "bg-netflix-red text-white shadow-sm"
-                      : "bg-white/[0.06] text-zinc-300 hover:bg-white/10 hover:text-white"
+                      ? "bg-white text-zinc-950 font-semibold"
+                      : "bg-white/[0.06] text-zinc-300 hover:bg-white/10 hover:text-white font-medium"
                   }`}
                 >
                   {speed === 1 ? (

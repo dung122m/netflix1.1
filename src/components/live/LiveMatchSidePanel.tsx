@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ArrowLeftRight, Clock, Flame, Activity, Search, X } from "lucide-react";
+import { ArrowLeftRight, Clock, Activity, Search, X } from "lucide-react";
 import type { FootballMatch } from "@/services/live/football/service";
 import { LiveMatchScore } from "@/services/live/football/types";
 import { MatchTimelineSidebar } from "./MatchTimelineSidebar";
@@ -66,25 +66,23 @@ export function LiveMatchSidePanel({
           <button
             type="button"
             onClick={() => onTabChange("timeline")}
-            className={`flex items-center justify-center gap-1.5 py-2 text-xs font-black rounded-lg transition text-center cursor-pointer ${
+            className={`flex items-center justify-center py-2 text-xs rounded-lg transition-colors text-center cursor-pointer ${
               sidePanelTab === "timeline"
-                ? "bg-netflix-red text-white shadow-md shadow-black/50"
-                : "text-zinc-400 hover:text-white hover:bg-white/5"
+                ? "bg-white/[0.14] text-white font-semibold"
+                : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
             }`}
           >
-            <Flame className="w-3.5 h-3.5 text-amber-300" />
             <span className="truncate">Diễn biến</span>
           </button>
           <button
             type="button"
             onClick={() => onTabChange("matches")}
-            className={`flex items-center justify-center gap-1.5 py-2 text-xs font-black rounded-lg transition text-center cursor-pointer ${
+            className={`flex items-center justify-center py-2 text-xs rounded-lg transition-colors text-center cursor-pointer ${
               sidePanelTab === "matches"
-                ? "bg-netflix-red text-white shadow-md shadow-black/50"
-                : "text-zinc-400 hover:text-white hover:bg-white/5"
+                ? "bg-white/[0.14] text-white font-semibold"
+                : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
             }`}
           >
-            <ArrowLeftRight className="w-3.5 h-3.5" />
             <span className="truncate">Đổi trận ({filteredMatches.length})</span>
           </button>
         </div>
@@ -169,10 +167,10 @@ export function LiveMatchSidePanel({
             <button
               type="button"
               onClick={() => onStatusChange("all")}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap transition-colors cursor-pointer ${
                 selectedStatus === "all"
-                  ? "bg-netflix-red text-white shadow-sm font-bold"
-                  : "bg-zinc-900 text-zinc-400 hover:text-white"
+                  ? "bg-white text-zinc-950 font-semibold"
+                  : "bg-zinc-900 text-zinc-400 hover:text-white font-medium"
               }`}
             >
               Tất cả ({counts.total})
@@ -181,13 +179,13 @@ export function LiveMatchSidePanel({
               <button
                 type="button"
                 onClick={() => onStatusChange("live")}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap transition-colors cursor-pointer ${
                   selectedStatus === "live"
-                    ? "bg-netflix-red text-white shadow-sm"
-                    : "bg-zinc-900 text-zinc-300 hover:text-white"
+                    ? "bg-white text-zinc-950 font-semibold"
+                    : "bg-zinc-900 text-zinc-300 hover:text-white font-medium"
                 }`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
                 <span>Đang live ({counts.live})</span>
               </button>
             )}
@@ -195,10 +193,10 @@ export function LiveMatchSidePanel({
               <button
                 type="button"
                 onClick={() => onStatusChange("upcoming")}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap transition-colors cursor-pointer ${
                   selectedStatus === "upcoming"
-                    ? "bg-netflix-red text-white shadow-sm"
-                    : "bg-zinc-900 text-zinc-400 hover:text-white"
+                    ? "bg-white text-zinc-950 font-semibold"
+                    : "bg-zinc-900 text-zinc-400 hover:text-white font-medium"
                 }`}
               >
                 <span>Sắp đá ({counts.upcoming})</span>
@@ -223,7 +221,7 @@ export function LiveMatchSidePanel({
                           Đang trực tiếp
                         </span>
                       </div>
-                      <span className="text-[10px] font-semibold tabular-nums px-2 py-0.5 rounded-full bg-netflix-red/15 text-netflix-red">
+                      <span className="text-[11px] font-sans tabular-nums text-zinc-400">
                         {liveMatchesList.length} trận
                       </span>
                     </div>

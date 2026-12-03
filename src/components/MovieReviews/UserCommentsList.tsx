@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   Play,
   ExternalLink,
-  Star,
   Clock,
   Heart,
   Loader2,
@@ -62,7 +61,7 @@ export const UserCommentsList: React.FC<UserCommentsListProps> = React.memo(
                 <Link
                   href={`/movies/${c.movieSlug}`}
                   prefetch={false}
-                  className="relative w-full sm:w-20 md:w-24 h-36 sm:h-auto sm:aspect-[2/3] rounded-xl overflow-hidden bg-zinc-800/80 shrink-0 group-hover:scale-[1.02] transition-transform duration-300 shadow-md block"
+                  className="relative w-full sm:w-20 md:w-24 h-36 sm:h-auto sm:aspect-[2/3] rounded-xl overflow-hidden bg-zinc-800/80 shrink-0 shadow-md block"
                 >
                   <MoviePosterImage
                     src={poster}
@@ -72,7 +71,7 @@ export const UserCommentsList: React.FC<UserCommentsListProps> = React.memo(
                     fill
                     unoptimized
                     sizes="(max-width: 640px) 100vw, 96px"
-                    className="object-cover"
+                    className="object-cover group-hover:scale-105 transition-transform duration-300"
                     loading="lazy"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center p-1.5">
@@ -98,40 +97,17 @@ export const UserCommentsList: React.FC<UserCommentsListProps> = React.memo(
 
                         {c.episodeName && (
                           <div className="mt-1">
-                            <span className="inline-block px-2 py-0.5 rounded-md bg-netflix-red/15 text-netflix-red text-[11px] font-bold">
+                            <span className="inline-block px-2 py-0.5 rounded-md bg-white/[0.06] text-zinc-300 text-[11px] font-medium">
                               {c.episodeName}
                             </span>
                           </div>
                         )}
                       </div>
-
-                      {c.rating > 0 && (
-                        <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 shrink-0">
-                          <div className="flex items-center gap-0.5">
-                            {[1, 2, 3, 4, 5].map((star) => (
-                              <Star
-                                key={star}
-                                size={11}
-                                className={
-                                  star <= c.rating
-                                    ? "fill-amber-400 text-amber-400"
-                                    : "fill-zinc-700 text-zinc-700"
-                                }
-                              />
-                            ))}
-                          </div>
-                          <span className="text-xs font-black text-amber-300 ml-0.5 tabular-nums">
-                            {c.rating}/5
-                          </span>
-                        </div>
-                      )}
                     </div>
 
-                    <div className="relative mt-2.5 p-3 rounded-xl bg-white/[0.04]">
-                      <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed italic line-clamp-3 whitespace-pre-line">
-                        {`"${c.content}"`}
-                      </p>
-                    </div>
+                    <p className="mt-2.5 text-xs sm:text-sm text-zinc-200 leading-relaxed line-clamp-3 whitespace-pre-line">
+                      &ldquo;{c.content}&rdquo;
+                    </p>
                   </div>
 
                   <div

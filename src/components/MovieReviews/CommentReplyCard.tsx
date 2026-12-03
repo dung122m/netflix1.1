@@ -1,11 +1,10 @@
 "use client";
 
 import React from "react";
-import { Eye, Reply, ShieldCheck, Trash2 } from "lucide-react";
+import { Eye, Reply, Trash2 } from "lucide-react";
 import type { MovieComment, CommentReactionType } from "@/types/comment";
 import { ReactionPicker } from "./ReactionPicker";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { cleanBadgeText } from "@/services/userService";
 import { formatRelativeTime, renderCommentContent } from "./commentFormatters";
 
 export interface CommentReplyCardProps {
@@ -96,28 +95,8 @@ export function CommentReplyCard({
             </button>
 
             {isCommentAuthorAdmin && (
-              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-netflix-red/20 text-netflix-red whitespace-nowrap shrink-0 leading-none">
-                <ShieldCheck className="w-2.5 h-2.5 text-netflix-red shrink-0" />
-                <span>Admin</span>
-              </span>
-            )}
-
-            {comment.userBadges && comment.userBadges.length > 0
-              ? comment.userBadges.slice(0, 2).map((badgeLabel, bIdx) => (
-                  <span
-                    key={bIdx}
-                    className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-white/5 text-amber-300 whitespace-nowrap shrink-0 leading-none"
-                  >
-                    <span className="leading-none">
-                      {cleanBadgeText(badgeLabel)}
-                    </span>
-                  </span>
-                ))
-              : null}
-
-            {isAuthor && (
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-netflix-red/15 text-netflix-red whitespace-nowrap shrink-0 leading-none">
-                Bạn
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold bg-white/[0.08] text-zinc-300 whitespace-nowrap shrink-0 leading-none">
+                Admin
               </span>
             )}
 
@@ -153,7 +132,7 @@ export function CommentReplyCard({
                 <button
                   type="button"
                   onClick={onShowSpoiler}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/10 hover:bg-white/15 text-zinc-200 transition-colors cursor-pointer"
                 >
                   <Eye className="w-2.5 h-2.5 shrink-0" />
                   <span>Spoil. Bấm xem</span>

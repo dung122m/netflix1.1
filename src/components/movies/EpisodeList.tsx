@@ -281,7 +281,7 @@ function EpisodeChunkSelectorInline({
                     }}
                     className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition cursor-pointer text-left ${
                       isSelected
-                        ? "bg-netflix-red text-white font-bold shadow-sm"
+                        ? "bg-white/[0.12] text-white font-semibold"
                         : "text-zinc-300 hover:bg-white/10 hover:text-white"
                     }`}
                   >
@@ -399,7 +399,7 @@ function EpisodeGridItemInline({
           : "p-2 min-h-[38px] text-xs sm:text-sm font-bold"
       } ${
         isActive
-          ? "bg-netflix-red text-white shadow-lg shadow-netflix-red/30 scale-[1.02] z-10"
+          ? "bg-netflix-red text-white z-10"
           : isWatched
           ? "bg-zinc-900/60 text-zinc-400 hover:bg-zinc-800/90 hover:text-white"
           : "bg-zinc-900/90 text-zinc-200 hover:bg-zinc-800 hover:text-white"
@@ -486,8 +486,8 @@ function EpisodeSingleSearchResultInline({
                 </span>
               )}
               {!isActive && isWatched && (
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center gap-1 shrink-0">
-                  <Check className="w-2.5 h-2.5" /> Đã xem
+                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-300 flex items-center gap-1 shrink-0">
+                  <Check className="w-2.5 h-2.5 text-emerald-400" /> Đã xem
                 </span>
               )}
             </h4>

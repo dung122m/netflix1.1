@@ -78,7 +78,6 @@ export async function generateStaticParams() {
 import {
   Calendar,
   MapPin,
-  Clapperboard,
 } from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -436,14 +435,13 @@ export default async function ActorDetailPage({ params }: PageProps) {
                 {country && (
                   <CountryBadge
                     country={country}
-                    className="px-3 py-1 bg-red-500/10 text-red-300 text-xs font-bold"
+                    className="px-3 py-1 bg-white/[0.06] text-zinc-200 text-xs font-semibold"
                   />
                 )}
                 <span className="px-3 py-1 rounded-full bg-white/[0.06] text-zinc-300 text-xs font-semibold">
                   {knownRole}
                 </span>
-                <span className="px-3 py-1 rounded-full bg-amber-500/10 text-amber-300 text-xs font-bold flex items-center gap-1.5 tabular-nums">
-                  <Clapperboard className="w-3.5 h-3.5" />
+                <span className="px-3 py-1 rounded-full bg-white/[0.06] text-zinc-200 text-xs font-semibold flex items-center gap-1.5 font-sans tabular-nums">
                   <span>{movies.length} tác phẩm</span>
                 </span>
                 {careerSpan && (

@@ -6,7 +6,7 @@ import {
   MatchCommentaryItem,
   MatchStatItem,
 } from "@/services/live/football/types";
-import { Activity, Clock, MessageSquare, RotateCw } from "lucide-react";
+import { Activity, Clock, RotateCw } from "lucide-react";
 
 import {
   FotmobSoccerBallIcon,
@@ -534,9 +534,9 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
           <button
             type="button"
             onClick={() => setViewMode("events")}
-            className={`px-2 py-1 rounded-md text-[11px] font-bold transition flex items-center gap-1 cursor-pointer ${viewMode === "events"
-              ? "bg-netflix-red text-white shadow-sm"
-              : "text-zinc-400 hover:text-white"
+            className={`px-2.5 py-1 rounded-md text-[11px] transition-colors flex items-center gap-1 cursor-pointer ${viewMode === "events"
+              ? "bg-white/[0.14] text-white font-semibold"
+              : "text-zinc-400 hover:text-white font-medium"
               }`}
           >
             <span>Sự kiện ({events.length})</span>
@@ -546,12 +546,11 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
             <button
               type="button"
               onClick={() => setViewMode("all")}
-              className={`px-2 py-1 rounded-md text-[11px] font-bold transition flex items-center gap-1 cursor-pointer ${viewMode === "all"
-                ? "bg-netflix-red text-white shadow-sm"
-                : "text-zinc-400 hover:text-white"
+              className={`px-2.5 py-1 rounded-md text-[11px] transition-colors flex items-center gap-1 cursor-pointer ${viewMode === "all"
+                ? "bg-white/[0.14] text-white font-semibold"
+                : "text-zinc-400 hover:text-white font-medium"
                 }`}
             >
-              <MessageSquare className="w-3 h-3" />
               <span>Tất cả</span>
             </button>
           )}
