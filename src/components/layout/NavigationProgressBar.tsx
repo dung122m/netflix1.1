@@ -172,30 +172,15 @@ function NavigationProgressBarInner() {
   if (!loading && progress === 0) return null;
 
   return (
-    <>
-      {/* 1. THANH LOADING CHẠY TRÊN ĐẦU MÀN HÌNH (TOP GLOW PROGRESS BAR) */}
+    <div
+      className="fixed top-0 left-0 right-0 z-[999999] pointer-events-none transition-opacity duration-300"
+      style={{ opacity: loading ? 1 : 0 }}
+    >
       <div
-        className="fixed top-0 left-0 right-0 z-[999999] pointer-events-none transition-opacity duration-300"
-        style={{ opacity: loading ? 1 : 0 }}
-      >
-        <div
-          className="h-[3px] sm:h-[3.5px] w-full bg-netflix-red shadow-sm shadow-black/80 transition-all duration-200 ease-out will-change-[width]"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-
-      {/* 2. SPINNER PHÁT QUANG GÓC TRÊN PHẢI (MOBILE & PC) */}
-      <div
-        className="fixed top-3 sm:top-4 right-3 sm:right-4 z-[999999] pointer-events-none transition-all duration-300 flex items-center gap-2 bg-black/85 backdrop-blur-md px-2.5 py-1.5 rounded-full shadow-2xl"
-        style={{
-          opacity: loading ? 1 : 0,
-          transform: loading ? "scale(1) translateY(0)" : "scale(0.8) translateY(-6px)",
-        }}
-      >
-        <div className="w-3.5 h-3.5 rounded-full border-2 border-netflix-red/30 border-t-netflix-red animate-spin" />
-        <span className="text-[10px] font-black text-zinc-200 tracking-wider hidden min-[380px]:inline">Đang tải...</span>
-      </div>
-    </>
+        className="h-[1.5px] sm:h-[2px] w-full bg-netflix-red transition-all duration-200 ease-out will-change-[width]"
+        style={{ width: `${progress}%` }}
+      />
+    </div>
   );
 }
 
