@@ -7,6 +7,13 @@ import {
 } from "@/services/tmdb/tmdbSanityGuard";
 import { getTmdbMediaImagesById, getTmdbMovieCredits, searchTmdbPosterByTitle } from "@/services/tmdbService";
 import { buildMovieDetailPageData } from "@/services/movies/detailPageData";
+import {
+  clearTmdbSingleMatchCache,
+  extractCandidateSeason,
+  isSeasonConsistentWithCredit,
+  matchTmdbMoviesWithSources,
+} from "@/services/tmdb/movieMatcher";
+import { getTmdbPersonDetail, searchTmdbPerson } from "@/services/tmdb/personService";
 
 describe("TMDb Sanity Guard & Anti-Corruption Suite", () => {
   describe("1. isCorruptedTmdbId Detection", () => {
@@ -268,6 +275,236 @@ describe("TMDb Sanity Guard & Anti-Corruption Suite", () => {
         res.posterUrl?.includes("bA5NTUg4c1G7xi256yzBcQJaHgD"),
         "Must match authentic Xóm Nhỏ poster (bA5NTUg4c1G7xi256yzBcQJaHgD)"
       );
+    });
+  });
+
+  describe("5. Actor Filmography Multi-Season Cast Safeguards", () => {
+    it("extractCandidateSeason & isSeasonConsistentWithCredit validate season/part consistency", () => {
+      const genericCredit = {
+        title: "Chó Săn Công Lý",
+        original_title: "사냥개들",
+      };
+      const season2Credit = {
+        title: "Chó Săn Công Lý (Phần 2)",
+        original_title: "사냥개들",
+      };
+      const season1 = {
+        slug: "series-s1",
+        name: "Chó Săn Công Lý (Phần 1)",
+        year: 2023,
+        tmdb: { id: "127529", season: 1 },
+      };
+      const season2 = {
+        slug: "series-s2",
+        name: "Chó Săn Công Lý (Phần 2)",
+        year: 2026,
+        tmdb: { id: "127529", season: 2 },
+      };
+
+      assert.strictEqual(extractCandidateSeason(season1), 1);
+      assert.strictEqual(extractCandidateSeason(season2), 2);
+      assert.strictEqual(isSeasonConsistentWithCredit(season1, genericCredit), true);
+      assert.strictEqual(isSeasonConsistentWithCredit(season2, genericCredit), true);
+      assert.strictEqual(isSeasonConsistentWithCredit(season1, season2Credit), false);
+      assert.strictEqual(isSeasonConsistentWithCredit(season2, season2Credit), true);
+    });
+
+    it("matchTmdbMoviesWithSources filters multi-season TV series per actor via TMDb season cast without cache cross-contamination", async () => {
+      clearTmdbSingleMatchCache();
+      const originalFetch = globalThis.fetch;
+      try {
+        // Use synthetic TV ID 99127529 so Redis/TMDb never intersects live keys in CI
+        globalThis.fetch = (async (input: RequestInfo | URL) => {
+          const url = String(input);
+          if (url.includes("/tv/99127529/season/1/aggregate_credits")) {
+            return new Response(
+              JSON.stringify({
+                cast: [
+                  { id: 144591, name: "Kim Sae-ron" },
+                  { id: 1845057, name: "Woo Do-hwan" },
+                ],
+                crew: [],
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } }
+            );
+          }
+          if (url.includes("/tv/99127529/season/2/aggregate_credits")) {
+            return new Response(
+              JSON.stringify({
+                cast: [
+                  { id: 112013, name: "Rain" },
+                  { id: 1845057, name: "Woo Do-hwan" },
+                ],
+                crew: [],
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } }
+            );
+          }
+
+          return new Response(
+            JSON.stringify({
+              status: "success",
+              data: {
+                items: [
+                  {
+                    _id: "s2",
+                    slug: "cho-san-cong-ly-phan-2",
+                    name: "Chó Săn Công Lý (Phần 2)",
+                    origin_name: "Bloodhounds (Season 2)",
+                    year: 2026,
+                    poster_url: "https://image.tmdb.org/t/p/w500/p2.jpg",
+                    tmdb: { id: "99127529", type: "tv", season: 2 },
+                  },
+                  {
+                    _id: "s1",
+                    slug: "cho-san-cong-ly",
+                    name: "Chó Săn Công Lý",
+                    origin_name: "Bloodhounds",
+                    year: 2023,
+                    poster_url: "https://image.tmdb.org/t/p/w500/p1.jpg",
+                    tmdb: { id: "99127529", type: "tv" },
+                  },
+                ],
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }) as typeof fetch;
+
+        const baseCredit = {
+          id: 99127529,
+          title: "Chó Săn Công Lý",
+          original_title: "사냥개들",
+          english_title: "Bloodhounds",
+          release_date: "2023-06-09",
+          media_type: "tv",
+          popularity: 50,
+        };
+
+        // 1. Diễn viên chỉ đóng Phần 1 (vd: Kim Sae-ron) -> chỉ lấy Phần 1 (2023)
+        const s1OnlyActorMovies = await matchTmdbMoviesWithSources(
+          [{ ...baseCredit, first_credit_air_date: "2023-06-09" }],
+          10,
+          4,
+          { isActorFilmography: true, actorPersonId: 144591 }
+        );
+        assert.deepStrictEqual(
+          s1OnlyActorMovies.map((m) => m.slug),
+          ["cho-san-cong-ly"]
+        );
+
+        // 2. Diễn viên khác chỉ gia nhập Phần 2 (vd: Rain, vẫn tái sử dụng L1 cache series) -> chỉ lấy Phần 2 (2026)
+        const s2OnlyActorMovies = await matchTmdbMoviesWithSources(
+          [{ ...baseCredit, first_credit_air_date: "2026-04-03" }],
+          10,
+          4,
+          { isActorFilmography: true, actorPersonId: 112013 }
+        );
+        assert.deepStrictEqual(
+          s2OnlyActorMovies.map((m) => m.slug),
+          ["cho-san-cong-ly-phan-2"]
+        );
+
+        // 3. Diễn viên đóng cả 2 mùa (vd: Woo Do-hwan) -> lấy đủ cả 2 mùa
+        const bothSeasonsMovies = await matchTmdbMoviesWithSources(
+          [{ ...baseCredit, first_credit_air_date: "2023-06-09" }],
+          10,
+          4,
+          { isActorFilmography: true, actorPersonId: 1845057 }
+        );
+        assert.deepStrictEqual(
+          bothSeasonsMovies.map((m) => m.slug).sort(),
+          ["cho-san-cong-ly", "cho-san-cong-ly-phan-2"]
+        );
+      } finally {
+        clearTmdbSingleMatchCache();
+        globalThis.fetch = originalFetch;
+      }
+    });
+  });
+
+  describe("6. Actor Person Search & Detail Multilingual Normalization", () => {
+    it("searchTmdbPerson merges vi-VN & en-US results and prefers ordered prefix match with Latin name over Hangul", async () => {
+      const originalFetch = globalThis.fetch;
+      try {
+        globalThis.fetch = (async (input: RequestInfo | URL) => {
+          const url = String(input);
+          if (url.includes("/search/person")) {
+            if (url.includes("language=vi-VN")) {
+              return new Response(
+                JSON.stringify({
+                  results: [
+                    {
+                      id: 999111222,
+                      name: "Sang-eun Han",
+                      original_name: "Sang-eun Han",
+                      known_for_department: "Acting",
+                      popularity: 0.2,
+                      profile_path: "/other.jpg",
+                    },
+                  ],
+                }),
+                { status: 200, headers: { "Content-Type": "application/json" } }
+              );
+            }
+            return new Response(
+              JSON.stringify({
+                results: [
+                  {
+                    id: 999111223,
+                    name: "Han Min-woo",
+                    original_name: "한민우",
+                    known_for_department: "Acting",
+                    popularity: 4.5,
+                    profile_path: "/han.jpg",
+                  },
+                ],
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } }
+            );
+          }
+          if (url.includes("/person/999111223")) {
+            if (url.includes("language=vi-VN")) {
+              return new Response(
+                JSON.stringify({
+                  id: 999111223,
+                  name: "한민우",
+                  known_for_department: "Acting",
+                  popularity: 4.5,
+                  profile_path: "/han.jpg",
+                  also_known_as: ["Lee Min", "Han Min-woo"],
+                }),
+                { status: 200, headers: { "Content-Type": "application/json" } }
+              );
+            }
+            return new Response(
+              JSON.stringify({
+                id: 999111223,
+                name: "Han Min-woo",
+                known_for_department: "Acting",
+                popularity: 4.5,
+                profile_path: "/han.jpg",
+                also_known_as: ["한민우"],
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } }
+            );
+          }
+          return new Response(JSON.stringify({}), { status: 404 });
+        }) as typeof fetch;
+
+        const found = await searchTmdbPerson("han min");
+        assert.ok(found, "Expected actor match from merged en-US + vi-VN search");
+        assert.strictEqual(found.id, 999111223);
+        assert.strictEqual(found.name, "Han Min-woo");
+
+        const detail = await getTmdbPersonDetail(999111223);
+        assert.ok(detail, "Expected person detail");
+        assert.strictEqual(detail.name, "Han Min-woo");
+        assert.strictEqual(detail.english_name, "Han Min-woo");
+        assert.strictEqual(detail.original_name, "한민우");
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
     });
   });
 });

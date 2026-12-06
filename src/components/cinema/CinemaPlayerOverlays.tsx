@@ -157,8 +157,9 @@ export const CinemaNativeVideoStage: React.FC<CinemaNativeVideoStageProps> = ({
         <div className="absolute inset-0 bg-black pointer-events-none z-20" />
       )}
 
-      {/* DESKTOP PLAYBACK FEEDBACK ICONS (PAUSE / PLAY) - Chỉ hiện trên desktop, tránh chồng lấn nút center trên mobile */}
-      {desktopFeedback &&
+      {/* DESKTOP PLAYBACK FEEDBACK ICONS (PAUSE / PLAY) - Chỉ hiện khi controls đang ẩn, tránh chồng 2 lớp vòng tròn lên nút center */}
+      {!showControls &&
+        desktopFeedback &&
         (desktopFeedback.type === "play" || desktopFeedback.type === "pause") && (
           <div
             key={desktopFeedback.id}

@@ -683,6 +683,49 @@ describe("Nanaflix Movie Browse Pagination & Filter Service", () => {
       globalThis.fetch = originalFetch;
     }
   });
+
+  // Z5. Multi-season deduplication preserves Season 1 and Season 2 sharing tmdb.id while merging duplicates of the same season
+  it("Z5. deduplicateMovieItems preserves distinct TV seasons sharing tmdb.id and deduplicates same-season mirrors", () => {
+    const deduped = deduplicateMovieItems([
+      {
+        _id: "p2",
+        slug: "cho-san-cong-ly-phan-2",
+        name: "Chó Săn Công Lý (Phần 2)",
+        origin_name: "Bloodhounds (Season 2)",
+        year: 2026,
+        type: "series",
+        tmdb: { id: "127529", type: "tv", season: 2 },
+        source: "phimapi",
+      },
+      {
+        _id: "p1",
+        slug: "cho-san-cong-ly-phan-1",
+        name: "Chó Săn Công Lý (Phần 1)",
+        origin_name: "Bloodhounds (Season 1)",
+        year: 2023,
+        type: "series",
+        tmdb: { id: "127529", type: "tv", season: 1 },
+        source: "phimapi",
+      },
+      {
+        _id: "nc-1",
+        slug: "cho-san-cong-ly-phan-1",
+        name: "Chó Săn Công Lý (Phần 1)",
+        origin_name: "Bloodhounds (Season 1)",
+        year: 2023,
+        type: "series",
+        tmdb: { id: "127529", type: "tv", season: 1 },
+        source: "nguonc",
+      },
+    ]);
+
+    assert.equal(deduped.length, 2);
+    assert.deepStrictEqual(
+      deduped.map((d) => d.slug),
+      ["cho-san-cong-ly-phan-2", "cho-san-cong-ly-phan-1"]
+    );
+    assert.deepStrictEqual(deduped[1].sources.sort(), ["nguonc", "phimapi"]);
+  });
 });
 
 

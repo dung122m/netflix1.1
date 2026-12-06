@@ -116,7 +116,7 @@ interface GenericCandidateMovie {
 }
 
 const MARTIAL_ARTS_REGEX = /võ thuật|kung fu|martial|quyền|kiếm hiệp/i;
-const REDIS_REC_PREFIX = "movie:recommendations:v14:";
+const REDIS_REC_PREFIX = "movie:recommendations:v15:";
 
 function hasMartialArtsSignal(body?: Partial<RecommendationsRequestPayload>): boolean {
   if (!body) return false;
@@ -330,10 +330,10 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
         )
       ),
       primaryActor
-        ? withTimeout(queryMoviesByActor(primaryActor, [], undefined, 8).catch(() => []), 1200, [])
+        ? withTimeout(queryMoviesByActor(primaryActor, [], undefined, 8).catch(() => []), 2400, [])
         : Promise.resolve([]),
       primaryDirector
-        ? withTimeout(getDirectorFilmographyFromTmdb(primaryDirector, 8).catch(() => []), 1200, [])
+        ? withTimeout(getDirectorFilmographyFromTmdb(primaryDirector, 8).catch(() => []), 2400, [])
         : Promise.resolve([]),
       srcHasMartialArts
         ? withTimeout(

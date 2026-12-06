@@ -95,7 +95,7 @@ export const AddMovieToCollectionModal: React.FC<AddMovieToCollectionModalProps>
     setSearchError(null);
 
     try {
-      const res = await fetch(`/api/search-suggest?q=${encodeURIComponent(trimmed)}`, {
+      const res = await fetch(`/api/search-suggest?keyword=${encodeURIComponent(trimmed)}`, {
         signal: abortController.signal,
       });
 
@@ -104,7 +104,7 @@ export const AddMovieToCollectionModal: React.FC<AddMovieToCollectionModalProps>
       }
 
       const data = await res.json();
-      const items = Array.isArray(data) ? data : data?.results || [];
+      const items = Array.isArray(data) ? data : data?.items || data?.results || [];
 
       // Chuẩn hóa danh sách kết quả
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

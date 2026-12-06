@@ -53,7 +53,7 @@ export async function searchTmdbPerson(
     return cached.data;
   }
 
-  const kvKey = `tmdb:person_v3:${cleanStringForMatch(trimmed)}_${cleanStringForMatch(canonicalName)}`;
+  const kvKey = `tmdb:person_v4:${cleanStringForMatch(trimmed)}_${cleanStringForMatch(canonicalName)}`;
   return await cacheService.fetchOrSet(
     kvKey,
     async () => {
@@ -61,16 +61,64 @@ export async function searchTmdbPerson(
         new Set([trimmed, canonicalName, ...aliases].filter(Boolean) as string[])
       );
       const targetNamesNormalized = queriesToTry.map(cleanStringForMatch).filter(Boolean);
+      const hasVietnameseMarks = (s: string) =>
+        /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(s);
 
       let bestPerson: TmdbPerson | null = null;
       let highestScore = -1;
 
       for (const q of queriesToTry) {
-        let data = await fetchTmdbEndpoint(
-          `/search/person?query=${encodeURIComponent(q)}&language=vi-VN&include_adult=false`
-        );
+        const [viData, enData] = await Promise.all([
+          fetchTmdbEndpoint(
+            `/search/person?query=${encodeURIComponent(q)}&language=vi-VN&include_adult=false`
+          ).catch(() => null),
+          fetchTmdbEndpoint(
+            `/search/person?query=${encodeURIComponent(q)}&language=en-US&include_adult=false`
+          ).catch(() => null),
+        ]);
+
+        // Hợp nhất kết quả vi-VN và en-US theo id: giữ tên tiếng Việt có dấu nếu có,
+        // ngược lại ưu tiên tên Latin (vd: "Cha Eun-woo") thay vì Hangul/Hanzi ("차은우") của vi-VN.
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        let results = (data?.results || []) as any[];
+        const mergedById = new Map<number, any>();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        for (const p of (enData?.results || []) as any[]) {
+          if (p?.id) mergedById.set(p.id, { ...p });
+        }
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        for (const p of (viData?.results || []) as any[]) {
+          if (!p?.id) continue;
+          const existing = mergedById.get(p.id);
+          if (!existing) {
+            mergedById.set(p.id, { ...p });
+          } else if (p.name && hasVietnameseMarks(p.name) && !isAsianScript(p.name)) {
+            mergedById.set(p.id, {
+              ...existing,
+              name: p.name,
+              original_name: p.original_name || existing.original_name,
+              also_known_as: Array.from(
+                new Set([
+                  ...(Array.isArray(existing.also_known_as) ? existing.also_known_as : []),
+                  ...(Array.isArray(p.also_known_as) ? p.also_known_as : []),
+                  existing.name,
+                ].filter(Boolean))
+              ),
+            });
+          } else if (p.name && p.name !== existing.name) {
+            mergedById.set(p.id, {
+              ...existing,
+              also_known_as: Array.from(
+                new Set([
+                  ...(Array.isArray(existing.also_known_as) ? existing.also_known_as : []),
+                  ...(Array.isArray(p.also_known_as) ? p.also_known_as : []),
+                  p.name,
+                ].filter(Boolean))
+              ),
+            });
+          }
+        }
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const results = Array.from(mergedById.values()) as any[];
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const evaluateCandidates = (candidates: any[]) => {
@@ -111,12 +159,26 @@ export async function searchTmdbPerson(
               score += 95;
             } else if (
               targetNamesNormalized.some((t) => {
+                const wordsT = t.split(" ").filter(Boolean);
+                const wordsP = pName.split(" ").filter(Boolean);
+                if (wordsT.length >= 2 && pName.startsWith(t)) return true;
+                if (wordsT.length >= 2 && wordsP.length >= wordsT.length) {
+                  return wordsT.every((w, idx) => wordsP[idx] === w || wordsP[idx]?.startsWith(w));
+                }
+                return false;
+              })
+            ) {
+              // Khớp tiền tố theo đúng thứ tự tên (vd: "cha eun" -> "Cha Eun-woo")
+              score += 92;
+            } else if (
+              targetNamesNormalized.some((t) => {
                 const wordsT = t.split(" ").filter((w) => w.length > 1);
                 const wordsP = pName.split(" ").filter((w) => w.length > 1);
                 return wordsT.length >= 2 && wordsT.every((w) => wordsP.includes(w));
               })
             ) {
-              score += 90;
+              // Khớp tập từ không theo thứ tự (vd: "Sang-eun Cha") điểm thấp hơn tiền tố đúng thứ tự
+              score += 65;
             } else if (
               targetNamesNormalized.some(
                 (t) =>
@@ -124,13 +186,14 @@ export async function searchTmdbPerson(
                   (pName.includes(t) || pOrig.includes(t))
               )
             ) {
-              score += 30;
+              score += 35;
             }
 
             if (p.known_for_department === "Acting") score += 25;
             else if (p.known_for_department === "Directing") score += 20;
 
-            score += Math.min(10, Number(p.popularity || 0));
+            const pop = Number(p.popularity || 0);
+            score += Math.min(35, Math.log2(1 + Math.max(0, pop)) * 10);
             if (p.profile_path) score += 5;
 
             if (score > highestScore && score >= 115) {
@@ -163,26 +226,6 @@ export async function searchTmdbPerson(
           } catch {}
         }
 
-        if (!bestPerson) {
-          data = await fetchTmdbEndpoint(
-            `/search/person?query=${encodeURIComponent(q)}&include_adult=false`
-          );
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          results = (data?.results || []) as any[];
-          evaluateCandidates(results);
-
-          if (!bestPerson && results.length > 0 && results[0]?.id) {
-            const topCandidate = results[0];
-            try {
-              const detail = await getTmdbPersonDetail(topCandidate.id);
-              if (detail && Array.isArray(detail.also_known_as)) {
-                topCandidate.also_known_as = detail.also_known_as;
-                evaluateCandidates([topCandidate]);
-              }
-            } catch {}
-          }
-        }
-
         if (bestPerson && highestScore >= 120) {
           break;
         }
@@ -212,23 +255,48 @@ export async function getTmdbPersonDetail(personId: number): Promise<TmdbPersonD
     return cached.data;
   }
 
-  const kvKey = `tmdb:person_detail_v2:${personId}`;
+  const kvKey = `tmdb:person_detail_v3:${personId}`;
   return await cacheService.fetchOrSet(
     kvKey,
     async () => {
       try {
         let data = await fetchTmdbEndpoint(`/person/${personId}?language=vi-VN&append_to_response=external_ids`);
-        if (!data || !data.name) {
-          data = await fetchTmdbEndpoint(`/person/${personId}?append_to_response=external_ids`);
+        let enData: {
+          id?: number;
+          name?: string;
+          also_known_as?: string[];
+        } | null = null;
+        if (!data || !data.name || isAsianScript(data.name)) {
+          enData = await fetchTmdbEndpoint(`/person/${personId}?language=en-US&append_to_response=external_ids`);
+          if (!data || !data.id) {
+            data = enData;
+          }
         }
         if (!data || !data.id) return null;
 
-        const alsoKnownAs: string[] = Array.isArray(data.also_known_as) ? data.also_known_as : [];
+        const alsoKnownAs: string[] = Array.from(
+          new Set(
+            [
+              ...(Array.isArray(data.also_known_as) ? data.also_known_as : []),
+              ...(Array.isArray(enData?.also_known_as) ? enData.also_known_as : []),
+              ...(enData?.name && data.name && data.name !== enData.name ? [data.name] : []),
+            ].filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+          )
+        );
+        const displayName: string =
+          enData?.name && !isAsianScript(enData.name) && (!data.name || isAsianScript(data.name))
+            ? enData.name
+            : data.name;
+        const originalName: string =
+          data.name && isAsianScript(data.name)
+            ? data.name
+            : alsoKnownAs[0] || displayName;
+
         let extractedEnglishName: string | undefined = undefined;
 
-        // Trích xuất tên tiếng Anh / Tên quốc tế (Latin) từ name hoặc also_known_as
-        if (data.name && typeof data.name === "string" && !isAsianScript(data.name) && /[a-zA-Z]/.test(data.name)) {
-          extractedEnglishName = data.name.trim();
+        // Trích xuất tên tiếng Anh / Tên quốc tế (Latin) từ displayName hoặc also_known_as
+        if (displayName && typeof displayName === "string" && !isAsianScript(displayName) && /[a-zA-Z]/.test(displayName)) {
+          extractedEnglishName = displayName.trim();
         } else if (alsoKnownAs.length > 0) {
           const latinAka = alsoKnownAs.find(
             (a) =>
@@ -243,8 +311,8 @@ export async function getTmdbPersonDetail(personId: number): Promise<TmdbPersonD
 
         const detail: TmdbPersonDetail = {
           id: data.id,
-          name: data.name,
-          original_name: data.also_known_as?.[0] || data.name,
+          name: displayName,
+          original_name: originalName,
           profile_path: data.profile_path ? `${TMDB_IMAGE_BASE}${data.profile_path}` : null,
           popularity: Number(data.popularity || 0),
           known_for_department: data.known_for_department,
@@ -287,7 +355,7 @@ export async function getTmdbPersonMovieCredits(personId: number): Promise<TmdbM
     return cached.data;
   }
 
-  const kvKey = `tmdb:person_credits_v2:${personId}`;
+  const kvKey = `tmdb:person_credits_v3:${personId}`;
   return await cacheService.fetchOrSet<TmdbMovieCredit[]>(
     kvKey,
     async () => {
@@ -372,6 +440,7 @@ export async function getTmdbPersonMovieCredits(personId: number): Promise<TmdbM
               original_title: m.original_title || m.original_name || m.title || m.name || "",
               english_title: englishTitle || undefined,
               release_date: releaseDate,
+              first_credit_air_date: m.first_credit_air_date || undefined,
               vote_average: Number(m.vote_average || 0),
               vote_count: Number(m.vote_count || 0),
               popularity: Number(m.popularity || 0),
@@ -424,7 +493,7 @@ export async function getActorFilmographyFromTmdb(
   const cleanKey = cleanStringForMatch(actorQuery) || cleanStringForMatch(canonicalName);
   if (!cleanKey && !tmdbPersonId) return [];
 
-  const cacheKey = `TMDB_ACTOR_FLOW_V11:${tmdbPersonId || cleanKey}`;
+  const cacheKey = `TMDB_ACTOR_FLOW_V13:${tmdbPersonId || cleanKey}`;
   const now = Date.now();
   const cached = TMDB_ACTOR_MOVIES_CACHE.get(cacheKey);
 
@@ -440,7 +509,7 @@ export async function getActorFilmographyFromTmdb(
     }
   }
 
-  const kvKey = `tmdb:actor_flow_v4:${tmdbPersonId || cleanKey}:${maxMovies}`;
+  const kvKey = `tmdb:actor_flow_v6:${tmdbPersonId || cleanKey}:${maxMovies}`;
   const res = await cacheService.fetchOrSet(
     kvKey,
     async () => {
@@ -527,6 +596,7 @@ async function executeTmdbActorFlow(
         isActorFilmography: true,
         budgetMs: 3800,
         maxMatched: maxMovies,
+        actorPersonId: personId,
       }
     );
     const tMatchEnd = performance.now();
@@ -571,7 +641,7 @@ export async function getDirectorFilmographyFromTmdb(
   const cleanKey = cleanStringForMatch(directorQuery);
   if (!cleanKey && !tmdbPersonId) return [];
 
-  const cacheKey = `TMDB_DIR_FLOW_V4:${tmdbPersonId || cleanKey}`;
+  const cacheKey = `TMDB_DIR_FLOW_V6:${tmdbPersonId || cleanKey}`;
   const now = Date.now();
   const cached = TMDB_ACTOR_MOVIES_CACHE.get(cacheKey);
 
@@ -581,7 +651,7 @@ export async function getDirectorFilmographyFromTmdb(
     }
   }
 
-  const kvKey = `tmdb:dir_flow_v4:${tmdbPersonId || cleanKey}:${maxMovies}`;
+  const kvKey = `tmdb:dir_flow_v6:${tmdbPersonId || cleanKey}:${maxMovies}`;
   return await cacheService.fetchOrSet(
     kvKey,
     async () => {
@@ -634,6 +704,7 @@ export async function getDirectorFilmographyFromTmdb(
             title: m.title || m.name || "",
             original_title: m.original_title || m.original_name || "",
             release_date: releaseDate,
+            first_credit_air_date: m.first_credit_air_date || undefined,
             vote_average: Number(m.vote_average || 0),
             vote_count: Number(m.vote_count || 0),
             popularity: Number(m.popularity || 0),
@@ -661,6 +732,7 @@ export async function getDirectorFilmographyFromTmdb(
         const matchedMovies = await matchTmdbMoviesWithSources(sortedCredits, checkLimit, concurrency, {
           budgetMs: maxMovies <= 16 ? 1500 : 3500,
           maxMatched: maxMovies,
+          actorPersonId: personId,
         });
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const filmographyMovies = matchedMovies.map((m: any) => ({

@@ -13,9 +13,13 @@ export interface LiveActionFeedback {
 
 interface LiveSeekOverlayProps {
   actionFeedback: LiveActionFeedback | null;
+  showControls?: boolean;
 }
 
-export function LiveSeekOverlay({ actionFeedback }: LiveSeekOverlayProps) {
+export function LiveSeekOverlay({
+  actionFeedback,
+  showControls = false,
+}: LiveSeekOverlayProps) {
   if (!actionFeedback) return null;
 
   return (
@@ -56,7 +60,8 @@ export function LiveSeekOverlay({ actionFeedback }: LiveSeekOverlayProps) {
             </span>
           </div>
         )
-      ) : actionFeedback.icon === "play" || actionFeedback.icon === "pause" ? (
+      ) : !showControls &&
+        (actionFeedback.icon === "play" || actionFeedback.icon === "pause") ? (
         <div className="hidden md:flex absolute inset-0 items-center justify-center pointer-events-none z-30">
           <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/60 backdrop-blur-xl text-white flex items-center justify-center shadow-2xl animate-in fade-in zoom-in-75 duration-150">
             {actionFeedback.icon === "play" ? (

@@ -173,7 +173,7 @@ export default async function ActorDetailPage({ params }: PageProps) {
         wikiProfile: ActorProfile | null;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         movies: any[];
-      }>(`actor:full_page:v7:${slug}`);
+      }>(`actor:full_page:v9:${slug}`);
 
       if (redisFull && redisFull.profile && Array.isArray(redisFull.movies) && redisFull.movies.length > 0) {
         profile = redisFull.profile;
@@ -249,7 +249,7 @@ export default async function ActorDetailPage({ params }: PageProps) {
     const pageRamTtlMs = movies && movies.length > 0 ? 7200000 : 10 * 60 * 1000;
 
     cacheService
-      .set(`actor:full_page:v7:${slug}`, { profile, wikiProfile, movies }, pageRedisTtl)
+      .set(`actor:full_page:v9:${slug}`, { profile, wikiProfile, movies }, pageRedisTtl)
       .catch(() => {});
 
     setBoundedMap(ACTOR_PAGE_RAM_CACHE, slug, {

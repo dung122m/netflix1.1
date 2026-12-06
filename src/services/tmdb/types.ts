@@ -30,6 +30,7 @@ export interface TmdbMovieCredit {
   original_title: string;
   english_title?: string;
   release_date?: string;
+  first_credit_air_date?: string;
   vote_average?: number;
   vote_count?: number;
   popularity?: number;
@@ -49,5 +50,6 @@ export interface MatchTmdbOptions {
   isActorFilmography?: boolean;
   budgetMs?: number;
   maxMatched?: number;
+  actorPersonId?: number;
 }
 

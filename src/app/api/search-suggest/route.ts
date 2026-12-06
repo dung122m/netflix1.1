@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
-    const rawKeyword = searchParams.get("keyword")?.trim() || "";
+    const rawKeyword = (searchParams.get("keyword") || searchParams.get("q"))?.trim() || "";
     // Giới hạn độ dài keyword tối đa 100 ký tự (chống chuỗi quá dài gây treo CPU)
     const keyword = rawKeyword.slice(0, 100);
 
@@ -70,7 +70,7 @@ export async function GET(req: NextRequest) {
 
     // 1. Kiểm tra L1 In-memory & L2 Upstash Redis qua cacheService (tách key có dấu để tránh "mưa đỏ" và "mùa đông" dùng chung cache)
     const rawLowerKw = keyword.toLowerCase().replace(/\s+/g, " ");
-    const cacheKey = `search:suggest:v5:${rawLowerKw}`;
+    const cacheKey = `search:suggest:v7:${rawLowerKw}`;
     const cached = await cacheService.get<{ items: unknown[] }>(cacheKey);
     if (cached && Array.isArray(cached.items)) {
       return NextResponse.json(cached, {
@@ -115,7 +115,7 @@ export async function GET(req: NextRequest) {
       ]).catch(() => ({ items: [] })),
       shouldCheckActor
         ? Promise.race([
-          resolveActorMovies(keyword),
+          resolveActorMovies(keyword, { skipAiFallback: true, allowPrefixMatch: true }),
           new Promise<Awaited<ReturnType<typeof resolveActorMovies>>>((resolve) =>
             setTimeout(() => resolve({ isActor: false, actorName: "", aliases: [], source: "none" }), 1800)
           ),
@@ -139,7 +139,8 @@ export async function GET(req: NextRequest) {
     let rawItems = ((res?.items || []) as SuggestMovieItem[]);
 
     // Tích hợp Smart Search 3 tầng: nếu tìm kiếm trực tiếp trả về 0 kết quả
-    if (rawItems.length === 0) {
+    // Bỏ qua bước Smart Search ~2s khi đã nhận diện chắc chắn là diễn viên để trả danh sách phim của diễn viên ngay lập tức
+    if (rawItems.length === 0 && !(actorRes?.isActor && actorRes.actorName)) {
       try {
         const smartRes = await Promise.race([
           executeSmartSearch({ query: keyword, limit: 8, skipKvCache: true }),
@@ -149,6 +150,32 @@ export async function GET(req: NextRequest) {
           rawItems = smartRes.items as SuggestMovieItem[];
         }
       } catch { }
+    }
+
+    // Nếu tìm kiếm chung bị từ khóa gần giống lấn át (vd: "mưa đỏ" -> "Mùa Đông"), kiểm tra nhanh đúng slug
+    const slugQuery = slugify(keyword);
+    if (slugQuery && slugQuery.length >= 2 && !(actorRes?.isActor && actorRes.actorName) && !histArtist) {
+      const hasExactCandidate = rawItems.some((item) => {
+        const s = (item.slug || "").toLowerCase();
+        const t = normalizeForMatch(item.name || item.title || "");
+        const o = normalizeForMatch(item.origin_name || "");
+        return s === slugQuery || t === normKw || o === normKw;
+      });
+      if (!hasExactCandidate) {
+        try {
+          const exactDetail = await Promise.race([
+            movieApi.getMovieDetail(slugQuery).catch(() => undefined),
+            new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 650)),
+          ]);
+          if (exactDetail?.movie?.slug) {
+            const exactMovie = exactDetail.movie as SuggestMovieItem;
+            rawItems = [
+              exactMovie,
+              ...rawItems.filter((it) => it.slug !== exactMovie.slug),
+            ];
+          }
+        } catch { }
+      }
     }
 
     // Sắp xếp gợi ý nhanh: Ưu tiên tuyệt đối các phim có tên khớp với từ khóa gõ vào
@@ -310,7 +337,7 @@ export async function GET(req: NextRequest) {
             5,
             matchedTmdbPersonId
           ),
-          new Promise<Record<string, unknown>[]>((resolve) => setTimeout(() => resolve([]), 1200)),
+          new Promise<Record<string, unknown>[]>((resolve) => setTimeout(() => resolve([]), 1600)),
         ]).catch(() => []);
 
         if (Array.isArray(actorFilms) && actorFilms.length > 0) {

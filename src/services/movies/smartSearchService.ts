@@ -102,7 +102,7 @@ export async function executeSmartSearch(
   }
 
   const normQuery = normalizeForMatch(rawQuery);
-  const cacheKey = `search:smart:v5:${normQuery}:${page}:${limit}:${params.category || ""}:${params.country || ""}:${params.year || ""}:${params.type || ""}:${sort}`;
+  const cacheKey = `search:smart:v6:${normQuery}:${page}:${limit}:${params.category || ""}:${params.country || ""}:${params.year || ""}:${params.type || ""}:${sort}`;
 
   // Kiểm tra L1 In-Memory Cache (0ms)
   const now = Date.now();
@@ -247,9 +247,38 @@ export async function executeSmartSearch(
     });
 
     if (directRes && Array.isArray(directRes.items) && directRes.items.length > 0) {
+      let mergedItems = directRes.items;
+      const slugQuery = slugify(rawQuery);
+      const hasStrongExactMatch = mergedItems.some(
+        (item: { name?: unknown; title?: unknown; origin_name?: unknown; slug?: unknown }) =>
+          getTitleEvidence(item, rawQuery).score >= 95
+      );
+      if (
+        page === 1 &&
+        slugQuery &&
+        slugQuery.length >= 2 &&
+        !hasStrongExactMatch &&
+        !params.category &&
+        !params.country &&
+        !params.year &&
+        !params.type
+      ) {
+        const exactDetail = await movieApi.getMovieDetail(slugQuery).catch(() => undefined);
+        if (exactDetail?.movie?.slug) {
+          const exactSlug = String(exactDetail.movie.slug).toLowerCase();
+          mergedItems = [
+            exactDetail.movie,
+            ...mergedItems.filter((item: { slug?: string }) => String(item?.slug || "").toLowerCase() !== exactSlug),
+          ];
+        }
+      }
+
       const result: SmartSearchResult = {
-        items: directRes.items,
-        totalItems: directRes.pagination?.totalItems || directRes.items.length,
+        items: mergedItems,
+        totalItems: Math.max(
+          directRes.pagination?.totalItems || directRes.items.length,
+          mergedItems.length
+        ),
         totalPages: directRes.pagination?.totalPages || 1,
         currentPage: page,
         tier: "tier2_direct",

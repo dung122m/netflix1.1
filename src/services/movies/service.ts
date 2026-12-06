@@ -780,7 +780,7 @@ async function executeGetMovies(params: MovieFilterParams, cacheKey: string) {
   return payload;
 }
 
-export const MOVIE_CACHE_VERSION = 29;
+export const MOVIE_CACHE_VERSION = 30;
 
 export function buildMovieCacheKey(params: MovieFilterParams): string {
   return JSON.stringify({

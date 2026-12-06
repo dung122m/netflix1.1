@@ -1,5 +1,6 @@
 import { cleanHtmlText } from "@/lib/cleanHtml";
 import { normalizeForMatch } from "@/lib/stringUtils";
+import { extractPartNumber } from "@/lib/movieTitle";
 import {
   KNOWN_COUNTRIES,
   COUNTRY_DISPLAY_MAP,
@@ -168,10 +169,28 @@ export function deduplicateMovieItems(items: any[]): any[] {
     const titleYearKey = normName && year ? `${normName}_${year}` : "";
     const originYearKey = normOrigin && year ? `${normOrigin}_${year}` : "";
 
+    const itemSeason = (() => {
+      const rawSeason = item.tmdb?.season;
+      if (rawSeason !== undefined && rawSeason !== null && rawSeason !== "") {
+        const parsed = parseInt(String(rawSeason), 10);
+        if (Number.isFinite(parsed) && parsed >= 1) return parsed;
+      }
+      return extractPartNumber(item.name) ?? extractPartNumber(item.origin_name);
+    })();
+    const isSeries =
+      itemSeason !== null ||
+      item.type === "series" ||
+      item.type === "hoathinh" ||
+      item.tmdb?.type === "tv";
+    const seasonSuffix =
+      itemSeason !== null ? `:s${itemSeason}` : isSeries && year ? `:y${year}` : "";
+    const tmdbKey = tmdbId ? `tmdb:${tmdbId}${seasonSuffix}` : "";
+    const imdbKey = imdbId ? `imdb:${imdbId}${seasonSuffix}` : "";
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let existing: any = null;
-    if (tmdbId && seenMap.has(`tmdb:${tmdbId}`)) existing = seenMap.get(`tmdb:${tmdbId}`);
-    else if (imdbId && seenMap.has(`imdb:${imdbId}`)) existing = seenMap.get(`imdb:${imdbId}`);
+    if (tmdbKey && seenMap.has(tmdbKey)) existing = seenMap.get(tmdbKey);
+    else if (imdbKey && seenMap.has(imdbKey)) existing = seenMap.get(imdbKey);
     else if (slug && seenMap.has(`slug:${slug}`)) existing = seenMap.get(`slug:${slug}`);
     else if (titleYearKey && seenMap.has(`ty:${titleYearKey}`)) existing = seenMap.get(`ty:${titleYearKey}`);
     else if (originYearKey && seenMap.has(`oty:${originYearKey}`)) existing = seenMap.get(`oty:${originYearKey}`);
@@ -291,8 +310,8 @@ export function deduplicateMovieItems(items: any[]): any[] {
       item.sources = item.source ? [item.source] : (item._id && !String(item._id).includes("-") ? ["phimapi"] : ["nguonc"]);
     }
 
-    if (tmdbId) seenMap.set(`tmdb:${tmdbId}`, item);
-    if (imdbId) seenMap.set(`imdb:${imdbId}`, item);
+    if (tmdbKey) seenMap.set(tmdbKey, item);
+    if (imdbKey) seenMap.set(imdbKey, item);
     if (slug) seenMap.set(`slug:${slug}`, item);
     if (titleYearKey) seenMap.set(`ty:${titleYearKey}`, item);
     if (originYearKey) seenMap.set(`oty:${originYearKey}`, item);

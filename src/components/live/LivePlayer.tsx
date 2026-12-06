@@ -698,7 +698,10 @@ function LivePlayerInner({
 
         {!useMobilePortal && sourceDrawerMarkup}
 
-        <LiveSeekOverlay actionFeedback={actionFeedback} />
+        <LiveSeekOverlay
+          actionFeedback={actionFeedback}
+          showControls={showControls}
+        />
 
         {/* LOADING BADGE */}
         {isLoading && !hasError && (

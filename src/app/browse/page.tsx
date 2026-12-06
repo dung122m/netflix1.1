@@ -520,7 +520,7 @@ export default async function BrowsePage({
             isActor: true,
             source: "preset" as const,
           }
-        : await resolveActorMovies(actorKeyword);
+        : await resolveActorMovies(actorKeyword, { allowPrefixMatch: true });
       if (fallbackResult.isActor) {
         const actorSearch = await runActorSearch({
           actorResult: fallbackResult,

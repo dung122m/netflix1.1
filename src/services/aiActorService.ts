@@ -39,7 +39,7 @@ export type { FetchMoviesOptions };
 
 export async function resolveActorMovies(
   keyword: string,
-  options?: { skipAiFallback?: boolean }
+  options?: { skipAiFallback?: boolean; allowPrefixMatch?: boolean }
 ): Promise<{
   actorName: string;
   englishName?: string;
@@ -103,7 +103,10 @@ export async function resolveActorMovies(
   }
 
   // 1.2 Kiểm tra TIER 2: Cache L1 (0ms)
-  const cached = ACTOR_AI_CACHE.get(cleanRaw) || ACTOR_AI_CACHE.get(normalizedQuery);
+  const prefixCacheSuffix = options?.allowPrefixMatch ? ":pfx" : "";
+  const cached =
+    ACTOR_AI_CACHE.get(`${cleanRaw}${prefixCacheSuffix}`) ||
+    ACTOR_AI_CACHE.get(`${normalizedQuery}${prefixCacheSuffix}`);
   if (cached && cached.expireAt > Date.now()) {
     return {
       actorName: cached.actorName,
@@ -111,13 +114,15 @@ export async function resolveActorMovies(
       country: cached.country,
       aliases: cached.aliases,
       isActor: cached.isActor,
+      tmdbPersonId: (cached as { tmdbPersonId?: number }).tmdbPersonId,
+      avatarUrl: (cached as { avatarUrl?: string }).avatarUrl,
       source: "cache",
     };
   }
 
   // 1.22 Kiểm tra TIER 2.2: Cache L2 Upstash Redis DB 3 (Aux / Metadata - actor:intent:*)
   const cleanKey = cleanRaw.replace(/[^a-z0-9_]/g, "_").slice(0, 80);
-  const redisActorKey = `actor:intent:v6:${cleanKey}`;
+  const redisActorKey = `actor:intent:v7${prefixCacheSuffix}:${cleanKey}`;
   try {
     const redisCached = await cacheService.get<{
       actorName: string;
@@ -125,9 +130,11 @@ export async function resolveActorMovies(
       country?: string;
       aliases: string[];
       isActor: boolean;
+      tmdbPersonId?: number;
+      avatarUrl?: string;
     }>(redisActorKey);
     if (redisCached) {
-      setBoundedCache(ACTOR_AI_CACHE, cleanRaw, {
+      setBoundedCache(ACTOR_AI_CACHE, `${cleanRaw}${prefixCacheSuffix}`, {
         ...redisCached,
         expireAt: Date.now() + CACHE_7_DAYS,
       });
@@ -137,6 +144,8 @@ export async function resolveActorMovies(
         country: redisCached.country,
         aliases: redisCached.aliases,
         isActor: redisCached.isActor,
+        tmdbPersonId: redisCached.tmdbPersonId,
+        avatarUrl: redisCached.avatarUrl,
         source: "cache",
       };
     }
@@ -189,7 +198,17 @@ export async function resolveActorMovies(
           (qWords.length >= 2 && qWords.every((w) => aka.split(" ").includes(w)))
       );
 
-      if (isExactMatch || isWordSetMatch || isFuzzyMatch || isAkaMatch) {
+      // Cho phép gợi ý theo tiền tố khi người dùng đang gõ dở tên (vd: "cha eun" -> "Cha Eun-woo", "kim sae" -> "Kim Sae-ron")
+      const isPrefixMatch =
+        Boolean(options?.allowPrefixMatch) &&
+        qWords.length >= 2 &&
+        cleanQNorm.length >= 5 &&
+        (personNameNorm.startsWith(cleanQNorm) ||
+          (pNameWords.length >= qWords.length &&
+            qWords.every((w, idx) => pNameWords[idx] === w || pNameWords[idx]?.startsWith(w))) ||
+          akaList.some((aka) => aka.startsWith(cleanQNorm)));
+
+      if (isExactMatch || isWordSetMatch || isFuzzyMatch || isAkaMatch || isPrefixMatch) {
         const hasVietnameseMarks = (s: string) =>
           /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(s);
 
@@ -198,32 +217,41 @@ export async function resolveActorMovies(
         const synFromName = tmdbPerson.name ? getActorSynonyms(tmdbPerson.name) : null;
         const resolvedSyn = synFromKeyword.isMatched ? synFromKeyword : (synFromName?.isMatched ? synFromName : null);
 
+        // Tránh lấy chuỗi Hangul/Hanzi làm tên hiển thị khi đã có tên Latin (vd: "Cha Eun-woo" thay vì "차은우")
+        const latinAkaFallback = (Array.isArray(tmdbPerson.also_known_as) ? tmdbPerson.also_known_as : []).find(
+          (a) => typeof a === "string" && !isAsianScript(a) && /^[a-zA-Z\s\-'.]{2,40}$/.test(a.trim())
+        );
+        const safePersonName =
+          tmdbPerson.name && !isAsianScript(tmdbPerson.name)
+            ? tmdbPerson.name
+            : latinAkaFallback || (tmdbPerson.original_name && !isAsianScript(tmdbPerson.original_name) ? tmdbPerson.original_name : tmdbPerson.name);
+
         let actorName = "";
         let englishName: string | undefined = undefined;
 
         if (resolvedSyn) {
           actorName = resolvedSyn.canonicalName;
-          englishName = resolvedSyn.englishName || (tmdbPerson.name !== resolvedSyn.canonicalName ? tmdbPerson.name : undefined);
-        } else if (tmdbPerson.name && hasVietnameseMarks(tmdbPerson.name)) {
+          englishName = resolvedSyn.englishName || (safePersonName && safePersonName !== resolvedSyn.canonicalName ? safePersonName : undefined);
+        } else if (safePersonName && hasVietnameseMarks(safePersonName)) {
           // TMDb đã lưu tên tiếng Việt chuẩn mực (vd: "Chu Tỉ Lợi", "Châu Tinh Trì"...)
-          actorName = toVietnameseTitleCase(tmdbPerson.name);
-          if (tmdbPerson.original_name && tmdbPerson.original_name !== tmdbPerson.name && !hasVietnameseMarks(tmdbPerson.original_name) && !isAsianScript(tmdbPerson.original_name)) {
+          actorName = toVietnameseTitleCase(safePersonName);
+          if (tmdbPerson.original_name && tmdbPerson.original_name !== safePersonName && !hasVietnameseMarks(tmdbPerson.original_name) && !isAsianScript(tmdbPerson.original_name)) {
             englishName = toVietnameseTitleCase(tmdbPerson.original_name);
           }
         } else if (hasVietnameseMarks(keyword)) {
           actorName = toVietnameseTitleCase(keyword);
-          if (tmdbPerson.name && tmdbPerson.name !== keyword) {
-            englishName = tmdbPerson.name;
+          if (safePersonName && safePersonName !== keyword) {
+            englishName = safePersonName;
           }
         } else if (tmdbPerson.original_name && hasVietnameseMarks(tmdbPerson.original_name)) {
           actorName = toVietnameseTitleCase(tmdbPerson.original_name);
-          englishName = tmdbPerson.name;
+          englishName = safePersonName;
         } else {
-          actorName = tmdbPerson.name ? toVietnameseTitleCase(tmdbPerson.name) : toVietnameseTitleCase(keyword);
+          actorName = safePersonName ? toVietnameseTitleCase(safePersonName) : toVietnameseTitleCase(keyword);
         }
 
         const aliases = Array.from(
-          new Set([actorName, keyword, englishName, tmdbPerson.name, tmdbPerson.original_name].filter(Boolean))
+          new Set([actorName, keyword, englishName, safePersonName, tmdbPerson.name, tmdbPerson.original_name].filter(Boolean))
         ) as string[];
 
         const tmdbEntry = {
@@ -239,7 +267,7 @@ export async function resolveActorMovies(
             : undefined,
         };
 
-        setBoundedCache(ACTOR_AI_CACHE, cleanRaw, {
+        setBoundedCache(ACTOR_AI_CACHE, `${cleanRaw}${prefixCacheSuffix}`, {
           ...tmdbEntry,
           expireAt: Date.now() + CACHE_7_DAYS,
         });
@@ -336,7 +364,7 @@ BẮT BUỘC chỉ trả về DUY NHẤT một chuỗi JSON hợp lệ theo đ�
 
           if (!hasVerifiedMatch) {
             const negEntry = { actorName: "", aliases: [], isActor: false };
-            setBoundedCache(ACTOR_AI_CACHE, cleanRaw, { ...negEntry, expireAt: Date.now() + 86400000 });
+            setBoundedCache(ACTOR_AI_CACHE, `${cleanRaw}${prefixCacheSuffix}`, { ...negEntry, expireAt: Date.now() + 86400000 });
             cacheService.set(redisActorKey, negEntry, 86400).catch(() => {});
             return { actorName: "", aliases: [], isActor: false, source: "none" };
           }
@@ -375,7 +403,7 @@ BẮT BUỘC chỉ trả về DUY NHẤT một chuỗi JSON hợp lệ theo đ�
             isActor: true,
           };
 
-          setBoundedCache(ACTOR_AI_CACHE, cleanRaw, {
+          setBoundedCache(ACTOR_AI_CACHE, `${cleanRaw}${prefixCacheSuffix}`, {
             ...aiEntry,
             expireAt: Date.now() + CACHE_7_DAYS,
           });
@@ -395,7 +423,7 @@ BẮT BUỘC chỉ trả về DUY NHẤT một chuỗi JSON hợp lệ theo đ�
             aliases: [],
             isActor: false,
           };
-          setBoundedCache(ACTOR_AI_CACHE, cleanRaw, {
+          setBoundedCache(ACTOR_AI_CACHE, `${cleanRaw}${prefixCacheSuffix}`, {
             ...negEntry,
             expireAt: Date.now() + 24 * 60 * 60 * 1000,
           });
@@ -454,7 +482,7 @@ export async function queryMoviesByActor(
 
   const normalizedVariants = Array.from(new Set(allVariants.map(normalizeForMatch).filter(Boolean)));
   const idPrefix = effectiveTmdbPersonId ? `id_${effectiveTmdbPersonId}:` : "";
-  const cacheKey = `ACTOR_QUERY_V15:${idPrefix}${matchedSlug || normalizedVariants.sort().join("|")}`;
+  const cacheKey = `ACTOR_QUERY_V17:${idPrefix}${matchedSlug || normalizedVariants.sort().join("|")}`;
   const normSlug = normalizeForMatch(matchedSlug || actorName).replace(/\s+/g, "_") || (effectiveTmdbPersonId ? `person_${effectiveTmdbPersonId}` : "actor");
 
   const cached = ACTOR_FILM_CACHE.get(cacheKey);
@@ -472,7 +500,7 @@ export async function queryMoviesByActor(
     }
   }
 
-  const kvKey = `actor:filmography_v15:${normSlug}:${maxMovies}`;
+  const kvKey = `actor:filmography_v17:${normSlug}:${maxMovies}`;
   const effectiveMax = maxMovies;
   const res = await cacheService.fetchOrSet(
     kvKey,
@@ -535,10 +563,10 @@ async function executeActorFilmQueryInternal(
   tmdbPersonId?: number
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any[]> {
-  try {
-    const historicalActor = getHistoricalArtistBySlug(matchedSlug) || getHistoricalArtistBySlug(actorName);
-    const resolvedTmdbPersonId = tmdbPersonId || historicalActor?.tmdbPersonId;
+  const historicalActor = getHistoricalArtistBySlug(matchedSlug) || getHistoricalArtistBySlug(actorName);
+  const resolvedTmdbPersonId = tmdbPersonId || historicalActor?.tmdbPersonId;
 
+  try {
     const tmdbMovies = await getActorFilmographyFromTmdb(
       actorName,
       synonymRes.canonicalName || actorName,

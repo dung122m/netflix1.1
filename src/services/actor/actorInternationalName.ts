@@ -194,7 +194,7 @@ export const resolveActorProfile = cache(async (slug: string): Promise<ResolvedA
 
   // 1. Kiểm tra L2 Redis DB 3 (Aux) để tận dụng cache phân tán giữa các Serverless instances
   try {
-    const redisCached = await cacheService.get<ResolvedActorProfile>(`actor:profile:v2:${slug}`);
+    const redisCached = await cacheService.get<ResolvedActorProfile>(`actor:profile:v3:${slug}`);
     if (redisCached && redisCached.canonicalName && (redisCached.tmdbPersonId || explicitPersonId)) {
       if (ACTOR_PROFILE_RAM_CACHE.size >= MAX_ACTOR_PROFILE_RAM_ENTRIES) {
         const oldest = ACTOR_PROFILE_RAM_CACHE.keys().next().value;
@@ -403,7 +403,7 @@ export const resolveActorProfile = cache(async (slug: string): Promise<ResolvedA
     expireAt: Date.now() + 7200000,
   }, MAX_ACTOR_PROFILE_RAM_ENTRIES);
 
-  cacheService.set(`actor:profile:v2:${slug}`, resolved, ACTOR_PROFILE_REDIS_TTL_SEC).catch(() => { });
+  cacheService.set(`actor:profile:v3:${slug}`, resolved, ACTOR_PROFILE_REDIS_TTL_SEC).catch(() => { });
 
   return resolved;
 });
