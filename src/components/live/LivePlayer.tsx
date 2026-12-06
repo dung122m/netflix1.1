@@ -222,13 +222,17 @@ function LivePlayerInner({
   const isRailVisible =
     showMatchRail !== undefined ? showMatchRail : internalMatchRail;
 
-  const { showControls, setShowControls, resetControlsTimeout } =
-    useControlsAutoHide({
-      isPlaying,
-      preventHide: isRailVisible,
-      hideDelayMs: 2500,
-      initialShowControls: false,
-    });
+  const {
+    showControls,
+    setShowControls,
+    resetControlsTimeout,
+    hideControlsImmediately,
+  } = useControlsAutoHide({
+    isPlaying,
+    preventHide: isRailVisible,
+    hideDelayMs: 2500,
+    initialShowControls: false,
+  });
 
   const isMutedRef = useRef(isMuted);
 
@@ -594,6 +598,13 @@ function LivePlayerInner({
             return;
           }
           resetControlsTimeout();
+        }}
+        onMouseLeave={() => {
+          if (isMobileScreen || isRailVisible) return;
+          const isPaused = videoRef.current ? videoRef.current.paused : !isPlaying;
+          if (!isPaused) {
+            hideControlsImmediately();
+          }
         }}
         onFocus={() => {
           setShowControls(true);

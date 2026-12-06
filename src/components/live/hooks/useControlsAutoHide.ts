@@ -20,6 +20,16 @@ export function useControlsAutoHide({
 }: UseControlsAutoHideOptions) {
   const [showControls, setShowControls] = useState(initialShowControls);
   const controlsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isPlayingRef = useRef(isPlaying);
+  const preventHideRef = useRef(preventHide);
+
+  useEffect(() => {
+    isPlayingRef.current = isPlaying;
+  }, [isPlaying]);
+
+  useEffect(() => {
+    preventHideRef.current = preventHide;
+  }, [preventHide]);
 
   const clearControlsTimeout = useCallback(() => {
     if (controlsTimeoutRef.current) {
@@ -28,15 +38,32 @@ export function useControlsAutoHide({
     }
   }, []);
 
+  const hideControlsImmediately = useCallback(() => {
+    clearControlsTimeout();
+    setShowControls(false);
+  }, [clearControlsTimeout]);
+
   const resetControlsTimeout = useCallback(() => {
     setShowControls(true);
     clearControlsTimeout();
-    if (isPlaying && !preventHide) {
+    if (isPlayingRef.current && !preventHideRef.current) {
       controlsTimeoutRef.current = setTimeout(() => {
         setShowControls(false);
       }, hideDelayMs);
     }
-  }, [isPlaying, preventHide, hideDelayMs, clearControlsTimeout]);
+  }, [hideDelayMs, clearControlsTimeout]);
+
+  // Bảo đảm tự hẹn giờ ẩn nếu showControls đang bật khi video bắt đầu phát
+  useEffect(() => {
+    if (showControls && isPlaying && !preventHide && !controlsTimeoutRef.current) {
+      controlsTimeoutRef.current = setTimeout(() => {
+        setShowControls(false);
+        controlsTimeoutRef.current = null;
+      }, hideDelayMs);
+    } else if (!isPlaying || preventHide) {
+      clearControlsTimeout();
+    }
+  }, [showControls, isPlaying, preventHide, hideDelayMs, clearControlsTimeout]);
 
   useEffect(() => {
     return () => {
@@ -49,6 +76,7 @@ export function useControlsAutoHide({
     setShowControls,
     controlsTimeoutRef,
     resetControlsTimeout,
+    hideControlsImmediately,
     clearControlsTimeout,
   };
 }

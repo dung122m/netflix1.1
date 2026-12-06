@@ -49,6 +49,7 @@ export interface LiveTvCinemaPlayerProps {
   showControls: boolean;
   setShowControls: (show: boolean) => void;
   resetControlsTimeout: () => void;
+  hideControlsImmediately?: () => void;
   showChannelRail: boolean;
   onToggleChannelRail: () => void;
   copied: boolean;
@@ -95,6 +96,7 @@ export function LiveTvCinemaPlayer({
   showControls,
   setShowControls,
   resetControlsTimeout,
+  hideControlsImmediately,
   showChannelRail,
   onToggleChannelRail,
   copied,
@@ -242,6 +244,17 @@ export function LiveTvCinemaPlayer({
           }
           resetControlsTimeout();
         }}
+        onMouseLeave={() => {
+          if (hasTouch || showChannelRail) return;
+          const isPaused = videoRef.current ? videoRef.current.paused : !isPlaying;
+          if (!isPaused) {
+            if (hideControlsImmediately) {
+              hideControlsImmediately();
+            } else {
+              setShowControls(false);
+            }
+          }
+        }}
         onFocus={() => {
           setShowControls(true);
           resetControlsTimeout();
@@ -326,7 +339,10 @@ export function LiveTvCinemaPlayer({
         {!useMobilePortal && channelDrawerMarkup}
 
         {/* ACTION FEEDBACK OVERLAY (PLAY, PAUSE, CHANNEL SWITCH & CINEMA SEEK HUD) */}
-        <LiveSeekOverlay actionFeedback={actionFeedback} />
+        <LiveSeekOverlay
+          actionFeedback={actionFeedback}
+          showControls={showControls}
+        />
 
         {/* LOADING SPINNER - CINEMA STYLE TINH TẾ */}
         {isLoading && !hasError && (

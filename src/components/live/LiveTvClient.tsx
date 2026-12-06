@@ -65,12 +65,17 @@ export function LiveTvClient({
     togglePip,
   } = useMediaFullscreen({ containerRef, videoRef });
 
-  const { showControls, setShowControls, resetControlsTimeout } =
-    useControlsAutoHide({
-      isPlaying,
-      hideDelayMs: 3500,
-      initialShowControls: false,
-    });
+  const {
+    showControls,
+    setShowControls,
+    resetControlsTimeout,
+    hideControlsImmediately,
+  } = useControlsAutoHide({
+    isPlaying,
+    preventHide: showChannelRail,
+    hideDelayMs: 2500,
+    initialShowControls: false,
+  });
 
   const isMutedRef = useRef(isMuted);
   useEffect(() => {
@@ -419,6 +424,7 @@ export function LiveTvClient({
           showControls={showControls}
           setShowControls={setShowControls}
           resetControlsTimeout={resetControlsTimeout}
+          hideControlsImmediately={hideControlsImmediately}
           showChannelRail={showChannelRail}
           onToggleChannelRail={() => setShowChannelRail((prev) => !prev)}
           copied={copied}
