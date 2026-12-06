@@ -232,7 +232,7 @@ export function useHeroTrailerPlayer({
     };
   }, [currentSlug, index, slides]);
 
-  // Quản lý trailer nền desktop (lazy 2s sau khi slide ổn định)
+  // Quản lý trailer nền desktop (800ms khi mở trang/tự chuyển slide, 1200ms khi người dùng vừa bấm chuyển slide)
   useEffect(() => {
     slideEpochRef.current += 1;
     const currentEpoch = slideEpochRef.current;
@@ -290,7 +290,7 @@ export function useHeroTrailerPlayer({
         failedTrailerMapRef.current[targetSlug] = true;
         setFailedTrailerMap((prev) => ({ ...prev, [targetSlug]: true }));
       }
-    }, 3500);
+    }, isUserActionRef.current ? 1200 : 800);
 
     return () => {
       if (trailerTimerRef.current) {
