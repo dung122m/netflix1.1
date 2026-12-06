@@ -311,6 +311,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
                     step="0.05"
                     value={isMuted ? 0 : volume}
                     onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
+                    onPointerUp={(e) => e.currentTarget.blur()}
                     aria-label="Âm lượng"
                     className="w-0 opacity-0 group-hover/vol:w-16 sm:group-hover/vol:w-20 group-hover/vol:opacity-100 group-focus-within/vol:w-16 sm:group-focus-within/vol:w-20 group-focus-within/vol:opacity-100 transition-all duration-200 ease-out accent-netflix-red h-1 bg-white/25 rounded-full cursor-pointer hidden sm:inline-block outline-none"
                   />

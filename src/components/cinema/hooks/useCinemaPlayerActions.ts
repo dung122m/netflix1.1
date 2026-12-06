@@ -58,7 +58,7 @@ export function useCinemaPlayerActions({
   automatedAdSkipRef,
   showControlsRef,
   lastControlsShownTimeRef,
-  desktopFeedbackRef,
+  desktopFeedbackRef: _desktopFeedbackRef,
   isNativeVideo,
   isMobile,
   isPlaying,
@@ -81,6 +81,12 @@ export function useCinemaPlayerActions({
   forceShowControls,
 }: UseCinemaPlayerActionsOptions) {
   const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
+  const lastTouchSeekRef = useRef<{
+    time: number;
+    dir: "left" | "right";
+    targetTime: number;
+    accum: number;
+  } | null>(null);
   const singleTapTimerRef = useRef<NodeJS.Timeout | null>(null);
   const singleTapExecutedTimeRef = useRef<number>(0);
   const lastFullscreenToggleTimeRef = useRef<number>(0);
@@ -359,13 +365,23 @@ export function useCinemaPlayerActions({
         return;
       }
 
-      // MOBILE / TOUCH DEVICES (CHẠM ĐÚP ĐỂ TUA NHANH ±10S - YOUTUBE STYLE, CÂN CHỈNH ĐỘ NHẠY CAO 450MS)
-      if (
-        lastTap &&
+      // MOBILE / TOUCH DEVICES (CHẠM ĐÚP ĐỂ TUA NHANH ±10S, CHẠM TIẾP LIÊN TỤC ĐỂ CỘNG DỒN +20S/+30S CHUẨN YOUTUBE)
+      const tapDir: "left" | "right" = xPct < 0.5 ? "left" : "right";
+      const activeCycle =
+        lastTouchSeekRef.current &&
+        now - lastTouchSeekRef.current.time < 850 &&
+        lastTouchSeekRef.current.dir === tapDir
+          ? lastTouchSeekRef.current
+          : null;
+
+      const isDoubleTap =
+        Boolean(lastTap) &&
+        lastTap !== null &&
         now - lastTap.time < 450 &&
         Math.abs(e.clientX - lastTap.x) < 130 &&
-        Math.abs(e.clientY - lastTap.y) < 130
-      ) {
+        Math.abs(e.clientY - lastTap.y) < 130;
+
+      if (activeCycle || isDoubleTap) {
         if (singleTapTimerRef.current) {
           clearTimeout(singleTapTimerRef.current);
           singleTapTimerRef.current = null;
@@ -373,31 +389,44 @@ export function useCinemaPlayerActions({
         lastTapRef.current = null;
 
         const SEEK_STEP = 10;
-        if (xPct < 0.5) {
-          if (videoRef.current) {
-            requestPlayerSeek(
-              Math.max(0, (videoRef.current.currentTime || 0) - SEEK_STEP),
-              false,
-            );
-          }
-          const cur = desktopFeedbackRef.current;
-          const prevSec = cur && cur.type === "seek-left" ? cur.seconds || 0 : 0;
-          const nextSec = prevSec + SEEK_STEP;
+        const delta = tapDir === "left" ? -SEEK_STEP : SEEK_STEP;
+        const baseTime = activeCycle
+          ? activeCycle.targetTime
+          : videoRef.current?.currentTime || 0;
+        const v = videoRef.current;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const hlsDur = v ? (v as any).__hlsDuration : 0;
+        const rawDur =
+          typeof hlsDur === "number" && Number.isFinite(hlsDur) && hlsDur > 0
+            ? hlsDur
+            : v && Number.isFinite(v.duration) && v.duration > 0
+              ? v.duration
+              : 0;
+        const targetTime = Math.max(
+          0,
+          rawDur > 0 ? Math.min(rawDur, baseTime + delta) : baseTime + delta,
+        );
+
+        if (v) {
+          requestPlayerSeek(targetTime, false);
+        }
+
+        const nextSec = (activeCycle ? activeCycle.accum : 0) + SEEK_STEP;
+        lastTouchSeekRef.current = {
+          time: now,
+          dir: tapDir,
+          targetTime,
+          accum: nextSec,
+        };
+
+        if (tapDir === "left") {
           triggerDesktopFeedback("seek-left", `−${nextSec}s`, nextSec);
         } else {
-          if (videoRef.current) {
-            requestPlayerSeek(
-              (videoRef.current.currentTime || 0) + SEEK_STEP,
-              false,
-            );
-          }
-          const cur = desktopFeedbackRef.current;
-          const prevSec = cur && cur.type === "seek-right" ? cur.seconds || 0 : 0;
-          const nextSec = prevSec + SEEK_STEP;
           triggerDesktopFeedback("seek-right", `+${nextSec}s`, nextSec);
         }
         resetControlsTimeout();
       } else {
+        lastTouchSeekRef.current = null;
         lastTapRef.current = { time: now, x: e.clientX, y: e.clientY };
         if (singleTapTimerRef.current) {
           clearTimeout(singleTapTimerRef.current);
@@ -427,7 +456,6 @@ export function useCinemaPlayerActions({
       hideControlsImmediately,
       showControlsRef,
       lastControlsShownTimeRef,
-      desktopFeedbackRef,
       videoRef,
     ],
   );

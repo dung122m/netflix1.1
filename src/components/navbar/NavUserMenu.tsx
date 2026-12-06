@@ -154,14 +154,19 @@ export const NavUserMenu: React.FC<NavUserMenuProps> = React.memo(function NavUs
           type="button"
           onClick={() => setShowUserDropdown(!showUserDropdown)}
           aria-label={effectiveDisplayName || effectiveEmail || "Tài khoản"}
-          className="flex items-center gap-1.5 p-1 pr-2 rounded-full bg-zinc-800/80 hover:bg-zinc-700/80 transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+          className="group flex items-center gap-1.5 py-1 px-1 rounded-full hover:bg-white/[0.06] transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black"
         >
           <UserAvatar
             src={effectiveAvatar || undefined}
             name={effectiveDisplayName || effectiveEmail}
-            sizeClassName="w-7 h-7 text-xs font-bold"
+            sizeClassName="w-7 h-7 sm:w-8 sm:h-8 text-xs font-bold"
           />
-          <ChevronDown size={13} className="text-zinc-400" />
+          <ChevronDown
+            size={13}
+            className={`text-zinc-400 group-hover:text-white transition-transform duration-200 ${
+              showUserDropdown ? "rotate-180 text-white" : ""
+            }`}
+          />
         </button>
       </Tooltip>
 

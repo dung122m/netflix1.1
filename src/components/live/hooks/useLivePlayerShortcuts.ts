@@ -58,30 +58,37 @@ export function useLivePlayerShortcuts({
         return;
       }
 
-      // Chỉ xử lý shortcut khi focus thực sự nằm trong vùng Live Player (hoặc đang tương tác với player)
       const active = document.activeElement as HTMLElement | null;
       const activeTagName = typeof active?.tagName === "string" ? active.tagName.toLowerCase() : "";
-      const isPlayerContainer = Boolean(
-        containerRef.current &&
-        active &&
-        containerRef.current.contains(active)
-      );
 
-      // Nếu focus đang ở ngoài player trên các input, form, textarea hoặc thẻ nút danh sách -> nhường quyền TV navigation
-      if (!isPlayerContainer && (["input", "textarea", "select"].includes(activeTagName) || (!isFullscreen && (activeTagName === "button" || activeTagName === "a")))) {
+      // Nếu đang mở modal/dialog ngoài player hoặc focus ở ô nhập liệu -> không can thiệp
+      const isInsideDialog = Boolean(
+        active?.closest('[role="dialog"], dialog, [aria-modal="true"]'),
+      );
+      if (isInsideDialog && !containerRef.current?.contains(active)) {
         return;
       }
 
       if (e.code === "Space" || e.key === "Enter") {
-        if (activeTagName === "button" || activeTagName === "input" || activeTagName === "a") {
+        if (
+          activeTagName === "button" ||
+          activeTagName === "input" ||
+          activeTagName === "a"
+        ) {
           return;
         }
         e.preventDefault();
         togglePlay();
       } else if (e.key === "ArrowLeft") {
+        if (activeTagName === "input" && active?.getAttribute("type") === "range") {
+          return;
+        }
         e.preventDefault();
         handleSeek(-10);
       } else if (e.key === "ArrowRight") {
+        if (activeTagName === "input" && active?.getAttribute("type") === "range") {
+          return;
+        }
         e.preventDefault();
         handleSeek(10);
       } else if (e.key === "ArrowUp") {

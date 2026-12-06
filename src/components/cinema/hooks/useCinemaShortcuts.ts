@@ -258,13 +258,12 @@ export function useCinemaShortcuts({
         return;
       }
 
-      // 9. PHÍM TUA VIDEO (← / →): Tua lùi / tiến 10s (Chu kỳ hiển thị chuẩn xác và đồng bộ OSD)
+      // 9. PHÍM TUA VIDEO (← / →): Tua lùi / tiến 5s (Chu kỳ hiển thị chuẩn xác và đồng bộ OSD)
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         if (
           active &&
-          ((active.tagName === "INPUT" &&
-            active.getAttribute("type") === "range") ||
-            active.getAttribute("role") === "slider")
+          active.tagName === "INPUT" &&
+          active.getAttribute("type") === "range"
         ) {
           return;
         }

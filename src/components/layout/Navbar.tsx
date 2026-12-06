@@ -29,7 +29,7 @@ const NavNotifications = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="h-8 w-8 sm:h-9 sm:w-9 min-h-[32px] min-w-[32px] sm:min-h-[36px] sm:min-w-[36px] rounded-full bg-white/10 animate-pulse flex-shrink-0"
+        className="h-8 w-8 sm:h-9 sm:w-9 min-h-[32px] min-w-[32px] sm:min-h-[36px] sm:min-w-[36px] rounded-full bg-white/[0.06] animate-pulse flex-shrink-0"
         aria-hidden="true"
       />
     ),
@@ -145,17 +145,17 @@ const NavbarInner: React.FC = () => {
 
   return (
     <nav
-      className={`nanaflix-navbar fixed top-0 left-0 right-0 w-full z-50 pt-[env(safe-area-inset-top,0px)] transition-[background-color,box-shadow] duration-200 ${
+      className={`nanaflix-navbar fixed top-0 left-0 right-0 w-full z-50 pt-[env(safe-area-inset-top,0px)] transition-[background-color,box-shadow] duration-300 ${
         isMobileMenuOpen
           ? "bg-zinc-950 shadow-2xl border-b border-white/[0.06]"
           : isSolidBackground
-            ? "bg-zinc-950 shadow-lg shadow-black/70 border-b border-white/[0.06]"
-            : "bg-gradient-to-b from-black/95 via-black/65 to-transparent"
+            ? "bg-zinc-950/92 backdrop-blur-md shadow-lg shadow-black/50 border-b border-white/[0.06]"
+            : "bg-gradient-to-b from-black/75 via-black/35 to-transparent"
       }`}
     >
-      <div className="flex items-center justify-between px-4 sm:px-6 md:px-8 lg:px-8 max-w-[1700px] mx-auto gap-2 sm:gap-4 relative z-10 w-full h-14 sm:h-16">
+      <div className="flex items-center justify-between px-4 sm:px-6 md:px-8 max-w-[1700px] mx-auto gap-3 sm:gap-4 relative z-10 w-full h-14 sm:h-16">
         {/* LOGO & DESKTOP NAV */}
-        <div className="flex items-center gap-3 sm:gap-6 lg:gap-7 flex-shrink-0 min-w-0">
+        <div className="flex items-center gap-4 sm:gap-7 lg:gap-8 flex-shrink-0 min-w-0">
           <Link
             href="/"
             prefetch={false}
@@ -166,7 +166,7 @@ const NavbarInner: React.FC = () => {
           </Link>
 
           {/* DESKTOP NAV LINKS */}
-          <div className="hidden lg:flex items-center gap-4 xl:gap-5 text-xs xl:text-sm font-semibold flex-shrink-0">
+          <div className="hidden lg:flex items-center gap-5 xl:gap-6 text-[13px] xl:text-sm flex-shrink-0">
             {NAV_LINKS.filter((link) => !link.hideOnLg).map((link) => {
               const active = isLinkActive(link.type);
               return (
@@ -175,18 +175,15 @@ const NavbarInner: React.FC = () => {
                   href={link.href}
                   prefetch={false}
                   aria-current={active ? "page" : undefined}
-                  className={`transition-all relative py-1 flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black rounded-md ${
+                  className={`transition-colors py-1 flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black rounded-md ${
                     active
-                      ? "text-white font-bold light-nav-active"
-                      : "text-zinc-300 hover:text-white"
+                      ? "text-white font-semibold light-nav-active"
+                      : "text-zinc-300/85 hover:text-white font-normal"
                   }`}
                 >
                   <span className="whitespace-nowrap">{link.name}</span>
                   {link.isLive && (
-                    <span className="inline-flex rounded-full h-2 w-2 bg-rose-500 flex-shrink-0 ml-0.5" />
-                  )}
-                  {active && (
-                    <span className="absolute bottom-0 left-0 w-full h-0.5 bg-netflix-red rounded-full" />
+                    <span className="inline-flex rounded-full h-1.5 w-1.5 bg-netflix-red flex-shrink-0" />
                   )}
                 </Link>
               );
@@ -195,7 +192,7 @@ const NavbarInner: React.FC = () => {
         </div>
 
         {/* RIGHT ACTIONS */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0 text-white">
+        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 text-white">
 
           {/* ISOLATED SEARCH BAR COMPONENT */}
           <NavSearchBar
@@ -216,7 +213,7 @@ const NavbarInner: React.FC = () => {
             onClick={handleToggleMobileMenu}
             aria-expanded={isMobileMenuOpen}
             aria-label={isMobileMenuOpen ? "Đóng menu điều hướng" : "Mở menu điều hướng"}
-            className="lg:hidden flex items-center justify-center h-9 w-9 min-h-[36px] min-w-[36px] rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer flex-shrink-0 active:scale-95 shadow-sm ml-0.5"
+            className="lg:hidden flex items-center justify-center h-9 w-9 min-h-[36px] min-w-[36px] rounded-full hover:bg-white/[0.08] text-zinc-200 hover:text-white transition cursor-pointer flex-shrink-0 active:scale-95"
           >
             {isMobileMenuOpen ? (
               <X size={20} className="text-netflix-red" aria-hidden="true" />

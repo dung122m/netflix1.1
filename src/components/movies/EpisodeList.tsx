@@ -315,7 +315,7 @@ function EpisodeChunkSelectorInline({
   }
 
   return (
-    <div className="flex items-center justify-between gap-1.5">
+    <div className="flex items-center justify-between gap-1.5 border-b border-white/[0.06] pb-1.5">
       <ScrollablePillsRow className="flex-1 min-w-0">
         {chunks.map((chunk) => {
           const isSelected = chunk.index === activeChunk;
@@ -326,16 +326,15 @@ function EpisodeChunkSelectorInline({
               role="tab"
               aria-selected={isSelected}
               onClick={() => onSelectChunk(chunk.index)}
-              className={`flex-shrink-0 px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
+              className={`flex-shrink-0 px-2.5 py-1 rounded-md text-xs font-sans tabular-nums transition-colors cursor-pointer flex items-center gap-1.5 ${
                 isSelected
-                  ? "bg-white text-zinc-950 font-bold shadow-sm"
-                  : "bg-zinc-900/80 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+                  ? "bg-white/[0.14] text-white font-semibold"
+                  : isCurrentPlayingChunk
+                    ? "text-zinc-200 hover:bg-white/[0.06] font-medium"
+                    : "text-zinc-500 hover:bg-white/[0.06] hover:text-zinc-300 font-medium"
               }`}
             >
               <span>{chunk.label}</span>
-              {isCurrentPlayingChunk && (
-                <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              )}
             </button>
           );
         })}
@@ -389,20 +388,20 @@ function EpisodeGridItemInline({
       aria-current={isActive ? "page" : undefined}
       aria-label={itemTitle}
       onClick={handleClick}
-      className={`relative flex items-center justify-center text-center transition-all duration-200 group rounded-xl cursor-pointer select-none outline-none overflow-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white focus-visible:z-20 ${
+      className={`relative flex items-center justify-center text-center transition-colors duration-150 group rounded-lg font-sans tabular-nums cursor-pointer select-none outline-none overflow-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white focus-visible:z-20 ${
         isHiddenOnMobile ? "max-lg:hidden" : ""
       } ${
         isSingleEpisode
-          ? "py-2 px-3 min-h-[38px] text-xs sm:text-sm font-bold"
+          ? "py-2 px-3 min-h-[36px] text-xs sm:text-sm"
           : isFewEpisodes
-          ? "py-2 px-1.5 sm:px-2.5 min-h-[38px] text-xs sm:text-[13px] font-bold"
-          : "p-2 min-h-[38px] text-xs sm:text-sm font-bold"
+          ? "py-2 px-1.5 sm:px-2.5 min-h-[36px] text-xs sm:text-[13px]"
+          : "py-2 px-1.5 min-h-[36px] text-xs sm:text-[13px]"
       } ${
         isActive
-          ? "bg-netflix-red text-white z-10"
+          ? "bg-netflix-red text-white font-semibold z-10"
           : isWatched
-          ? "bg-zinc-900/60 text-zinc-400 hover:bg-zinc-800/90 hover:text-white"
-          : "bg-zinc-900/90 text-zinc-200 hover:bg-zinc-800 hover:text-white"
+          ? "bg-white/[0.03] text-zinc-500 hover:bg-white/[0.09] hover:text-zinc-200 font-medium"
+          : "bg-white/[0.05] text-zinc-200 hover:bg-white/[0.11] hover:text-white font-medium"
       }`}
     >
       <span className="truncate tracking-tight">{displayLabel}</span>
@@ -613,7 +612,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = React.memo(
       for (let i = 0; i < totalChunks; i++) {
         const start = i * CHUNK_SIZE + 1;
         const end = Math.min((i + 1) * CHUNK_SIZE, episodes.length);
-        chunkList.push({ index: i, label: `${start} - ${end}` });
+        chunkList.push({ index: i, label: start === end ? `${start}` : `${start}–${end}` });
       }
       return chunkList;
     }, [episodes.length]);
@@ -676,7 +675,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = React.memo(
             <div className="space-y-1.5">
               <div className="relative group">
                 <Search
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400 group-focus-within:text-netflix-red transition-colors"
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500 group-focus-within:text-zinc-200 transition-colors"
                   aria-hidden="true"
                 />
                 <input
@@ -685,13 +684,13 @@ export const EpisodeList: React.FC<EpisodeListProps> = React.memo(
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Tìm nhanh số tập (vd: 1, 59, 199)..."
                   aria-label="Tìm nhanh số tập"
-                  className="w-full pl-8 pr-8 py-2 sm:py-1.5 rounded-lg bg-zinc-900/90 text-base sm:text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-netflix-red/70 focus:bg-zinc-900/95 focus:ring-1 focus:ring-netflix-red/30 transition shadow-inner"
+                  className="w-full pl-8 pr-8 py-2 sm:py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-base sm:text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/25 focus:bg-white/[0.07] transition-colors"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-white"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-white cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -704,19 +703,13 @@ export const EpisodeList: React.FC<EpisodeListProps> = React.memo(
             currentActiveEpisode?.slug &&
             episodes.length > 1 &&
             chunks.length <= 4 && (
-              <div className="hidden lg:flex items-center justify-between gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900/70 text-xs">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span
-                    className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span className="text-zinc-300 truncate text-[11px]">
-                    Đang chọn:{" "}
-                    <span className="text-white font-semibold">
-                      {currentActiveEpisode.name || currentActiveEpisode.slug}
-                    </span>
+              <div className="hidden lg:flex items-center justify-between gap-2 px-0.5 py-1 text-xs">
+                <span className="text-zinc-400 truncate text-[11px]">
+                  Đang phát:{" "}
+                  <span className="text-white font-semibold">
+                    {currentActiveEpisode.name || currentActiveEpisode.slug}
                   </span>
-                </div>
+                </span>
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <WatchlistButton
                     movie={{
@@ -735,7 +728,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = React.memo(
                         currentActiveEpisode.name || currentActiveEpisode.slug,
                     }}
                     variant="player"
-                    className="!px-2 !py-1 !min-h-[32px] sm:!min-h-[26px] !text-[11px]"
+                    className="!px-2 !py-1 !min-h-[26px] !text-[11px] !bg-white/[0.05] hover:!bg-white/[0.11] !shadow-none"
                     label="Lưu tập"
                   />
                   <AddToCollectionButton
@@ -754,7 +747,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = React.memo(
                         currentActiveEpisode.name || currentActiveEpisode.slug,
                     }}
                     variant="player"
-                    className="!px-2 !py-1 !min-h-[32px] sm:!min-h-[26px] !text-[11px]"
+                    className="!px-2 !py-1 !min-h-[26px] !text-[11px] !bg-white/[0.05] hover:!bg-white/[0.11] !shadow-none"
                     label="Bộ sưu tập"
                   />
                 </div>

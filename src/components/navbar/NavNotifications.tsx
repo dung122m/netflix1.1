@@ -111,12 +111,12 @@ export const NavNotifications: React.FC = React.memo(function NavNotifications()
             setShowOptionsMenu(false);
           }}
           aria-label="Thông báo"
-          className="relative flex items-center justify-center h-9 w-9 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200 hover:text-white transition cursor-pointer flex-shrink-0 active:scale-95"
+          className="relative flex items-center justify-center h-9 w-9 rounded-full bg-transparent hover:bg-white/[0.08] text-zinc-300 hover:text-white transition-colors cursor-pointer flex-shrink-0 active:scale-95"
         >
           <Bell size={17} className="sm:hidden" />
           <Bell size={18} className="hidden sm:block" />
           {userUnreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 px-1 min-w-[16px] h-[16px] rounded-full bg-netflix-red text-white text-[9px] sm:text-[10px] font-black flex items-center justify-center shadow-lg">
+            <span className="absolute top-0.5 right-0.5 px-1 min-w-[15px] h-[15px] rounded-full bg-netflix-red text-white text-[9px] font-bold tabular-nums flex items-center justify-center shadow-sm">
               {userUnreadCount > 9 ? "9+" : userUnreadCount}
             </span>
           )}
