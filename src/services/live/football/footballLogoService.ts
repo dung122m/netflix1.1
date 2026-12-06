@@ -209,8 +209,8 @@ async function loadEspnBasketballIndex(): Promise<EspnTeamRecord[]> {
     }
 
     await Promise.allSettled([
-      fetchEspnTeams("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams?limit=100", nbaRecords, true),
-      fetchEspnTeams("https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams?limit=350", ncaaRecords, false),
+      fetchEspnTeams("https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/teams?limit=100", nbaRecords, true),
+      fetchEspnTeams("https://site.web.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams?limit=350", ncaaRecords, false),
     ]);
 
     espnBasketballIndex = [...nbaRecords, ...ncaaRecords];

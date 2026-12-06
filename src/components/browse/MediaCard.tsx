@@ -491,7 +491,7 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
           >
             <h3
               title={title}
-              className="text-zinc-100 group-hover/card:text-netflix-red font-semibold text-xs sm:text-[13px] md:text-[14px] leading-snug truncate w-full transition-colors"
+              className="text-zinc-200 group-hover/card:text-white font-semibold text-xs sm:text-[13px] md:text-[14px] leading-snug truncate w-full transition-colors"
             >
               {title}
             </h3>

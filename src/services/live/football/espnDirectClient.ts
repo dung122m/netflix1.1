@@ -13,7 +13,8 @@ import { NormalizedMatchSummary, LiveScoreboardEvent } from "./types";
 import { parseRawSummary } from "./footballScoreService";
 import { LEAGUE_CANONICAL_MAP, resolveCanonicalTournament } from "./canonicalLeagues";
 
-const ESPN_CDN_API_URL = "https://site.api.espn.com";
+const ESPN_CDN_API_URL = "https://site.web.api.espn.com";
+const FALLBACK_API_URL = process.env.NEXT_PUBLIC_LIVESCORE_API_URL || "https://worldcup26.ir";
 
 // Map từ tên giải đấu chuẩn hóa (Tiếng Việt) sang ESPN leagueSlug
 const TOURNAMENT_NAME_TO_SLUG: Record<string, string> = {};
@@ -97,23 +98,29 @@ export async function fetchDirectMatchSummary(
   const cleanEvent = (eventId || "").trim();
   if (!cleanLeague || !cleanEvent) return null;
 
-  try {
-    const cacheBuster = `_t=${Date.now()}`;
-    const url = `${ESPN_CDN_API_URL}/apis/site/v2/sports/soccer/${encodeURIComponent(cleanLeague)}/summary?event=${encodeURIComponent(cleanEvent)}&${cacheBuster}`;
-    const res = await fetch(url, {
-      signal: AbortSignal.timeout(6000),
-      headers: { Accept: "application/json" },
-    });
+  const cacheBuster = `_t=${Date.now()}`;
+  const candidateUrls = [
+    `${ESPN_CDN_API_URL}/apis/site/v2/sports/soccer/${encodeURIComponent(cleanLeague)}/summary?event=${encodeURIComponent(cleanEvent)}&${cacheBuster}`,
+    `${FALLBACK_API_URL}/get/soccer/${encodeURIComponent(cleanLeague)}/summary?event=${encodeURIComponent(cleanEvent)}`,
+  ];
 
-    if (res.ok) {
-      const raw = await res.json();
-      if (raw && typeof raw === "object") {
-        const normalized = parseRawSummary(cleanLeague, cleanEvent, raw);
-        if (normalized) return normalized;
+  for (const url of candidateUrls) {
+    try {
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(6000),
+        headers: { Accept: "application/json" },
+      });
+
+      if (res.ok) {
+        const raw = await res.json();
+        if (raw && typeof raw === "object") {
+          const normalized = parseRawSummary(cleanLeague, cleanEvent, raw);
+          if (normalized) return normalized;
+        }
       }
+    } catch {
+      // Thử tiếp nguồn dự phòng tiếp theo nếu lỗi mạng / CORS
     }
-  } catch {
-    // Trực tiếp từ ESPN CDN nếu offline/lỗi: trả về null an toàn, không đánh thức Vercel Serverless
   }
 
   return null;
@@ -129,64 +136,71 @@ export async function fetchDirectScoreboardEvents(
 
   const uniqueSlugs = Array.from(new Set(leagueSlugs));
   const fetchPromises = uniqueSlugs.map(async (slug) => {
-    try {
-      const cacheBuster = `_t=${Date.now()}`;
-      const url = `${ESPN_CDN_API_URL}/apis/site/v2/sports/soccer/${encodeURIComponent(slug)}/scoreboard?${cacheBuster}`;
-      const res = await fetch(url, {
-        signal: AbortSignal.timeout(6000),
-        headers: { Accept: "application/json" },
-      });
-      if (!res.ok) return [];
-      const data = await res.json();
-      if (!data || !Array.isArray(data.events)) return [];
+    const cacheBuster = `_t=${Date.now()}`;
+    const candidateUrls = [
+      `${ESPN_CDN_API_URL}/apis/site/v2/sports/soccer/${encodeURIComponent(slug)}/scoreboard?${cacheBuster}`,
+      `${FALLBACK_API_URL}/get/soccer/${encodeURIComponent(slug)}/scoreboard`,
+    ];
 
-      const events: LiveScoreboardEvent[] = [];
-      for (const rawEvent of data.events) {
-        if (!rawEvent || !rawEvent.id) continue;
-        const comp = rawEvent.competitions?.[0];
-        if (!comp || !Array.isArray(comp.competitors) || comp.competitors.length < 2) continue;
-
-        const homeComp = comp.competitors.find((c: { homeAway?: string }) => c.homeAway === "home");
-        const awayComp = comp.competitors.find((c: { homeAway?: string }) => c.homeAway === "away");
-        if (!homeComp?.team || !awayComp?.team) continue;
-
-        const homeScore = parseScore(homeComp.score);
-        const awayScore = parseScore(awayComp.score);
-        const { status, statusText, statusDetail, displayClock } = parseStatus(rawEvent.status);
-
-        events.push({
-          id: String(rawEvent.id),
-          leagueSlug: slug,
-          name: rawEvent.name || `${homeComp.team.name} vs ${awayComp.team.name}`,
-          shortName: rawEvent.shortName,
-          date: rawEvent.date || "",
-          homeTeam: {
-            id: String(homeComp.team.id || ""),
-            name: homeComp.team.name || "",
-            displayName: homeComp.team.displayName || homeComp.team.name || "",
-            shortDisplayName: homeComp.team.shortDisplayName,
-            abbreviation: homeComp.team.abbreviation,
-          },
-          awayTeam: {
-            id: String(awayComp.team.id || ""),
-            name: awayComp.team.name || "",
-            displayName: awayComp.team.displayName || awayComp.team.name || "",
-            shortDisplayName: awayComp.team.shortDisplayName,
-            abbreviation: awayComp.team.abbreviation,
-          },
-          homeScore,
-          awayScore,
-          status,
-          statusText,
-          statusDetail,
-          displayClock,
-          period: rawEvent.status?.period,
+    for (const url of candidateUrls) {
+      try {
+        const res = await fetch(url, {
+          signal: AbortSignal.timeout(6000),
+          headers: { Accept: "application/json" },
         });
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (!data || !Array.isArray(data.events)) continue;
+
+        const events: LiveScoreboardEvent[] = [];
+        for (const rawEvent of data.events) {
+          if (!rawEvent || !rawEvent.id) continue;
+          const comp = rawEvent.competitions?.[0];
+          if (!comp || !Array.isArray(comp.competitors) || comp.competitors.length < 2) continue;
+
+          const homeComp = comp.competitors.find((c: { homeAway?: string }) => c.homeAway === "home");
+          const awayComp = comp.competitors.find((c: { homeAway?: string }) => c.homeAway === "away");
+          if (!homeComp?.team || !awayComp?.team) continue;
+
+          const homeScore = parseScore(homeComp.score);
+          const awayScore = parseScore(awayComp.score);
+          const { status, statusText, statusDetail, displayClock } = parseStatus(rawEvent.status);
+
+          events.push({
+            id: String(rawEvent.id),
+            leagueSlug: slug,
+            name: rawEvent.name || `${homeComp.team.name} vs ${awayComp.team.name}`,
+            shortName: rawEvent.shortName,
+            date: rawEvent.date || "",
+            homeTeam: {
+              id: String(homeComp.team.id || ""),
+              name: homeComp.team.name || "",
+              displayName: homeComp.team.displayName || homeComp.team.name || "",
+              shortDisplayName: homeComp.team.shortDisplayName,
+              abbreviation: homeComp.team.abbreviation,
+            },
+            awayTeam: {
+              id: String(awayComp.team.id || ""),
+              name: awayComp.team.name || "",
+              displayName: awayComp.team.displayName || awayComp.team.name || "",
+              shortDisplayName: awayComp.team.shortDisplayName,
+              abbreviation: awayComp.team.abbreviation,
+            },
+            homeScore,
+            awayScore,
+            status,
+            statusText,
+            statusDetail,
+            displayClock,
+            period: rawEvent.status?.period,
+          });
+        }
+        return events;
+      } catch {
+        // Thử tiếp URL dự phòng tiếp theo
       }
-      return events;
-    } catch {
-      return [];
     }
+    return [];
   });
 
   const results = await Promise.allSettled(fetchPromises);

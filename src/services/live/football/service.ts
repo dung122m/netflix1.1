@@ -1938,8 +1938,12 @@ export const liveFootballService = {
       // 5. LỌC VÀ SẮP XẾP CÁC MÁY CHỦ THEO HEALTH CACHE & GHÉP LIVESCORE TRƯỚC KHI ĐÁNH GIÁ VÒNG ĐỜI
       const availableMatches: FootballMatch[] = [];
 
-      // Đồng bộ sẵn sự kiện livescore (0ms latency từ RAM cache, không fetch 16 giải ESPN đồng bộ)
-      const cachedScoreEvents = footballScoreService.getCachedEventsSync() || [];
+      // Lấy sự kiện livescore từ L1 RAM hoặc L2 Redis / upstream (nếu cold start chưa có RAM cache)
+      let cachedScoreEvents = footballScoreService.getCachedEventsSync();
+      if (!cachedScoreEvents || cachedScoreEvents.length === 0) {
+        const sbRes = await footballScoreService.getScoreboardEvents().catch(() => null);
+        cachedScoreEvents = sbRes?.events || [];
+      }
 
       for (const m of mergedMatches) {
         // Lọc bỏ các server đã xác nhận DEAD hoặc thuộc blocked host list

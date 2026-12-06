@@ -49,7 +49,7 @@ export const VERIFIED_SCOREBOARD_LEAGUES = [
 
 export type LeagueSlug = (typeof VERIFIED_SCOREBOARD_LEAGUES)[number];
 
-const ESPN_CDN_API_URL = "https://site.api.espn.com";
+const ESPN_CDN_API_URL = "https://site.web.api.espn.com";
 const BASE_API_URL = process.env.LIVESCORE_API_URL || "https://worldcup26.ir";
 const CACHE_TTL_LIVE_MS = 25 * 1000; // 25s cache TTL khi có trận đang live (khớp hoàn hảo với Edge CDN s-maxage=25)
 const CACHE_TTL_DEFAULT_MS = 120 * 1000; // 120s cache TTL khi không có trận live (giảm tối đa serverless CPU)
@@ -617,7 +617,7 @@ export const footballScoreService = {
     // 3. Thực hiện fetch từ upstream
     const fetchPromise = (async () => {
       const candidateUrls = [
-        `https://site.api.espn.com/apis/v2/sports/soccer/${cleanLeague}/standings${
+        `${ESPN_CDN_API_URL}/apis/v2/sports/soccer/${cleanLeague}/standings${
           cleanSeason ? `?season=${cleanSeason}` : ""
         }`,
         `${BASE_API_URL}/get/soccer/${cleanLeague}/standings${
