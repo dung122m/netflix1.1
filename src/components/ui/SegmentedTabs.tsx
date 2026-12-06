@@ -86,7 +86,11 @@ export function SegmentedTabs<T extends string = string>({
             {Icon && (
               <Icon
                 className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition-colors ${
-                  isActive ? "text-white" : tab.iconColor || "text-zinc-400"
+                  isActive
+                    ? isContained
+                      ? "text-white"
+                      : "text-zinc-950"
+                    : tab.iconColor || "text-zinc-400"
                 }`}
               />
             )}
@@ -97,7 +101,11 @@ export function SegmentedTabs<T extends string = string>({
             {typeof tab.count === "number" && (
               <span
                 className={`font-sans tabular-nums text-[11px] sm:text-xs transition-opacity ${
-                  isActive ? "text-white/90" : "text-zinc-400"
+                  isActive
+                    ? isContained
+                      ? "text-white/90"
+                      : "text-zinc-700"
+                    : "text-zinc-400"
                 }`}
               >
                 ({tab.count})
