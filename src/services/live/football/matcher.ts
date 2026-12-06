@@ -198,6 +198,8 @@ export function matchFixtureToScore(
 
   const team1Score = isReversed ? ev.awayScore : ev.homeScore;
   const team2Score = isReversed ? ev.homeScore : ev.awayScore;
+  const team1Logo = isReversed ? ev.awayTeam.logo : ev.homeTeam.logo;
+  const team2Logo = isReversed ? ev.homeTeam.logo : ev.awayTeam.logo;
 
   const evTime = ev.date ? Date.parse(ev.date) : NaN;
   const kickoffTimestamp = !isNaN(evTime) ? evTime : undefined;
@@ -210,6 +212,8 @@ export function matchFixtureToScore(
     team2Score,
     homeScore: ev.homeScore,
     awayScore: ev.awayScore,
+    team1Logo: team1Logo || undefined,
+    team2Logo: team2Logo || undefined,
     isReversed,
     status: ev.status,
     statusDetail: ev.statusDetail,

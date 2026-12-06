@@ -53,7 +53,7 @@ const ESPN_CDN_API_URL = "https://site.web.api.espn.com";
 const BASE_API_URL = process.env.LIVESCORE_API_URL || "https://worldcup26.ir";
 const CACHE_TTL_LIVE_MS = 25 * 1000; // 25s cache TTL khi có trận đang live (khớp hoàn hảo với Edge CDN s-maxage=25)
 const CACHE_TTL_DEFAULT_MS = 120 * 1000; // 120s cache TTL khi không có trận live (giảm tối đa serverless CPU)
-const SCOREBOARD_REDIS_KEY = "live:scoreboard:events:v1";
+const SCOREBOARD_REDIS_KEY = "live:scoreboard:events:v2";
 const STALE_TTL_MS = 45 * 1000; // 45s stale grace period
 const REQUEST_TIMEOUT_MS = 4000; // 4s timeout an toàn chống nghẽn mạng quốc tế từ local/server
 
@@ -215,6 +215,15 @@ async function fetchLeagueScoreboard(
           rawEvent.status,
         );
 
+        const homeRawLogo =
+          (typeof homeComp.team.logo === "string" && homeComp.team.logo.trim()) ||
+          (Array.isArray(homeComp.team.logos) && homeComp.team.logos[0]?.href?.trim()) ||
+          "";
+        const awayRawLogo =
+          (typeof awayComp.team.logo === "string" && awayComp.team.logo.trim()) ||
+          (Array.isArray(awayComp.team.logos) && awayComp.team.logos[0]?.href?.trim()) ||
+          "";
+
         events.push({
           id: String(rawEvent.id),
           leagueSlug,
@@ -227,6 +236,7 @@ async function fetchLeagueScoreboard(
             displayName: homeComp.team.displayName || homeComp.team.name || "",
             shortDisplayName: homeComp.team.shortDisplayName,
             abbreviation: homeComp.team.abbreviation,
+            logo: homeRawLogo ? toDarkModeLogoUrl(homeRawLogo) : undefined,
           },
           awayTeam: {
             id: String(awayComp.team.id || ""),
@@ -234,6 +244,7 @@ async function fetchLeagueScoreboard(
             displayName: awayComp.team.displayName || awayComp.team.name || "",
             shortDisplayName: awayComp.team.shortDisplayName,
             abbreviation: awayComp.team.abbreviation,
+            logo: awayRawLogo ? toDarkModeLogoUrl(awayRawLogo) : undefined,
           },
           homeScore,
           awayScore,

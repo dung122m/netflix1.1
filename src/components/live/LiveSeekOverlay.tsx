@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Radio } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   YouTubePlayIcon,
   YouTubePauseIcon,
@@ -9,6 +9,7 @@ import {
 export interface LiveActionFeedback {
   icon: "play" | "pause" | "volume" | "mute" | "server" | "match" | "seek";
   text?: string;
+  id?: number;
 }
 
 interface LiveSeekOverlayProps {
@@ -18,8 +19,9 @@ interface LiveSeekOverlayProps {
 
 export function LiveSeekOverlay({
   actionFeedback,
-  showControls = false,
+  showControls: _showControls = false,
 }: LiveSeekOverlayProps) {
+  void _showControls;
   if (!actionFeedback) return null;
 
   return (
@@ -51,23 +53,17 @@ export function LiveSeekOverlay({
               <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
             </div>
           </div>
-        ) : (
-          // Thông báo Live / Không có DVR - Thiết kế tinh tế chuẩn Movie Player
-          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/80 backdrop-blur-md shadow-2xl animate-in fade-in zoom-in-95 duration-150 text-white">
-            <Radio className="w-3.5 h-3.5 text-netflix-red animate-pulse" />
-            <span className="text-xs sm:text-sm font-semibold text-zinc-200 tracking-wide">
-              {actionFeedback.text || "Đang phát trực tiếp"}
-            </span>
-          </div>
-        )
-      ) : !showControls &&
-        (actionFeedback.icon === "play" || actionFeedback.icon === "pause") ? (
-        <div className="hidden md:flex absolute inset-0 items-center justify-center pointer-events-none z-30">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/60 backdrop-blur-xl text-white flex items-center justify-center shadow-2xl animate-in fade-in zoom-in-75 duration-150">
+        ) : null
+      ) : actionFeedback.icon === "play" || actionFeedback.icon === "pause" ? (
+        <div
+          key={actionFeedback.id ?? actionFeedback.icon}
+          className="hidden sm:flex absolute inset-0 items-center justify-center pointer-events-none z-30"
+        >
+          <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center shadow-lg player-bezel-burst">
             {actionFeedback.icon === "play" ? (
-              <YouTubePlayIcon className="w-8 h-8 sm:w-10 sm:h-10 text-white ml-0.5" />
+              <YouTubePlayIcon className="w-8 h-8 sm:w-9 sm:h-9 text-white ml-0.5" />
             ) : (
-              <YouTubePauseIcon className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
+              <YouTubePauseIcon className="w-8 h-8 sm:w-9 sm:h-9 text-white" />
             )}
           </div>
         </div>

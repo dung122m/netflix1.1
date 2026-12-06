@@ -39,16 +39,16 @@ export function LiveMatchGroupsList({
       {/* NHÓM ĐANG PHÁT TRỰC TIẾP */}
       {liveMatchesList.length > 0 && (
         <div className="space-y-2 sm:space-y-3">
-          <div className="flex items-center justify-between px-1">
+          <div className="flex items-baseline justify-between px-0.5">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
-              <h2 className="text-sm sm:text-base font-bold tracking-tight text-white">
+              <span className="w-1.5 h-1.5 rounded-full bg-netflix-red shrink-0" />
+              <h2 className="text-sm sm:text-base font-semibold tracking-tight text-white">
                 Đang phát trực tiếp
               </h2>
+              <span className="text-xs font-medium font-sans tabular-nums text-zinc-500">
+                {liveMatchesList.length}
+              </span>
             </div>
-            <span className="text-[11px] sm:text-xs font-medium font-sans tabular-nums px-2 py-0.5 rounded-full bg-white/5 text-zinc-400">
-              {liveMatchesList.length} trận
-            </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-3.5">
@@ -68,13 +68,15 @@ export function LiveMatchGroupsList({
       {/* NHÓM SẮP DIỄN RA */}
       {upcomingMatchesList.length > 0 && (
         <div className="space-y-2 sm:space-y-3">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="text-sm sm:text-base font-bold tracking-tight text-zinc-300">
-              Sắp diễn ra
-            </h2>
-            <span className="text-[11px] sm:text-xs font-medium font-sans tabular-nums px-2 py-0.5 rounded-full bg-white/5 text-zinc-400">
-              {upcomingMatchesList.length} trận
-            </span>
+          <div className="flex items-baseline justify-between px-0.5">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm sm:text-base font-semibold tracking-tight text-zinc-300">
+                Sắp diễn ra
+              </h2>
+              <span className="text-xs font-medium font-sans tabular-nums text-zinc-500">
+                {upcomingMatchesList.length}
+              </span>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-3.5">

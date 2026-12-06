@@ -204,4 +204,28 @@ describe("Nanaflix /live - Team Logo Normalization & Identity Verification", () 
     // Đảm bảo Manchester City không bị ảnh hưởng bởi cache của đội khác
     assert.equal(STATIC_CLUB_LOGOS["manchestercity"], "https://a.espncdn.com/i/teamlogos/soccer/500/382.png");
   });
+
+  // 9. Bao dung năm thành lập 4 chữ số nhưng từ chối đội dự bị/U23 và số khác biệt
+  it("9. isTeamIdentityMatch hỗ trợ năm thành lập 4 chữ số và chặn nhầm lẫn đội dự bị/trẻ", () => {
+    assert.equal(
+      isTeamIdentityMatch("FC Basel 1893", { strTeam: "FC Basel" }),
+      true,
+      "FC Basel 1893 phải khớp với FC Basel",
+    );
+    assert.equal(
+      isTeamIdentityMatch("FC Basel 1893", { strTeam: "FC Basel 1894" }),
+      false,
+      "Năm thành lập khác nhau không được khớp",
+    );
+    assert.equal(
+      isTeamIdentityMatch("FC Utrecht", { strTeam: "Jong FC Utrecht" }),
+      false,
+      "Đội 1 không được lấy nhầm logo đội trẻ Jong",
+    );
+    assert.equal(
+      isTeamIdentityMatch("Servette", { strTeam: "Servette II" }),
+      false,
+      "Đội 1 không được lấy nhầm logo đội dự bị II",
+    );
+  });
 });

@@ -345,21 +345,17 @@ export function useCinemaPlayerActions({
           return;
         }
 
-        // Single Click trên Desktop: Play/Pause với độ trễ 260ms để phân biệt double click
+        // Single Click trên Desktop: chạy togglePlayPause (đã tự forceShowControls / resetControlsTimeout) đồng bộ 1 nhịp
         lastTapRef.current = { time: now, x: e.clientX, y: e.clientY };
         if (singleTapTimerRef.current) {
           clearTimeout(singleTapTimerRef.current);
           singleTapTimerRef.current = null;
         }
-        if (!showControlsRef.current) {
-          resetControlsTimeout();
-        }
         singleTapTimerRef.current = setTimeout(() => {
           singleTapTimerRef.current = null;
           singleTapExecutedTimeRef.current = Date.now();
           togglePlayPause();
-        }, 260);
-        resetControlsTimeout();
+        }, 220);
         return;
       }
 

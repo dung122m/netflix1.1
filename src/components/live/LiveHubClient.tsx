@@ -162,7 +162,7 @@ export function LiveHubClient({ footballData, tvData: initialTvData, initialScor
 
   return (
     <div
-      className={`max-w-[1720px] w-full mx-auto px-3 sm:px-6 lg:px-8 transition-all duration-200 ${
+      className={`max-w-[1720px] w-full mx-auto px-3 sm:px-6 lg:px-8 ${
         isTvCinema
           ? "pt-14 sm:pt-[64px] pb-4 space-y-2 sm:space-y-2.5"
           : isSportsCinema

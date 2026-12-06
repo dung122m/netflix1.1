@@ -159,7 +159,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className="min-h-dvh flex flex-col bg-black text-white"
+        className="min-h-svh flex flex-col bg-black text-white"
         suppressHydrationWarning
       >
         {GA_MEASUREMENT_ID && (
@@ -195,7 +195,7 @@ export default function RootLayout({
           <NavigationProgressBar />
 
           <SmoothScroll>
-            <div className="pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0 min-h-dvh flex flex-col" suppressHydrationWarning>
+            <div className="pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0 min-h-svh flex flex-col" suppressHydrationWarning>
               {children}
             </div>
           </SmoothScroll>

@@ -81,7 +81,7 @@ async function fetchEspnCoreAthlete(athleteId: string): Promise<Partial<AthleteP
       headers: {
         Accept: "application/json",
       },
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(1800),
     });
 
     if (!res.ok) return null;
@@ -131,7 +131,7 @@ async function fetchCommonsImageInfo(fileName: string): Promise<{
       headers: {
         "User-Agent": "Nanaflix/1.0 (https://nanaflix.asia; support@nanaflix.com)",
       },
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(1500),
     });
 
     if (!res.ok) return null;
@@ -185,13 +185,10 @@ async function fetchCommonsImageInfo(fileName: string): Promise<{
 }
 
 /**
- * Tìm ảnh bổ sung từ Wikidata / Wikimedia Commons dựa trên ESPN Player ID (P3681) hoặc tên + thuộc tính đối soát độc lập
+ * Cấp 1: Đối soát trực tiếp bằng ESPN Player ID (P3681) trên Wikidata SPARQL
  */
-async function fetchWikidataPhotoFallback(
+async function fetchWikidataPhotoByEspnId(
   athleteId: string,
-  name?: string,
-  verifiedDob?: string,
-  _verifiedCountry?: string,
 ): Promise<{
   photoUrl: string;
   photoSource: "wikimedia";
@@ -199,10 +196,7 @@ async function fetchWikidataPhotoFallback(
   photoLicenseUrl?: string;
   photoAttribution?: string;
 } | null> {
-  void _verifiedCountry;
-  // 1. Ưu tiên cấp 1: Đối soát chính xác 100% bằng ESPN Player ID (P3681) trên Wikidata
   try {
-    // Escape ký tự đặc biệt trong ID để tránh SPARQL injection
     const safeId = athleteId.replace(/["\\]/g, "").trim();
     if (!safeId) return null;
 
@@ -216,30 +210,44 @@ async function fetchWikidataPhotoFallback(
       headers: {
         "User-Agent": "Nanaflix/1.0 (https://nanaflix.asia; support@nanaflix.com)",
       },
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(1500),
     });
 
-    if (wRes.ok) {
-      const wData = await wRes.json();
-      const rawImageUri = wData.results?.bindings?.[0]?.image?.value;
-      if (rawImageUri) {
-        // Tách tên file từ URI
-        const fileName = decodeURIComponent(rawImageUri.split("/Special:FilePath/")[1] || rawImageUri.split("/").pop());
-        const commonsInfo = await fetchCommonsImageInfo(fileName);
-        if (commonsInfo && commonsInfo.license) {
-          return {
-            photoUrl: commonsInfo.url,
-            photoSource: "wikimedia",
-            photoLicense: commonsInfo.license,
-            photoLicenseUrl: commonsInfo.licenseUrl,
-            photoAttribution: commonsInfo.attribution,
-          };
-        }
-      }
-    }
-  } catch {}
+    if (!wRes.ok) return null;
 
-  // 2. Cấp 2: Tìm theo tên nhưng BẮT BUỘC phải đối soát chéo độc lập với Ngày sinh
+    const wData = await wRes.json();
+    const rawImageUri = wData.results?.bindings?.[0]?.image?.value;
+    if (!rawImageUri) return null;
+
+    const fileName = decodeURIComponent(rawImageUri.split("/Special:FilePath/")[1] || rawImageUri.split("/").pop());
+    const commonsInfo = await fetchCommonsImageInfo(fileName);
+    if (!commonsInfo || !commonsInfo.license) return null;
+
+    return {
+      photoUrl: commonsInfo.url,
+      photoSource: "wikimedia",
+      photoLicense: commonsInfo.license,
+      photoLicenseUrl: commonsInfo.licenseUrl,
+      photoAttribution: commonsInfo.attribution,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Cấp 2: Tìm theo tên & đối soát năm sinh bằng 1 batch request wbgetentities
+ */
+async function fetchWikidataPhotoByName(
+  name?: string,
+  verifiedDob?: string,
+): Promise<{
+  photoUrl: string;
+  photoSource: "wikimedia";
+  photoLicense?: string;
+  photoLicenseUrl?: string;
+  photoAttribution?: string;
+} | null> {
   if (!name || !verifiedDob) {
     return null;
   }
@@ -250,68 +258,59 @@ async function fetchWikidataPhotoFallback(
   try {
     const searchUrl = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(
       safeName,
-    )}&language=en&format=json&type=item&limit=3`;
+    )}&language=en&format=json&type=item&limit=4`;
 
     const sRes = await fetch(searchUrl, {
       headers: { "User-Agent": "Nanaflix/1.0 (https://nanaflix.asia)" },
-      signal: AbortSignal.timeout(2000),
+      signal: AbortSignal.timeout(1500),
     });
 
     if (!sRes.ok) return null;
 
     const sData = await sRes.json();
-    const candidates = sData.search || [];
+    const matchedIds: string[] = (sData.search || [])
+      .filter((cand: { id?: string; description?: string }) => {
+        const desc = (cand.description || "").toLowerCase();
+        return Boolean(cand.id && (desc.includes("football") || desc.includes("soccer")));
+      })
+      .map((cand: { id: string }) => cand.id);
 
-    for (const cand of candidates) {
-      const desc = (cand.description || "").toLowerCase();
-      // Phải là cầu thủ bóng đá
-      if (!desc.includes("football") && !desc.includes("soccer")) {
-        continue;
-      }
+    if (matchedIds.length === 0) return null;
 
-      // Lấy entity chi tiết để đối soát ngày sinh (P569) hoặc quốc tịch (P27)
-      const eRes = await fetch(
-        `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${cand.id}&props=claims&format=json`,
-        {
-          headers: { "User-Agent": "Nanaflix/1.0" },
-          signal: AbortSignal.timeout(3000),
-        },
-      );
+    // Batch fetch mọi candidate trong 1 HTTP call thay vì lặp tuần tự
+    const eRes = await fetch(
+      `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${matchedIds.join("|")}&props=claims&format=json`,
+      {
+        headers: { "User-Agent": "Nanaflix/1.0" },
+        signal: AbortSignal.timeout(1600),
+      },
+    );
 
-      if (!eRes.ok) continue;
+    if (!eRes.ok) return null;
 
-      const eData = await eRes.json();
-      const claims = eData.entities?.[cand.id]?.claims;
+    const eData = await eRes.json();
+    const espnYear = verifiedDob.substring(0, 4);
+
+    for (const candId of matchedIds) {
+      const claims = eData.entities?.[candId]?.claims;
       if (!claims) continue;
 
-      // Kiểm tra năm sinh
-      let dobMatched = false;
-      if (verifiedDob) {
-        const p569Time = claims.P569?.[0]?.mainsnak?.datavalue?.value?.time;
-        if (p569Time) {
-          const wikiYear = p569Time.substring(1, 5); // "+1988-12-19..." -> "1988"
-          const espnYear = verifiedDob.substring(0, 4);
-          if (wikiYear === espnYear) {
-            dobMatched = true;
-          }
-        }
-      }
+      const p569Time = claims.P569?.[0]?.mainsnak?.datavalue?.value?.time;
+      const wikiYear = typeof p569Time === "string" ? p569Time.substring(1, 5) : "";
+      if (wikiYear !== espnYear) continue;
 
-      // Chỉ chấp nhận khi đã đối soát khớp năm sinh
-      if (dobMatched) {
-        const p18 = claims.P18?.[0]?.mainsnak?.datavalue?.value;
-        if (p18) {
-          const commonsInfo = await fetchCommonsImageInfo(p18);
-          if (commonsInfo) {
-            return {
-              photoUrl: commonsInfo.url,
-              photoSource: "wikimedia",
-              photoLicense: commonsInfo.license || "Creative Commons",
-              photoLicenseUrl: commonsInfo.licenseUrl,
-              photoAttribution: commonsInfo.attribution,
-            };
-          }
-        }
+      const p18 = claims.P18?.[0]?.mainsnak?.datavalue?.value;
+      if (!p18) continue;
+
+      const commonsInfo = await fetchCommonsImageInfo(p18);
+      if (commonsInfo) {
+        return {
+          photoUrl: commonsInfo.url,
+          photoSource: "wikimedia",
+          photoLicense: commonsInfo.license || "Creative Commons",
+          photoLicenseUrl: commonsInfo.licenseUrl,
+          photoAttribution: commonsInfo.attribution,
+        };
       }
     }
   } catch {}
@@ -345,8 +344,11 @@ async function fetchAthleteProfileInternal(
   fallbackName?: string,
 ): Promise<AthleteProfile | null> {
   try {
-    // Bước A: Lấy tiểu sử chính thức từ ESPN Core
-    const espnBio = await fetchEspnCoreAthlete(cleanId);
+    // Bước A: Gọi song song ESPN Core + Wikidata P3681 (đều chỉ phụ thuộc cleanId) để giảm độ trễ nối tiếp
+    const [espnBio, directWikiPhoto] = await Promise.all([
+      fetchEspnCoreAthlete(cleanId),
+      fetchWikidataPhotoByEspnId(cleanId),
+    ]);
     const nowIso = new Date().toISOString();
 
     const baseProfile: AthleteProfile = {
@@ -372,14 +374,14 @@ async function fetchAthleteProfileInternal(
       },
     };
 
-    // Bước B: Nếu ESPN chưa có ảnh chân dung, bổ sung ảnh từ Wikimedia Commons nếu xác minh được quyền sở hữu
+    // Bước B: Nếu ESPN chưa có ảnh chân dung, ưu tiên ảnh P3681 vừa fetch song song; nếu vẫn thiếu mới tìm theo tên
     if (!baseProfile.photoUrl) {
-      const wikiPhoto = await fetchWikidataPhotoFallback(
-        cleanId,
-        baseProfile.displayName,
-        baseProfile.dateOfBirth,
-        baseProfile.citizenship,
-      );
+      const wikiPhoto =
+        directWikiPhoto ||
+        (await fetchWikidataPhotoByName(
+          baseProfile.displayName,
+          baseProfile.dateOfBirth,
+        ));
 
       if (wikiPhoto) {
         baseProfile.photoUrl = wikiPhoto.photoUrl;

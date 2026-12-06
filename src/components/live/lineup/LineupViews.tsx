@@ -26,6 +26,7 @@ import {
   InlinePlayerDetailCard,
   YellowCardIcon,
   RedCardIcon,
+  prefetchAthleteProfileClient,
 } from "./PlayerCardModal";
 
 // ============================================================================
@@ -168,6 +169,8 @@ export function TeamPitchColumn({
                 <button
                   key={player.id}
                   type="button"
+                  onMouseEnter={() => prefetchAthleteProfileClient(player.id, player.displayName)}
+                  onPointerDown={() => prefetchAthleteProfileClient(player.id, player.displayName)}
                   onClick={() => onSelectPlayer(player)}
                   aria-label={`${player.jersey ? `#${player.jersey} ` : ""}${player.displayName} (${player.position})`}
                   style={{
@@ -299,6 +302,8 @@ export function TeamPitchColumn({
                 <button
                   key={player.id}
                   type="button"
+                  onMouseEnter={() => prefetchAthleteProfileClient(player.id, player.displayName)}
+                  onPointerDown={() => prefetchAthleteProfileClient(player.id, player.displayName)}
                   onClick={() => onSelectPlayer(player)}
                   className={`flex items-center justify-between gap-2.5 p-2.5 rounded-xl transition-all text-left cursor-pointer group ${
                     isSelected
@@ -340,7 +345,7 @@ export function TeamPitchColumn({
                       className="flex items-center gap-1 text-[10.5px] sm:text-xs font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-md shrink-0"
                     >
                       <ArrowUpRight className="w-3.5 h-3.5" />
-                      <span>{player.subClock || "Vào sân"}</span>
+                      <span>{formatClockMinute(player.subClock) || "Vào sân"}</span>
                     </span>
                   ) : tokenDisplayMode === "photo" && hasValidPhoto ? (
                     <span className="font-sans tabular-nums text-xs font-bold text-zinc-400 bg-white/5 rounded-md px-1.5 py-0.5 shrink-0">
@@ -437,6 +442,8 @@ export function TeamListColumn({
           return (
             <div
               key={p.id || i}
+              onMouseEnter={() => prefetchAthleteProfileClient(p.id, p.displayName)}
+              onPointerDown={() => prefetchAthleteProfileClient(p.id, p.displayName)}
               onClick={() => onSelectPlayer(p)}
               className={`flex items-center justify-between gap-2.5 py-2 px-3 rounded-xl cursor-pointer text-xs sm:text-sm transition ${
                 isSelected ? "bg-white/[0.12]" : "bg-white/[0.03] hover:bg-white/[0.08]"
@@ -522,9 +529,15 @@ export interface FotmobSubstitutesSectionProps {
   getPlayerEventBadges: (player: MatchRosterPlayer) => DualPlayerEventSummary;
 }
 
+function formatClockMinute(raw?: string): string {
+  if (!raw) return "";
+  const cleaned = raw.trim().replace(/['’"“”\s]+$/g, "").trim();
+  return cleaned ? `${cleaned}'` : "";
+}
+
 export function FotmobSubstitutesSection({
-  homeTeam: _homeTeam,
-  awayTeam: _awayTeam,
+  homeTeam,
+  awayTeam,
   homeBench = [],
   awayBench = [],
   selectedPlayerId,
@@ -556,7 +569,7 @@ export function FotmobSubstitutesSection({
   // Nếu chưa có ai vào sân thay người (vd trận chưa diễn ra hoặc hiệp 1 chưa thay ai), mặc định mở danh sách dự bị
   const [showUnused, setShowUnused] = useState<boolean>(!hasSubbedInPlayers);
 
-  // Render một hàng cầu thủ chuẩn phong cách FotMob (ảnh/số áo bên trái, tên & vị trí, phút + mũi tên xanh lá bên phải)
+  // Render một hàng cầu thủ phẳng, gọn, chỉ hiện vị trí khi có thông tin vị trí thực tế (tránh lặp chữ "Dự bị" 24 lần)
   const renderPlayerRow = (
     player: MatchRosterPlayer,
     isHome: boolean,
@@ -565,50 +578,55 @@ export function FotmobSubstitutesSection({
     const isSelected = selectedPlayerId === player.id;
     const eventsInfo = getPlayerEventBadges(player);
     const isCaptain = Boolean(player.captain);
+    const translatedPos = translatePosition(player.position);
+    const showPosition =
+      Boolean(player.position) &&
+      translatedPos !== "Dự bị" &&
+      translatedPos !== "Cầu thủ";
+    const subMinute = formatClockMinute(player.subClock);
 
     return (
       <button
         key={`${isHome ? "h" : "a"}-${player.id}`}
         type="button"
+        onMouseEnter={() => prefetchAthleteProfileClient(player.id, player.displayName)}
+        onPointerDown={() => prefetchAthleteProfileClient(player.id, player.displayName)}
         onClick={() => onSelectPlayer(player, isHome)}
-        className={`w-full flex items-center justify-between py-2 px-2.5 sm:px-3 border-b border-white/[0.04] transition-colors text-left cursor-pointer group ${
+        className={`w-full flex items-center justify-between py-2 px-2.5 rounded-lg transition-colors text-left cursor-pointer group ${
           isSelected
-            ? "bg-white/[0.08]"
-            : "hover:bg-white/[0.03]"
+            ? "bg-white/[0.1]"
+            : "hover:bg-white/[0.04]"
         }`}
       >
-        {/* CỘT TRÁI: SỐ ÁO/AVATAR, TÊN VÀ VỊ TRÍ */}
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 pr-2">
-          {/* Avatar hoặc vòng tròn số áo gọn gàng */}
-          <div
-            className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-sans font-bold tabular-nums text-xs shrink-0 shadow-sm transition-all ${
-              isHome
-                ? "bg-rose-500/20 text-rose-300 ring-1 ring-rose-500/30"
-                : "bg-sky-500/20 text-sky-300 ring-1 ring-sky-500/30"
+        {/* CỘT TRÁI: SỐ ÁO PHẲNG, TÊN (VÀ VỊ TRÍ NẾU CÓ) */}
+        <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
+          <span
+            className={`w-6 text-right font-sans font-semibold tabular-nums text-xs shrink-0 ${
+              isHome ? "text-rose-400/80" : "text-sky-400/80"
             }`}
           >
-            <span>{player.jersey || "-"}</span>
-          </div>
+            {player.jersey || "-"}
+          </span>
 
-          {/* Tên cầu thủ (In đậm trắng) & Vị trí (Xám nhạt phía dưới) */}
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-xs sm:text-sm font-bold text-white group-hover:text-amber-300 transition-colors truncate font-sans">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs sm:text-[13px] font-semibold text-zinc-100 group-hover:text-white transition-colors truncate font-sans">
                 {player.displayName || player.name}
               </span>
               {isCaptain && (
                 <FotmobCaptainBadge className="w-3.5 h-3.5 shrink-0" />
               )}
             </div>
-            <span className="text-[10.5px] sm:text-[11px] text-zinc-400 font-sans block truncate leading-tight mt-0.5">
-              {translatePosition(player.position)}
-            </span>
+            {showPosition && (
+              <span className="text-[11px] text-zinc-500 font-sans block truncate leading-tight mt-0.5">
+                {translatedPos}
+              </span>
+            )}
           </div>
         </div>
 
-        {/* CỘT PHẢI: BÀN THẮNG, THẺ PHẠT, PHÚT VÀO SÂN & MŨI TÊN XANH CHUẨN FOTMOB */}
+        {/* CỘT PHẢI: BÀN THẮNG, THẺ PHẠT, PHÚT VÀO SÂN */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Huy hiệu Bàn thắng (quà bóng FotMob) */}
           {eventsInfo.goals > 0 && (
             <span
               className="inline-flex items-center -space-x-1 shrink-0"
@@ -620,14 +638,13 @@ export function FotmobSubstitutesSection({
                 </span>
               ))}
               {eventsInfo.goals > 3 && (
-                <span className="text-[9px] font-black text-amber-400 font-sans tabular-nums pl-0.5">
+                <span className="text-[9px] font-bold text-amber-400 font-sans tabular-nums pl-0.5">
                   +{eventsInfo.goals - 3}
                 </span>
               )}
             </span>
           )}
 
-          {/* Thẻ phạt */}
           {eventsInfo.yellowCards > 0 && (
             <FotmobYellowCardIcon className="w-2.5 h-3.5 shrink-0" />
           )}
@@ -635,15 +652,14 @@ export function FotmobSubstitutesSection({
             <FotmobRedCardIcon className="w-2.5 h-3.5 shrink-0" />
           )}
 
-          {/* Phút vào sân và mũi tên xanh lá chuẩn FotMob */}
           {isSubIn && (
-            <div className="flex items-center gap-1.5 shrink-0">
-              {player.subClock && (
-                <span className="text-xs sm:text-[13px] font-sans tabular-nums font-bold text-emerald-400">
-                  {player.subClock}&apos;
+            <div className="flex items-center gap-1 shrink-0">
+              {subMinute && (
+                <span className="text-xs font-sans tabular-nums font-semibold text-emerald-400">
+                  {subMinute}
                 </span>
               )}
-              <FotmobSubInIcon className="w-4 h-4" />
+              <FotmobSubInIcon className="w-3.5 h-3.5" />
             </div>
           )}
         </div>
@@ -652,36 +668,50 @@ export function FotmobSubstitutesSection({
   };
 
   return (
-    <div className="rounded-2xl bg-zinc-950/70 p-3.5 sm:p-5 shadow-sm space-y-3">
-      {/* TIÊU ĐỀ SECTION CHÍNH GIỮA */}
-      <h3 className="text-center font-sans font-bold text-sm sm:text-base text-white tracking-wide">
-        Thay người
+    <div className="rounded-xl bg-white/[0.025] p-3.5 sm:p-5 space-y-3">
+      {/* TIÊU ĐỀ ĐÚNG NGỮ NGHĨA: Thay người khi đã có thay đổi, Danh sách dự bị khi chưa thay ai */}
+      <h3 className="font-sans font-semibold text-sm sm:text-base text-white">
+        {hasSubbedInPlayers ? "Thay người" : "Danh sách dự bị"}
       </h3>
 
-      {/* DANH SÁCH CẦU THỦ THAY NGƯỜI (2 CỘT: ĐỘI NHÀ & ĐỘI KHÁCH) */}
-      {hasSubbedInPlayers ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 md:divide-x md:divide-white/[0.06] gap-x-6">
-          {/* Cột trái: Đội nhà */}
+      {/* DANH SÁCH CẦU THỦ ĐÃ VÀO SÂN (2 CỘT CÓ TÊN ĐỘI RÕ RÀNG) */}
+      {hasSubbedInPlayers && (
+        <div className="grid grid-cols-1 md:grid-cols-2 md:divide-x md:divide-white/[0.06] gap-y-4 md:gap-x-6">
           <div className="space-y-0.5">
-            {homeSubbedIn.map((p) => renderPlayerRow(p, true, true))}
+            <div className="flex items-center gap-2 px-2.5 pb-1.5 text-[11px] font-semibold text-zinc-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+              <span className="truncate">{homeTeam.displayName}</span>
+            </div>
+            {homeSubbedIn.length > 0 ? (
+              homeSubbedIn.map((p) => renderPlayerRow(p, true, true))
+            ) : (
+              <p className="px-2.5 py-2 text-xs text-zinc-600 font-sans">Chưa thay người</p>
+            )}
           </div>
 
-          {/* Cột phải: Đội khách */}
-          <div className="space-y-0.5 md:pl-6 pt-2 md:pt-0">
-            {awaySubbedIn.map((p) => renderPlayerRow(p, false, true))}
+          <div className="space-y-0.5 md:pl-6">
+            <div className="flex items-center gap-2 px-2.5 pb-1.5 text-[11px] font-semibold text-zinc-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
+              <span className="truncate">{awayTeam.displayName}</span>
+            </div>
+            {awaySubbedIn.length > 0 ? (
+              awaySubbedIn.map((p) => renderPlayerRow(p, false, true))
+            ) : (
+              <p className="px-2.5 py-2 text-xs text-zinc-600 font-sans">Chưa thay người</p>
+            )}
           </div>
         </div>
-      ) : null}
+      )}
 
-      {/* NÚT THU GỌN / MỞ RỘNG DANH SÁCH DỰ BỊ CHƯA VÀO SÂN (BENCH / UNUSED PLAYERS) */}
+      {/* NÚT THU GỌN / MỞ RỘNG DANH SÁCH DỰ BỊ CHƯA VÀO SÂN */}
       {hasSubbedInPlayers && totalUnused > 0 && (
-        <div className="pt-2">
+        <div className="pt-1">
           <button
             type="button"
             onClick={() => setShowUnused(!showUnused)}
-            className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold text-zinc-400 hover:text-white transition cursor-pointer select-none group border-t border-white/[0.04]"
+            className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer select-none group border-t border-white/[0.06]"
           >
-            <span>Dự bị & Cầu thủ vắng mặt</span>
+            <span>Dự bị chưa vào sân ({totalUnused})</span>
             <ChevronDown
               className={`w-3.5 h-3.5 transition-transform duration-200 ${
                 showUnused ? "rotate-180 text-white" : "text-zinc-500 group-hover:text-white"
@@ -691,23 +721,41 @@ export function FotmobSubstitutesSection({
         </div>
       )}
 
-      {/* DANH SÁCH CẦU THỦ TRÊN BĂNG GHẾ DỰ BỊ */}
+      {/* DANH SÁCH CẦU THỦ DỰ BỊ CHƯA VÀO SÂN */}
       {showUnused && totalUnused > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 md:divide-x md:divide-white/[0.06] gap-x-6 pt-1">
-          {/* Đội nhà */}
+        <div className="grid grid-cols-1 md:grid-cols-2 md:divide-x md:divide-white/[0.06] gap-y-4 md:gap-x-6">
           <div className="space-y-0.5">
-            {homeUnused.map((p) => renderPlayerRow(p, true, false))}
+            {!hasSubbedInPlayers && (
+              <div className="flex items-center gap-2 px-2.5 pb-1.5 text-[11px] font-semibold text-zinc-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+                <span className="truncate">{homeTeam.displayName}</span>
+              </div>
+            )}
+            {homeUnused.length > 0 ? (
+              homeUnused.map((p) => renderPlayerRow(p, true, false))
+            ) : (
+              <p className="px-2.5 py-2 text-xs text-zinc-600 font-sans">Không có cầu thủ dự bị</p>
+            )}
           </div>
 
-          {/* Đội khách */}
-          <div className="space-y-0.5 md:pl-6 pt-2 md:pt-0">
-            {awayUnused.map((p) => renderPlayerRow(p, false, false))}
+          <div className="space-y-0.5 md:pl-6">
+            {!hasSubbedInPlayers && (
+              <div className="flex items-center gap-2 px-2.5 pb-1.5 text-[11px] font-semibold text-zinc-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
+                <span className="truncate">{awayTeam.displayName}</span>
+              </div>
+            )}
+            {awayUnused.length > 0 ? (
+              awayUnused.map((p) => renderPlayerRow(p, false, false))
+            ) : (
+              <p className="px-2.5 py-2 text-xs text-zinc-600 font-sans">Không có cầu thủ dự bị</p>
+            )}
           </div>
         </div>
       )}
 
       {!hasSubbedInPlayers && totalUnused === 0 && (
-        <p className="text-center py-6 text-xs text-zinc-500 font-sans">
+        <p className="text-center py-4 text-xs text-zinc-500 font-sans">
           Chưa có danh sách đăng ký dự bị
         </p>
       )}
@@ -828,6 +876,8 @@ export function DualMobileRosterView({
             return (
               <div
                 key={`m-starter-${player.id}`}
+                onMouseEnter={() => prefetchAthleteProfileClient(player.id, player.displayName)}
+                onPointerDown={() => prefetchAthleteProfileClient(player.id, player.displayName)}
                 onClick={() => onSelectPlayer?.(player, isCurrentHome)}
                 className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] active:bg-white/[0.1] transition cursor-pointer select-none"
               >
@@ -864,7 +914,9 @@ export function DualMobileRosterView({
                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-400/15 text-amber-300 text-[10px] font-bold font-sans">
                       <SoccerBallIcon className="w-3 h-3" />
                       {eventsInfo.goalMinutes.length > 0 && (
-                        <span className="tabular-nums">{eventsInfo.goalMinutes.join("', ")}&apos;</span>
+                        <span className="tabular-nums">
+                          {eventsInfo.goalMinutes.map((m) => formatClockMinute(m)).filter(Boolean).join(", ")}
+                        </span>
                       )}
                     </span>
                   )}
@@ -873,7 +925,7 @@ export function DualMobileRosterView({
                   {player.subbedOut && (
                     <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-red-500/15 text-red-400 text-[9.5px] font-bold font-sans">
                       <ArrowDown className="w-2.5 h-2.5 stroke-[2.5]" />
-                      <span>{player.subClock ? `${player.subClock}'` : "Ra sân"}</span>
+                      <span>{player.subClock ? formatClockMinute(player.subClock) : "Ra sân"}</span>
                     </span>
                   )}
                 </div>
@@ -900,15 +952,23 @@ export function DualMobileRosterView({
           <div className="space-y-1">
             {currentBench.map((player) => {
               const eventsInfo = getPlayerEventBadges(player);
+              const translatedPos = translatePosition(player.position);
+              const showPosition =
+                Boolean(player.position) &&
+                translatedPos !== "Dự bị" &&
+                translatedPos !== "Cầu thủ";
+              const subMinute = formatClockMinute(player.subClock);
 
               return (
                 <div
                   key={`m-bench-${player.id}`}
+                  onMouseEnter={() => prefetchAthleteProfileClient(player.id, player.displayName)}
+                  onPointerDown={() => prefetchAthleteProfileClient(player.id, player.displayName)}
                   onClick={() => onSelectPlayer?.(player, isCurrentHome)}
-                  className="flex items-center justify-between gap-2.5 py-2 px-1 border-b border-white/[0.04] hover:bg-white/[0.04] active:bg-white/[0.08] transition cursor-pointer select-none rounded-lg"
+                  className="flex items-center justify-between gap-2.5 py-1.5 px-2 hover:bg-white/[0.04] active:bg-white/[0.08] transition cursor-pointer select-none rounded-lg"
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <span className="w-7 h-7 rounded-full bg-zinc-800 text-zinc-300 flex items-center justify-center font-sans font-bold tabular-nums text-xs shrink-0 shadow-sm">
+                    <span className="w-6 text-right text-zinc-400 font-sans font-semibold tabular-nums text-xs shrink-0">
                       {player.jersey || "-"}
                     </span>
 
@@ -921,9 +981,11 @@ export function DualMobileRosterView({
                           <FotmobCaptainBadge className="w-3.5 h-3.5" />
                         )}
                       </div>
-                      <span className="text-[10px] text-zinc-400 font-sans block truncate">
-                        {translatePosition(player.position)}
-                      </span>
+                      {showPosition && (
+                        <span className="text-[10px] text-zinc-400 font-sans block truncate">
+                          {translatedPos}
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -937,9 +999,9 @@ export function DualMobileRosterView({
                     {eventsInfo.redCards > 0 && <FotmobRedCardIcon className="w-2.5 h-3.5" />}
                     {player.subbedIn && (
                       <div className="flex items-center gap-1 shrink-0">
-                        {player.subClock && (
+                        {subMinute && (
                           <span className="text-[11px] font-sans tabular-nums font-bold text-emerald-400">
-                            {player.subClock}&apos;
+                            {subMinute}
                           </span>
                         )}
                         <FotmobSubInIcon className="w-3.5 h-3.5" />

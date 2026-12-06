@@ -108,12 +108,27 @@ export function isTeamIdentityMatch(
     return true;
   }
 
+  const RESERVE_OR_YOUTH_RE = /\b(?:jong|reserves?|ii|iii|iv|u1[5-9]|u2[0-3])\b/i;
+  if (RESERVE_OR_YOUTH_RE.test(apiTeam.strTeam) && !RESERVE_OR_YOUTH_RE.test(queriedTeam)) {
+    return false;
+  }
+
   const qTokens = extractTokens(queriedTeam);
   const apiTokens = extractTokens(apiTeam.strTeam);
 
   const qNumbers = qTokens.filter((t) => /^\d+$/.test(t));
   const apiNumbers = apiTokens.filter((t) => /^\d+$/.test(t));
-  if (qNumbers.length !== apiNumbers.length || !qNumbers.every((n) => apiNumbers.includes(n))) {
+  const isFoundingYearOnlyOnOneSide =
+    (qNumbers.length > 0 &&
+      apiNumbers.length === 0 &&
+      qNumbers.every((n) => /^(?:18|19|20)\d{2}$/.test(n))) ||
+    (apiNumbers.length > 0 &&
+      qNumbers.length === 0 &&
+      apiNumbers.every((n) => /^(?:18|19|20)\d{2}$/.test(n)));
+  if (
+    !isFoundingYearOnlyOnOneSide &&
+    (qNumbers.length !== apiNumbers.length || !qNumbers.every((n) => apiNumbers.includes(n)))
+  ) {
     return false;
   }
 
@@ -368,8 +383,17 @@ async function searchWikimediaStrict(
       if (res.ok) {
         const d = await res.json();
         const imgUrl = d.thumbnail?.source || d.originalimage?.source;
-        if (imgUrl && isLikelyLogoImage(imgUrl, d.title) && !isDisallowedPage(d.title, d.description, category)) {
-          if (verifyStrictIdentityMatch(cleanName, d.title) || category === "tennis") {
+        const isTennisAthlete =
+          category === "tennis" &&
+          /tennis/i.test(d.description || "") &&
+          !/tournament|championship|open\b/i.test(d.description || "") &&
+          !DISALLOWED_IMAGE_KEYWORDS.some((kw) => (imgUrl || "").toLowerCase().includes(kw));
+        if (
+          imgUrl &&
+          (isLikelyLogoImage(imgUrl, d.title) || isTennisAthlete) &&
+          !isDisallowedPage(d.title, d.description, category)
+        ) {
+          if (verifyStrictIdentityMatch(cleanName, d.title) || (category === "tennis" && !isTennisAthlete)) {
             return imgUrl;
           }
         }
@@ -440,7 +464,12 @@ async function searchWikimediaStrict(
       for (const p of pages as WikiSearchResultPage[]) {
         if (!p.title || isDisallowedPage(p.title, p.description, category)) continue;
         const img = p.thumbnail?.source;
-        if (img && isLikelyLogoImage(img, p.pageimage || p.title)) {
+        const isTennisAthlete =
+          category === "tennis" &&
+          /tennis/i.test(p.description || "") &&
+          !/tournament|championship|open\b/i.test(p.description || "") &&
+          !DISALLOWED_IMAGE_KEYWORDS.some((kw) => (img || "").toLowerCase().includes(kw));
+        if (img && (isLikelyLogoImage(img, p.pageimage || p.title) || isTennisAthlete)) {
           if (verifyStrictIdentityMatch(cleanName, p.title)) {
             return img;
           }
@@ -479,59 +508,67 @@ export async function resolveTennisEntityLogo(entityName: string): Promise<strin
 }
 
 const IN_FLIGHT_FETCHES = new Map<string, Promise<string>>();
+const REDIS_LOGO_PREFIX = "live:logo:v2:";
+
+async function resolveWithCacheAndRedis(
+  cacheKey: string,
+  fetcher: () => Promise<string>,
+  negativeTtlSec = 3600,
+): Promise<string> {
+  const cached = getCachedLogo(cacheKey);
+  if (cached !== null) return cached;
+
+  const redisKey = `${REDIS_LOGO_PREFIX}${cacheKey}`;
+  if (process.env.NODE_ENV !== "test") {
+    try {
+      const redisHit = await cacheService.get<string>(redisKey);
+      if (typeof redisHit === "string") {
+        setCachedLogo(cacheKey, redisHit, !redisHit);
+        return redisHit;
+      }
+    } catch {
+      // Graceful fallback
+    }
+  }
+
+  const inFlight = IN_FLIGHT_FETCHES.get(cacheKey);
+  if (inFlight) return inFlight;
+
+  const fetchPromise = (async () => {
+    try {
+      const result = await fetcher();
+      setCachedLogo(cacheKey, result, !result);
+      if (process.env.NODE_ENV !== "test") {
+        const ttl = result ? 7 * 86400 : negativeTtlSec;
+        cacheService.set(redisKey, result, ttl).catch(() => {});
+      }
+      return result;
+    } catch {
+      setCachedLogo(cacheKey, "", true);
+      if (process.env.NODE_ENV !== "test") {
+        cacheService.set(redisKey, "", negativeTtlSec).catch(() => {});
+      }
+      return "";
+    } finally {
+      IN_FLIGHT_FETCHES.delete(cacheKey);
+    }
+  })();
+
+  IN_FLIGHT_FETCHES.set(cacheKey, fetchPromise);
+  return fetchPromise;
+}
 
 export async function resolveDynamicSportsLogo(name: string, sport?: string): Promise<string> {
   if (!name || !name.trim()) return "";
   const key = `${sport || "all"}:${normalizeEntityKey(name)}`;
 
-  const cached = getCachedLogo(key);
-  if (cached !== null) return cached;
-
-  const redisKey = `live:logo:${key}`;
-  try {
-    const redisHit = await cacheService.get<string>(redisKey);
-    if (typeof redisHit === "string") {
-      setCachedLogo(key, redisHit, !redisHit);
-      return redisHit;
-    }
-  } catch {
-    // Graceful fallback
-  }
-
-  if (IN_FLIGHT_FETCHES.has(key)) {
-    return IN_FLIGHT_FETCHES.get(key)!;
-  }
-
-  const fetchPromise = (async () => {
-    try {
-      const s = (sport || "").toLowerCase();
-      let result = "";
-
-      if (s === "basketball") {
-        result = await resolveBasketballTeamLogo(name);
-      } else if (s === "esports") {
-        result = await resolveEsportsTeamLogo(name);
-      } else if (s === "tennis") {
-        result = await resolveTennisEntityLogo(name);
-      } else {
-        result = await searchWikimediaStrict(name, "general");
-      }
-
-      setCachedLogo(key, result, !result);
-      const ttl = result ? 7 * 86400 : 3600;
-      cacheService.set(redisKey, result, ttl).catch(() => {});
-      return result;
-    } catch {
-      setCachedLogo(key, "", true);
-      cacheService.set(redisKey, "", 3600).catch(() => {});
-      return "";
-    } finally {
-      IN_FLIGHT_FETCHES.delete(key);
-    }
-  })();
-
-  IN_FLIGHT_FETCHES.set(key, fetchPromise);
-  return fetchPromise;
+  return resolveWithCacheAndRedis(key, async () => {
+    const s = (sport || "").toLowerCase();
+    if (s === "basketball") return resolveBasketballTeamLogo(name);
+    if (s === "esports") return resolveEsportsTeamLogo(name);
+    if (s === "tennis") return resolveTennisEntityLogo(name);
+    return searchWikimediaStrict(name, "general");
+  });
 }
 
 // ============================================================================
@@ -613,68 +650,155 @@ export async function resolveTeamLogo(teamName: string, sport?: string): Promise
     return dynamicLogo;
   }
 
-  // 7. Thử tìm kiếm bóng đá qua TheSportsDB API
-  const clean = teamName
-    .replace(/^CLB\s+/i, "")
-    .replace(/^FC\s+/i, "")
-    .replace(/^S\.S\.C\.\s+/i, "")
-    .replace(/^SSC\s+/i, "")
-    .replace(/^VfB\s+/i, "")
-    .replace(/^AC\s+/i, "")
-    .replace(/^AS\s+/i, "")
-    .replace(/^RC\s+/i, "")
-    .replace(/^CSD\s+/i, "")
-    .replace(/^Deportes\s+/i, "")
-    .replace(/^Municipal\s+/i, "")
-    .replace(/\[[^\]]*\]/g, " ")
-    .replace(/\([^)]*\)/g, " ")
-    .replace(/\s+(FC|CLB|FK|SC|CF)$/i, "")
-    .trim();
+  // 7. Tìm kiếm bóng đá thống nhất qua L2 Redis -> ESPN Search -> TheSportsDB -> Wikimedia
+  const cacheKey = `${normalizedSport || "football"}:${key}`;
+  const resolvedFootball = await resolveWithCacheAndRedis(cacheKey, async () => {
+    const espnLogo = await resolveEspnFootballTeamLogo(teamName);
+    if (espnLogo) return espnLogo;
 
-  const queries = Array.from(
-    new Set([
-      clean,
-      clean.replace(/-/g, " "),
-      clean.replace(/^Saint\s+/i, "St "),
-      clean.replace(/^St\s+/i, "Saint "),
-      teamName,
-    ])
-  ).filter(Boolean);
-
-  for (const q of queries) {
-    try {
-      const res = await fetch(
-        `https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t=${encodeURIComponent(q)}`,
-        {
-          headers: {
-            "User-Agent":
-              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-            Accept: "application/json",
+    const queries = buildFootballSearchQueries(teamName).slice(0, 3);
+    for (const q of queries) {
+      try {
+        const res = await fetch(
+          `https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t=${encodeURIComponent(q)}`,
+          {
+            headers: {
+              "User-Agent":
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+              Accept: "application/json",
+            },
+            signal: AbortSignal.timeout(1800),
           },
-          signal: AbortSignal.timeout(1800),
-        }
-      );
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.teams)) {
-          for (const t of data.teams) {
-            if (t?.strBadge && isTeamIdentityMatch(teamName, t)) {
-              LOGO_CACHE.set(key, t.strBadge);
-              setCachedLogo(`${sport || "all"}:${key}`, t.strBadge);
-              return t.strBadge;
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.teams)) {
+            for (const t of data.teams) {
+              if (t?.strBadge && isTeamIdentityMatch(teamName, t)) {
+                return t.strBadge;
+              }
             }
           }
         }
+      } catch {
+        // Timeout -> tiếp tục
+      }
+    }
+
+    return searchWikimediaStrict(teamName, "general");
+  });
+
+  LOGO_CACHE.set(scopedKey, resolvedFootball);
+  LOGO_CACHE.set(key, resolvedFootball);
+  setCachedLogo(`${sport || "all"}:${key}`, resolvedFootball, !resolvedFootball);
+  return resolvedFootball;
+}
+
+const INVALID_LOGO_PLACEHOLDERS = new Set([
+  "https://img.gavang.net/placeholder.png",
+]);
+
+function isMissingOrPlaceholderLogo(url?: string): boolean {
+  if (!url || !url.trim()) return true;
+  if (INVALID_LOGO_PLACEHOLDERS.has(url.trim())) return true;
+  return url.includes("tinhlagi.pro/logo.jpg");
+}
+
+function buildFootballSearchQueries(teamName: string): string[] {
+  const noBrackets = teamName
+    .replace(/\[[^\]]*\]/g, " ")
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const clean = noBrackets
+    .replace(/^(?:CLB|FC|AFC|CF|SC|S\.S\.C\.|SSC|VfB|AC|AS|RC|CSD|CA|CD|UD|SD|FK|SK|Deportes|Municipal)\s+/i, "")
+    .replace(/\s+(?:FC|CLB|FK|SC|CF|JK|S\.K\.?|SK|IF|BK|SV)$/i, "")
+    .replace(/\s+(?:18|19|20)\d{2}$/, "")
+    .trim();
+
+  const coreTokens = extractCoreTokens(clean || noBrackets);
+  const candidates = [
+    clean,
+    clean.replace(/-/g, " "),
+    clean.replace(/^Saint\s+/i, "St "),
+    clean.replace(/^St\s+/i, "Saint "),
+    noBrackets,
+  ];
+  if (coreTokens.length >= 2 && coreTokens[0].length >= 5) {
+    candidates.push(coreTokens[0]);
+  }
+  return Array.from(new Set(candidates.map((c) => c.trim()).filter(Boolean)));
+}
+
+interface EspnSearchItem {
+  displayName?: string;
+  name?: string;
+  shortDisplayName?: string;
+  abbreviation?: string;
+  sport?: string;
+  league?: string;
+  logos?: Array<{ href?: string }>;
+  logo?: string;
+}
+
+async function resolveEspnFootballTeamLogo(teamName: string): Promise<string> {
+  const isWomenQuery = /\b(?:women|woman|female|femenino|feminin|nu)\b/i.test(teamName);
+  const queries = buildFootballSearchQueries(teamName).slice(0, 3);
+
+  for (const q of queries) {
+    try {
+      const url = `https://site.web.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(q)}&type=team&limit=8`;
+      const res = await fetch(url, {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "Nanaflix/1.0 (LogoResolver)",
+        },
+        signal: AbortSignal.timeout(2200),
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const items: EspnSearchItem[] = Array.isArray(data?.items) ? data.items : [];
+      const soccerItems = items.filter((item) => {
+        if (item?.sport !== "soccer") return false;
+        const logoUrl = item.logos?.[0]?.href || item.logo;
+        return Boolean(logoUrl && item.displayName);
+      });
+
+      // Sắp xếp ưu tiên đội nam cấp cao / giải chính thức trước các đội nữ / dự bị
+      soccerItems.sort((a, b) => {
+        const leagueA = (a.league || "").toLowerCase();
+        const leagueB = (b.league || "").toLowerCase();
+        const isWomenA = /\.w\.|wchampions|copa_de_la_reina|women|fem/.test(leagueA);
+        const isWomenB = /\.w\.|wchampions|copa_de_la_reina|women|fem/.test(leagueB);
+        if (!isWomenQuery && isWomenA !== isWomenB) return isWomenA ? 1 : -1;
+        const isFriendlyA = leagueA === "club.friendly";
+        const isFriendlyB = leagueB === "club.friendly";
+        if (isFriendlyA !== isFriendlyB) return isFriendlyA ? 1 : -1;
+        return 0;
+      });
+
+      for (const item of soccerItems) {
+        const leagueLower = (item.league || "").toLowerCase();
+        if (!isWomenQuery && /\.w\.|wchampions|copa_de_la_reina|women|fem/.test(leagueLower)) {
+          continue;
+        }
+        const logoUrl = item.logos?.[0]?.href || item.logo || "";
+        if (
+          logoUrl &&
+          isTeamIdentityMatch(teamName, {
+            strTeam: item.displayName || item.name,
+            strTeamShort: item.shortDisplayName,
+            strAlternate: item.abbreviation,
+          })
+        ) {
+          return toDarkModeLogoUrl(logoUrl);
+        }
       }
     } catch {
-      // Timeout -> tiếp tục
+      // Timeout -> thử query tiếp theo
     }
   }
-
-  // 8. Fallback cuối cùng: Wikimedia lookup
-  const dynamicFallback = await resolveDynamicSportsLogo(teamName, sport);
-  LOGO_CACHE.set(key, dynamicFallback);
-  return dynamicFallback;
+  return "";
 }
 
 /**
@@ -704,16 +828,19 @@ export function enrichMatchLogosSync<
     const scopedKey = getScopedLogoCacheKey(key, normalizedSport);
 
     if (STATIC_CLUB_LOGOS[scopedKey]) return STATIC_CLUB_LOGOS[scopedKey];
-    const cached = getCachedLogo(`${s}:${key}`) ?? LOGO_CACHE.get(scopedKey);
+    const cached =
+      getCachedLogo(`${s}:${key}`) ??
+      (normalizedSport === "football" || !normalizedSport ? getCachedLogo(`football:${key}`) : null) ??
+      LOGO_CACHE.get(scopedKey);
     return cached || null;
   };
 
   for (const m of matches) {
-    if (m.team1 && (!m.homeLogo || m.homeLogo.includes("tinhlagi.pro/logo.jpg"))) {
+    if (m.team1 && isMissingOrPlaceholderLogo(m.homeLogo)) {
       const resolved = resolveSync(m.team1, m.sport);
       if (resolved) m.homeLogo = resolved;
     }
-    if (m.team2 && (!m.awayLogo || m.awayLogo.includes("tinhlagi.pro/logo.jpg"))) {
+    if (m.team2 && isMissingOrPlaceholderLogo(m.awayLogo)) {
       const resolved = resolveSync(m.team2, m.sport);
       if (resolved) m.awayLogo = resolved;
     }
@@ -721,14 +848,91 @@ export function enrichMatchLogosSync<
   return matches;
 }
 
-export function triggerBackgroundLogoEnrichment<
-  T extends { team1: string; team2: string; homeLogo?: string; awayLogo?: string; sport?: string }
->(matches: T[]): void {
-  enrichMatchLogosSync(matches);
+export interface LogoEnrichmentOptions {
+  budgetMs?: number;
+  concurrency?: number;
 }
 
 export async function enrichMatchLogos<
   T extends { team1: string; team2: string; homeLogo?: string; awayLogo?: string; sport?: string }
->(matches: T[]): Promise<T[]> {
+>(matches: T[], options?: LogoEnrichmentOptions): Promise<T[]> {
+  enrichMatchLogosSync(matches);
+  if (!matches || matches.length === 0) return matches;
+
+  const tasksMap = new Map<string, { teamName: string; sport?: string }>();
+  const registerIfMissing = (teamName: string, logo: string | undefined, sport?: string) => {
+    if (!teamName || !isMissingOrPlaceholderLogo(logo)) return;
+    const asset = getTeamAsset(teamName, sport);
+    if (asset?.isCountry && asset.emoji) return;
+    const key = normalizeTeamKey(teamName);
+    if (!key) return;
+    const taskKey = `${(sport || "football").toLowerCase()}:${key}`;
+    if (!tasksMap.has(taskKey)) {
+      tasksMap.set(taskKey, { teamName, sport });
+    }
+  };
+
+  for (const m of matches) {
+    registerIfMissing(m.team1, m.homeLogo, m.sport);
+    registerIfMissing(m.team2, m.awayLogo, m.sport);
+  }
+
+  if (tasksMap.size === 0) return matches;
+
+  const resolvedMap = new Map<string, string>();
+  const entries = Array.from(tasksMap.entries());
+  const concurrency = Math.max(1, options?.concurrency ?? 8);
+  let cursor = 0;
+
+  const workerPromise = Promise.all(
+    Array.from({ length: Math.min(concurrency, entries.length) }, async () => {
+      while (cursor < entries.length) {
+        const idx = cursor++;
+        const [taskKey, info] = entries[idx];
+        try {
+          const url = await resolveTeamLogo(info.teamName, info.sport);
+          if (url) resolvedMap.set(taskKey, url);
+        } catch {
+          // Tiếp tục đội kế tiếp
+        }
+      }
+    }),
+  );
+
+  if (options?.budgetMs && options.budgetMs > 0) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      workerPromise,
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, options.budgetMs);
+      }),
+    ]);
+    if (timer) clearTimeout(timer);
+  } else {
+    await workerPromise;
+  }
+
+  for (const m of matches) {
+    if (m.team1 && isMissingOrPlaceholderLogo(m.homeLogo)) {
+      const k = `${(m.sport || "football").toLowerCase()}:${normalizeTeamKey(m.team1)}`;
+      const resolved = resolvedMap.get(k);
+      if (resolved) m.homeLogo = resolved;
+    }
+    if (m.team2 && isMissingOrPlaceholderLogo(m.awayLogo)) {
+      const k = `${(m.sport || "football").toLowerCase()}:${normalizeTeamKey(m.team2)}`;
+      const resolved = resolvedMap.get(k);
+      if (resolved) m.awayLogo = resolved;
+    }
+  }
+
   return enrichMatchLogosSync(matches);
+}
+
+export function triggerBackgroundLogoEnrichment<
+  T extends { team1: string; team2: string; homeLogo?: string; awayLogo?: string; sport?: string }
+>(matches: T[]): void {
+  enrichMatchLogosSync(matches);
+  if (process.env.NODE_ENV !== "test" && matches.length > 0) {
+    enrichMatchLogos(matches, { budgetMs: 8000, concurrency: 6 }).catch(() => {});
+  }
 }

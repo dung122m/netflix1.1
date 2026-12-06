@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import dynamic from "next/dynamic";
-import { ArrowLeft, ArrowLeftRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { FootballMatch } from "@/services/live/football/service";
 import type { LiveMatchScore, NormalizedMatchSummary } from "@/services/live/football/types";
 import { useBodyScrollLock } from "@/lib/scrollLock";
@@ -164,21 +164,19 @@ export function LiveTheaterWatchView({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {/* NÚT ĐỔI TRẬN TRÊN MOBILE: THIẾT KẾ DARK GLASS HÒA NHẬP, KHÔNG CHÓI LẠC QUẺ */}
+          {/* NÚT ĐỔI TRẬN TRÊN MOBILE: ĐƠN GIẢN, KHÔNG LỒNG VIÊN THUỐC */}
           <button
             type="button"
             onClick={() => setIsMobileSheetOpen(true)}
             aria-label={`Đổi trận (${filteredMatches.length} trận khả dụng)`}
-            className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-800/90 hover:bg-zinc-700/90 active:bg-zinc-800 text-zinc-200 hover:text-white font-medium text-xs shadow-sm transition cursor-pointer active:scale-95"
+            className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-800/85 hover:bg-zinc-700/85 text-zinc-200 hover:text-white font-medium text-xs transition cursor-pointer active:scale-95"
           >
-            <ArrowLeftRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
             <span>Đổi trận</span>
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-white/10 text-zinc-300 font-sans tabular-nums text-[10px] font-bold shrink-0">
-              {filteredMatches.length > 0 && (
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse shrink-0" />
-              )}
-              {filteredMatches.length}
-            </span>
+            {filteredMatches.length > 0 && (
+              <span className="text-zinc-400 font-sans tabular-nums">
+                ({filteredMatches.length})
+              </span>
+            )}
           </button>
         </div>
       </div>

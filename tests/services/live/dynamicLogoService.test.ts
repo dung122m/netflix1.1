@@ -104,3 +104,23 @@ test("6. Kiểm tra đội không tồn tại / giả mạo -> Fallback trung t�
   assert.equal(cached, "");
 });
 
+test("7. Xác minh tự động lấy logo các CLB ngoài nhóm Top 5 và ảnh VĐV Quần Vợt qua enrichMatchLogos (Zero Hardcode)", async () => {
+  const matches = [
+    { team1: "Burnley", team2: "Preston North End", sport: "football", homeLogo: "", awayLogo: "" },
+    { team1: "Osasuna", team2: "Elche", sport: "football", homeLogo: "", awayLogo: "" },
+    { team1: "Go Ahead Eagles", team2: "FC Twente Enschede", sport: "football", homeLogo: "", awayLogo: "" },
+    { team1: "Midtjylland", team2: "Silkeborg", sport: "football", homeLogo: "", awayLogo: "" },
+    { team1: "FC Basel 1893", team2: "Servette", sport: "football", homeLogo: "", awayLogo: "" },
+    { team1: "Clara Burel", team2: "Aliona Falei", sport: "tennis", homeLogo: "", awayLogo: "" },
+  ];
+
+  await enrichMatchLogos(matches, { budgetMs: 8000, concurrency: 6 });
+
+  assert.match(matches[0].awayLogo || "", /espncdn\.com\/i\/teamlogos\/soccer\/500\/394\.png/i, "Preston North End logo must resolve");
+  assert.match(matches[1].awayLogo || "", /espncdn\.com\/i\/teamlogos\/soccer\/500\/3751\.png/i, "Elche logo must resolve");
+  assert.match(matches[2].awayLogo || "", /espncdn\.com\/i\/teamlogos\/soccer\/500\/152\.png/i, "FC Twente Enschede logo must resolve");
+  assert.match(matches[3].awayLogo || "", /espncdn\.com\/i\/teamlogos\/soccer\/500\/607\.png/i, "Silkeborg logo must resolve");
+  assert.match(matches[4].awayLogo || "", /espncdn\.com\/i\/teamlogos\/soccer\/500\/20032\.png/i, "Servette logo must resolve");
+  assert.ok(matches[5].awayLogo, "Aliona Falei tennis portrait must resolve");
+});
+

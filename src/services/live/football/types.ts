@@ -10,6 +10,7 @@ export interface LiveScoreboardEvent {
     displayName: string;
     shortDisplayName?: string;
     abbreviation?: string;
+    logo?: string;
   };
   awayTeam: {
     id: string;
@@ -17,6 +18,7 @@ export interface LiveScoreboardEvent {
     displayName: string;
     shortDisplayName?: string;
     abbreviation?: string;
+    logo?: string;
   };
   homeScore: number;
   awayScore: number;
@@ -34,6 +36,8 @@ export interface LiveMatchScore {
   team2Score: number;
   homeScore: number;
   awayScore: number;
+  team1Logo?: string;
+  team2Logo?: string;
   isReversed: boolean;
   status: "live" | "finished" | "scheduled";
   statusDetail?: string;

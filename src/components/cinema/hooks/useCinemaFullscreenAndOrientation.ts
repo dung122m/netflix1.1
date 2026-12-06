@@ -42,6 +42,8 @@ export function useCinemaFullscreenAndOrientation({
     return Boolean(hasTouch && window.innerWidth < 1024);
   });
   const [isScrolledPast, setIsScrolledPast] = useState(false);
+  const [preStickyHeight, setPreStickyHeight] = useState<number | null>(null);
+  const isScrolledPastRef = useRef(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   // Khóa hướng màn hình xoay ngang tự động trên thiết bị di động khi phóng to
@@ -285,6 +287,7 @@ export function useCinemaFullscreenAndOrientation({
   // Sticky detection: Sử dụng scroll listener kết hợp IntersectionObserver với hysteresis để chạy 100% mượt và chuẩn xác
   useEffect(() => {
     if (!isMobile) {
+      isScrolledPastRef.current = false;
       setIsScrolledPast(false);
       return;
     }
@@ -315,14 +318,23 @@ export function useCinemaFullscreenAndOrientation({
         document.documentElement.scrollTop ||
         0;
 
-      setIsScrolledPast((prev) =>
-        evaluateMobileStickyScroll({
-          wasSticky: prev,
-          rectTop: rect.top,
-          navbarHeight,
-          scrollY,
-        }),
-      );
+      const next = evaluateMobileStickyScroll({
+        wasSticky: isScrolledPastRef.current,
+        rectTop: rect.top,
+        navbarHeight,
+        scrollY,
+      });
+
+      if (next !== isScrolledPastRef.current) {
+        if (next && containerRef.current) {
+          const measured = containerRef.current.getBoundingClientRect().height;
+          if (measured > 0) {
+            setPreStickyHeight(Math.round(measured));
+          }
+        }
+        isScrolledPastRef.current = next;
+        setIsScrolledPast(next);
+      }
     };
 
     const handleScroll = () => {
@@ -357,7 +369,7 @@ export function useCinemaFullscreenAndOrientation({
       if (rafId !== null) cancelAnimationFrame(rafId);
       if (observer) observer.disconnect();
     };
-  }, [isMobile]);
+  }, [isMobile, containerRef]);
 
   // Sticky player trên mobile: Giữ cố định khi cuộn qua video mà không phụ thuộc vào trạng thái pause/play
   const canBeSticky = Boolean(hasStream || activeSrc || m3u8Link);
@@ -424,6 +436,7 @@ export function useCinemaFullscreenAndOrientation({
     isMobile,
     sentinelRef,
     isMobileStickyActive,
+    preStickyHeight,
     toggleFullscreen,
     togglePiP,
     scrollToPlayer,

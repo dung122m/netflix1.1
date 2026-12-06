@@ -103,9 +103,9 @@ export function useCinemaOsdAndControls({
         s.state = createInitialKeyboardSeekState();
       }
 
-      // Tua video: tự ẩn sau 800ms (chuẩn 700-900ms). Play/pause: 550ms.
+      // Đồng bộ >= 800ms animation của playerBezelBurst để hiệu ứng mờ dần trọn vẹn
       const timeoutMs =
-        type === "seek-left" || type === "seek-right" ? 800 : 550;
+        type === "seek-left" || type === "seek-right" ? 800 : 850;
       desktopFeedbackTimerRef.current = setTimeout(() => {
         setDesktopFeedback(null);
         desktopFeedbackTimerRef.current = null;

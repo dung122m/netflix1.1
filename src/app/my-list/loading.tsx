@@ -5,7 +5,7 @@ import { GridSkeleton } from "@/components/ui/GridSkeleton";
 
 export default function MyListLoading() {
   return (
-    <div className="bg-black min-h-dvh text-white">
+    <div className="bg-black min-h-svh text-white">
       <Navbar />
       <main className="max-w-[1800px] mx-auto px-4 md:px-8 pt-24 sm:pt-28 pb-16 animate-pulse">
         {/* HEADER SKELETON */}

@@ -3,7 +3,7 @@ import { GridSkeleton } from "@/components/ui/GridSkeleton";
 
 export default function RootLoading() {
   return (
-    <div className="min-h-dvh bg-black text-white flex flex-col pt-20 pb-20 px-4 sm:px-6 md:px-10 lg:px-12 max-w-[1800px] mx-auto w-full space-y-8 animate-pulse">
+    <div className="min-h-svh bg-black text-white flex flex-col pt-20 pb-20 px-4 sm:px-6 md:px-10 lg:px-12 max-w-[1800px] mx-auto w-full space-y-8 animate-pulse">
       {/* Top Banner Skeleton */}
       <div className="h-36 sm:h-56 w-full bg-zinc-900/60 rounded-3xl" />
 

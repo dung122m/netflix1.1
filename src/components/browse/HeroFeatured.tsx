@@ -286,7 +286,7 @@ const HeroFeaturedInner: React.FC<{ movies?: HeroMovie[] }> = ({
   return (
     <section
       ref={heroRef}
-      className="hero-cinema-section keep-dark-cinema relative h-[68dvh] sm:h-[75dvh] md:h-[82dvh] min-h-[460px] sm:min-h-[540px] max-h-[850px] w-full overflow-hidden bg-black select-none group/hero"
+      className="hero-cinema-section keep-dark-cinema relative h-[68svh] sm:h-[75svh] md:h-[82svh] min-h-[460px] sm:min-h-[540px] max-h-[850px] w-full overflow-hidden bg-black select-none group/hero"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={handleTouchStart}

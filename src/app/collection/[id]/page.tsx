@@ -65,7 +65,7 @@ export default async function CollectionDetailPage({
   const collection = await getCachedPublicCollection(id, userId);
 
   return (
-    <div className="page-cinema-container min-h-dvh flex flex-col justify-between bg-black text-white w-full max-w-full overflow-x-clip">
+    <div className="page-cinema-container min-h-svh flex flex-col justify-between bg-black text-white w-full max-w-full overflow-x-clip">
       <div>
         <Navbar />
         <main className="w-full">

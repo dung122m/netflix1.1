@@ -26,10 +26,11 @@ export function createResilientHlsConfig(options: HlsCoreConfigOptions): Partial
     return {
       enableWorker: true,
       lowLatencyMode: options.lowLatency ?? true,
+      // Chỉ dùng liveSyncDurationCount để chọn điểm bắt đầu khi mới mở luồng;
+      // không đặt liveMaxLatencyDurationCount hay maxLiveSyncPlaybackRate để Hls.js
+      // không tự ý kéo/tua vọt người xem về Live Edge sau khi họ tua lùi hoặc tạm dừng.
       liveSyncDurationCount: 3,
-      liveMaxLatencyDurationCount: 6,
-      maxLiveSyncPlaybackRate: 1.1,
-      backBufferLength: 15,
+      backBufferLength: 90,
       maxBufferLength: options.maxBufferLength ?? 12,
       maxMaxBufferLength: options.maxMaxBufferLength ?? 20,
       maxBufferSize: options.maxBufferSize ?? 15 * 1000 * 1000,

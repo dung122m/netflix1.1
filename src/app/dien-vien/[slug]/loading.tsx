@@ -3,7 +3,7 @@ import { GridSkeleton } from "@/components/ui/GridSkeleton";
 
 export default function ActorDetailLoading() {
   return (
-    <div className="min-h-dvh bg-[#050505] text-zinc-100 flex flex-col font-sans antialiased overflow-x-clip animate-pulse">
+    <div className="min-h-svh bg-[#050505] text-zinc-100 flex flex-col font-sans antialiased overflow-x-clip animate-pulse">
       {/* AMBIENT GLOW */}
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-[1800px] h-[550px] bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(229,9,20,0.12),rgba(0,0,0,0))] pointer-events-none -z-10" />
 

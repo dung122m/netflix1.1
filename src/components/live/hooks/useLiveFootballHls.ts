@@ -14,6 +14,7 @@ import {
   createResilientHls,
   teardownHlsAndMedia,
   playWithMutedFallback,
+  measureLiveEdgeDrift,
 } from "@/lib/player/hlsCoreEngine";
 import type { FootballMatch, StreamServer } from "@/services/live/football/service";
 import {
@@ -617,6 +618,7 @@ export function useLiveFootballHls({
     let mediaRecoveryTimestamps: number[] = [];
     let lastMediaRecoveryAt = 0;
     let lastMediaErrorCt: number | null = null;
+    let lastLatencySyncAt = 0;
 
     const onPlaybackConfirmed = () => {
       if (stallNudgeTimer) {
@@ -640,11 +642,31 @@ export function useLiveFootballHls({
       }
     };
 
+    const syncLiveDrift = (force = false) => {
+      const v = videoRef.current;
+      if (!v) return;
+      const now = Date.now();
+      if (!force && now - lastLatencySyncAt < 1000) return;
+      lastLatencySyncAt = now;
+      const { drift, isAtLiveEdge: atEdge } = measureLiveEdgeDrift(
+        v,
+        hlsRef.current,
+      );
+      setLiveLatency((prev) => (prev === drift ? prev : drift));
+      setIsAtLiveEdge((prev) => (prev === atEdge ? prev : atEdge));
+    };
+
     const onTimeUpdateCheck = () => {
       const v = videoRef.current;
-      if (v && v.currentTime > 0.05) {
+      if (!v) return;
+      if (v.currentTime > 0.05) {
         onPlaybackConfirmed();
       }
+      syncLiveDrift(false);
+    };
+
+    const onSeeked = () => {
+      syncLiveDrift(true);
     };
 
     const onWaiting = () => {
@@ -664,10 +686,21 @@ export function useLiveFootballHls({
           hlsRef.current.liveSyncPosition > 0
         ) {
           const liveSync = hlsRef.current.liveSyncPosition;
+          const hasSeekable = Boolean(
+            currentV.seekable && currentV.seekable.length > 0,
+          );
+          const hasBuffered = Boolean(
+            currentV.buffered && currentV.buffered.length > 0,
+          );
+          const minValidStart = hasSeekable
+            ? hasBuffered
+              ? Math.min(currentV.seekable.start(0), currentV.buffered.start(0))
+              : currentV.seekable.start(0)
+            : hasBuffered
+              ? currentV.buffered.start(0)
+              : 0;
           const isOutsideSeekable =
-            currentV.seekable &&
-            currentV.seekable.length > 0 &&
-            currentV.currentTime < currentV.seekable.start(0);
+            (hasSeekable || hasBuffered) && currentV.currentTime < minValidStart;
           const isAheadOfLiveEdge = currentV.currentTime > liveSync + 2;
 
           if (isOutsideSeekable || isAheadOfLiveEdge) {
@@ -676,7 +709,7 @@ export function useLiveFootballHls({
             setLiveLatency(0);
             hlsRef.current.startLoad();
           } else {
-            hlsRef.current.startLoad();
+            hlsRef.current.startLoad(currentV.currentTime);
           }
         }
       }, 1800);
@@ -684,6 +717,7 @@ export function useLiveFootballHls({
 
     video.addEventListener("playing", onPlaybackConfirmed);
     video.addEventListener("timeupdate", onTimeUpdateCheck);
+    video.addEventListener("seeked", onSeeked);
     video.addEventListener("progress", recordMediaProgress);
     video.addEventListener("waiting", onWaiting);
 
@@ -751,12 +785,18 @@ export function useLiveFootballHls({
         if (data.fatal) {
           switch (data.type) {
             case Hls.ErrorTypes.NETWORK_ERROR: {
-              const isOutsideSeekable =
-                videoRef.current &&
-                videoRef.current.seekable &&
-                videoRef.current.seekable.length > 0 &&
-                videoRef.current.currentTime <
-                  videoRef.current.seekable.start(0);
+              const v = videoRef.current;
+              const minValidStart =
+                v?.seekable && v.seekable.length > 0
+                  ? v.buffered && v.buffered.length > 0
+                    ? Math.min(v.seekable.start(0), v.buffered.start(0))
+                    : v.seekable.start(0)
+                  : v?.buffered && v.buffered.length > 0
+                    ? v.buffered.start(0)
+                    : null;
+              const isOutsideSeekable = Boolean(
+                v && minValidStart !== null && v.currentTime < minValidStart,
+              );
 
               if (
                 videoRef.current &&
@@ -911,6 +951,7 @@ export function useLiveFootballHls({
       destroyHlsInstance();
       video.removeEventListener("playing", onPlaybackConfirmed);
       video.removeEventListener("timeupdate", onTimeUpdateCheck);
+      video.removeEventListener("seeked", onSeeked);
       video.removeEventListener("progress", recordMediaProgress);
       video.removeEventListener("waiting", onWaiting);
       if (onNativeLoadedMetadata) {

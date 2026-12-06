@@ -139,6 +139,135 @@ export function calculateStringSimilarity(s1: string, s2: string): number {
   return (2.0 * intersection) / (b1.size + b2.size || 1);
 }
 
+const CLUB_LEGAL_WRAPPER_WORDS = new Set([
+  "clb", "fc", "cf", "sc", "ac", "as", "rc", "ss", "ssc", "sl", "afc", "ogc",
+  "fk", "sk", "bk", "cd", "ca", "ud", "sd", "ad", "sv", "tsv", "fsv", "vfb",
+  "vfl", "ksv", "bsc", "club", "clube", "dtqg", "dt",
+]);
+
+const TOKEN_ABBREVIATION_EXPANSIONS: Record<string, string> = {
+  ath: "athletic",
+  atl: "atletico",
+  dep: "deportivo",
+  man: "manchester",
+  utd: "united",
+  st: "saint",
+  int: "inter",
+  sp: "sporting",
+  oly: "olympique",
+};
+
+const GENERIC_SHARED_CLUB_WORDS = new Set([
+  "real",
+  "inter",
+  "milan",
+  "atletico",
+  "athletic",
+  "sporting",
+  "manchester",
+  "sheffield",
+  "bristol",
+  "newcastle",
+  "borussia",
+  "olympique",
+  "dinamo",
+  "dynamo",
+  "madrid",
+  "moscow",
+  "lisbon",
+  "seville",
+  "sevilla",
+  "munich",
+  "united",
+  "city",
+]);
+
+function extractComparableClubTokens(name: string): string[] {
+  if (!name) return [];
+  const clean = name
+    .toLowerCase()
+    .replace(/[đĐ]/g, "d")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\[[^\]]*\]/g, " ")
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const expanded = clean
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((t) => TOKEN_ABBREVIATION_EXPANSIONS[t] || t);
+  const filtered = expanded.filter((t) => t.length >= 2 && !CLUB_LEGAL_WRAPPER_WORDS.has(t));
+  return filtered.length > 0 ? filtered : expanded;
+}
+
+function areClubTokensRoughlyAligned(tA: string, tB: string): boolean {
+  if (tA === tB) return true;
+  if (tA.length >= 4 && tB.length >= 4 && tA.slice(0, 4) === tB.slice(0, 4)) {
+    return true;
+  }
+  return calculateStringSimilarity(tA, tB) >= 0.72;
+}
+
+function isTokenAndFuzzyPairMatch(rawA: string, rawB: string): boolean {
+  const keyA = normalizeClubKey(rawA);
+  const keyB = normalizeClubKey(rawB);
+  if (keyA && keyB && keyA === keyB) return true;
+
+  // Guard: không ghép 2 CLB chung tiền tố/tên thành phố nhưng có định danh xung đột
+  // (Real Madrid vs Real Sociedad, Manchester City vs Manchester United, Atletico Madrid vs Real Madrid, Spartak Moscow vs Dynamo Moscow)
+  const tokensA = extractComparableClubTokens(rawA);
+  const tokensB = extractComparableClubTokens(rawB);
+  if (tokensA.length > 0 && tokensB.length > 0) {
+    const sharedTokens = tokensA.filter((t) => tokensB.includes(t));
+    const unmatchedA = tokensA.filter((t) => !tokensB.includes(t));
+    const unmatchedB = tokensB.filter((t) => !tokensA.includes(t));
+
+    const hasOnlyGenericShared =
+      sharedTokens.length > 0 &&
+      sharedTokens.every((t) => GENERIC_SHARED_CLUB_WORDS.has(t)) &&
+      (unmatchedA.length > 0 || unmatchedB.length > 0);
+    if (hasOnlyGenericShared) {
+      return false;
+    }
+
+    const hasConflictingUnshared =
+      unmatchedA.length > 0 &&
+      unmatchedB.length > 0 &&
+      unmatchedA.every((uA) => unmatchedB.every((uB) => !areClubTokensRoughlyAligned(uA, uB)));
+    if (hasConflictingUnshared) {
+      return false;
+    }
+
+    const hasDistinctiveShared = sharedTokens.some(
+      (t) => t.length >= 4 && !GENERIC_SHARED_CLUB_WORDS.has(t),
+    );
+    if (hasDistinctiveShared) {
+      return true;
+    }
+    if (
+      sharedTokens.length === Math.max(tokensA.length, tokensB.length) &&
+      sharedTokens.some((t) => t.length >= 4)
+    ) {
+      return true;
+    }
+  }
+
+  // Chuỗi con dài & độ tương đồng fuzzy cao
+  if (keyA.length >= 5 && keyB.length >= 5) {
+    if (keyA.includes(keyB) || keyB.includes(keyA)) return true;
+    if (calculateStringSimilarity(keyA, keyB) >= 0.85) return true;
+  }
+
+  // Intelligent Algorithmic Matcher (Core tokens, stemming, acronyms)
+  if (areTeamNamesMatching(rawA, rawB)) {
+    return true;
+  }
+
+  return false;
+}
+
 export function isSingleTeamMatching(nameA: string, nameB: string): boolean {
   if (!nameA || !nameB) return false;
 
@@ -163,29 +292,20 @@ export function isSingleTeamMatching(nameA: string, nameB: string): boolean {
   // 3. Canonical Team Asset match (hỗ trợ toàn bộ CLB chuẩn hóa song ngữ Anh - Việt)
   const assetA = getTeamAsset(nameA);
   const assetB = getTeamAsset(nameB);
-  if (assetA && assetB && assetA.name && assetA.name === assetB.name) {
+  if (assetA?.name && assetB?.name && assetA.name === assetB.name) {
     return true;
   }
 
-  // 4. Token overlap: Có chung từ khóa định danh cốt lõi (ví dụ ['iquique'])
-  const tokensA = extractTeamTokens(nameA);
-  const tokensB = extractTeamTokens(nameB);
-  if (tokensA.length > 0 && tokensB.length > 0) {
-    const sharedTokens = tokensA.filter((t) => tokensB.includes(t));
-    if (sharedTokens.some((t) => t.length >= 4)) {
-      return true;
+  // 4. Đối chiếu ngữ nghĩa qua cả tên gốc lẫn tên chuẩn hóa từ canonical asset
+  const candidatesA = assetA?.name && assetA.name !== nameA ? [nameA, assetA.name] : [nameA];
+  const candidatesB = assetB?.name && assetB.name !== nameB ? [nameB, assetB.name] : [nameB];
+
+  for (const candA of candidatesA) {
+    for (const candB of candidatesB) {
+      if (isTokenAndFuzzyPairMatch(candA, candB)) {
+        return true;
+      }
     }
-  }
-
-  // 4. Chuỗi con dài & độ tương đồng fuzzy cao với guard chặt chẽ
-  if (keyA.length >= 5 && keyB.length >= 5) {
-    if (keyA.includes(keyB) || keyB.includes(keyA)) return true;
-    if (calculateStringSimilarity(keyA, keyB) >= 0.85) return true;
-  }
-
-  // 5. Intelligent Algorithmic Matcher (Core tokens, stemming, acronyms)
-  if (areTeamNamesMatching(nameA, nameB)) {
-    return true;
   }
 
   return false;

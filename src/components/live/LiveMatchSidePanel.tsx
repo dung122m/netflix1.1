@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ArrowLeftRight, Clock, Activity, Search, X } from "lucide-react";
+import { Activity, Search, X } from "lucide-react";
 import type { FootballMatch } from "@/services/live/football/service";
 import { LiveMatchScore } from "@/services/live/football/types";
 import { MatchTimelineSidebar } from "./MatchTimelineSidebar";
@@ -58,49 +58,55 @@ export function LiveMatchSidePanel({
         height: sidePanelHeight ? `${Math.max(sidePanelHeight, 540)}px` : "min(580px, calc(100dvh - 200px))",
         maxHeight: sidePanelHeight ? `${Math.max(sidePanelHeight, 640)}px` : "min(680px, calc(100dvh - 160px))",
       }}
-      className="hidden lg:flex lg:col-span-5 xl:col-span-4 min-w-0 flex-col rounded-2xl bg-zinc-950/95 shadow-2xl p-3 space-y-2.5 overflow-hidden"
+      className="hidden lg:flex lg:col-span-5 xl:col-span-4 min-w-0 flex-col rounded-2xl bg-zinc-950 p-3.5 space-y-2.5 overflow-hidden shadow-xl shadow-black/50"
     >
       {/* SUB-TABS TRÊN SIDE PANEL */}
       {hasTimelineEvents ? (
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-900 shrink-0">
+        <div className="flex items-center border-b border-white/[0.08] shrink-0 gap-4 px-1">
           <button
             type="button"
             onClick={() => onTabChange("timeline")}
-            className={`flex items-center justify-center py-2 text-xs rounded-lg transition-colors text-center cursor-pointer ${
+            className={`relative py-2.5 text-xs transition-colors cursor-pointer ${
               sidePanelTab === "timeline"
-                ? "bg-white/[0.14] text-white font-semibold"
-                : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
+                ? "text-white font-semibold"
+                : "text-zinc-400 hover:text-zinc-200 font-medium"
             }`}
           >
             <span className="truncate">Diễn biến</span>
+            {sidePanelTab === "timeline" && (
+              <span className="absolute inset-x-0 bottom-0 h-0.5 bg-white rounded-full" />
+            )}
           </button>
           <button
             type="button"
             onClick={() => onTabChange("matches")}
-            className={`flex items-center justify-center py-2 text-xs rounded-lg transition-colors text-center cursor-pointer ${
+            className={`relative py-2.5 text-xs transition-colors cursor-pointer flex items-center gap-1.5 ${
               sidePanelTab === "matches"
-                ? "bg-white/[0.14] text-white font-semibold"
-                : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
+                ? "text-white font-semibold"
+                : "text-zinc-400 hover:text-zinc-200 font-medium"
             }`}
           >
-            <span className="truncate">Đổi trận ({filteredMatches.length})</span>
+            <span className="truncate">Đổi trận</span>
+            <span className="text-[11px] text-zinc-500 font-normal tabular-nums">
+              {filteredMatches.length}
+            </span>
+            {sidePanelTab === "matches" && (
+              <span className="absolute inset-x-0 bottom-0 h-0.5 bg-white rounded-full" />
+            )}
           </button>
         </div>
       ) : (
         <div className="flex items-center justify-between px-1 py-0.5 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <ArrowLeftRight className="w-3.5 h-3.5 text-netflix-red shrink-0" />
-            <span className="text-xs font-black text-white truncate">
-              Đổi trận
-            </span>
-          </div>
+          <span className="text-xs font-semibold text-white truncate">
+            Đổi trận
+          </span>
           {isSummaryLoading ? (
             <span className="flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium shrink-0">
               <Activity className="w-3 h-3 animate-spin text-netflix-red" />
               <span>Đang kiểm tra...</span>
             </span>
           ) : (
-            <span className="text-[11px] font-semibold tabular-nums text-zinc-400 shrink-0">
+            <span className="text-[11px] font-medium tabular-nums text-zinc-500 shrink-0">
               {filteredMatches.length} trận
             </span>
           )}
@@ -144,7 +150,7 @@ export function LiveMatchSidePanel({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Tìm trận, giải, BLV..."
-              className="w-full pl-8 pr-8 py-1.5 rounded-xl bg-zinc-900/90 focus:bg-zinc-900 text-base sm:text-xs text-white placeholder-zinc-400 focus:outline-none focus:ring-1 focus:ring-white/20 transition"
+              className="w-full pl-8 pr-8 py-1.5 rounded-xl bg-white/[0.05] focus:bg-white/[0.08] text-base sm:text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/20 transition"
             />
             {searchQuery && (
               <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">
@@ -163,70 +169,69 @@ export function LiveMatchSidePanel({
           </div>
 
           {/* Hàng nút lọc nhanh trạng thái trong side panel */}
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0 pb-1.5 pt-0.5">
+          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none shrink-0 pb-1 pt-0.5">
             <button
               type="button"
               onClick={() => onStatusChange("all")}
-              className={`px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap transition-colors cursor-pointer font-sans tabular-nums ${
                 selectedStatus === "all"
-                  ? "bg-white text-zinc-950 font-semibold"
-                  : "bg-zinc-900 text-zinc-400 hover:text-white font-medium"
+                  ? "bg-white/[0.12] text-white font-semibold"
+                  : "bg-transparent text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
               }`}
             >
-              Tất cả ({counts.total})
+              Tất cả · {counts.total}
             </button>
             {counts.live > 0 && (
               <button
                 type="button"
                 onClick={() => onStatusChange("live")}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap transition-colors cursor-pointer font-sans tabular-nums ${
                   selectedStatus === "live"
-                    ? "bg-white text-zinc-950 font-semibold"
-                    : "bg-zinc-900 text-zinc-300 hover:text-white font-medium"
+                    ? "bg-white/[0.12] text-white font-semibold"
+                    : "bg-transparent text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
                 }`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
-                <span>Đang live ({counts.live})</span>
+                Đang live · {counts.live}
               </button>
             )}
             {counts.upcoming > 0 && (
               <button
                 type="button"
                 onClick={() => onStatusChange("upcoming")}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap transition-colors cursor-pointer font-sans tabular-nums ${
                   selectedStatus === "upcoming"
-                    ? "bg-white text-zinc-950 font-semibold"
-                    : "bg-zinc-900 text-zinc-400 hover:text-white font-medium"
+                    ? "bg-white/[0.12] text-white font-semibold"
+                    : "bg-transparent text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
                 }`}
               >
-                <span>Sắp đá ({counts.upcoming})</span>
+                Sắp đá · {counts.upcoming}
               </button>
             )}
           </div>
 
-          {/* Danh sách thẻ trận cuộn dọc */}
+          {/* Danh sách trận cuộn dọc phẳng gọn */}
           <div
             ref={railContainerRef}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-auto px-0.5 pt-0 pb-3 pr-1 scrollbar-thin scroll-pt-12"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-auto px-0.5 pt-0 pb-3 pr-1 scrollbar-thin scroll-pt-10"
           >
             {filteredMatches.length > 0 ? (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {/* KHỐI TRẬN ĐANG TRỰC TIẾP */}
                 {liveMatchesList.length > 0 && (
                   <div>
-                    <div className="sticky top-0 z-20 -mx-0.5 -mr-1 px-3 py-2 bg-zinc-950/95 backdrop-blur-sm flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex rounded-full h-2 w-2 bg-red-500 shrink-0" />
-                        <span className="text-xs font-bold text-netflix-red">
+                    <div className="sticky top-0 z-20 px-2 py-1.5 bg-zinc-950/95 backdrop-blur-sm flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-flex rounded-full h-1.5 w-1.5 bg-netflix-red shrink-0" />
+                        <span className="text-[11px] font-semibold text-zinc-200">
                           Đang trực tiếp
                         </span>
                       </div>
-                      <span className="text-[11px] font-sans tabular-nums text-zinc-400">
-                        {liveMatchesList.length} trận
+                      <span className="text-[11px] font-sans tabular-nums text-zinc-500">
+                        {liveMatchesList.length}
                       </span>
                     </div>
 
-                    <div className="space-y-1.5 pt-1.5">
+                    <div className="space-y-0.5 pt-1">
                       {liveMatchesList.map((match) => (
                         <MatchCard
                           key={match.id}
@@ -243,20 +248,17 @@ export function LiveMatchSidePanel({
 
                 {/* KHỐI TRẬN SẮP DIỄN RA */}
                 {upcomingMatchesList.length > 0 && (
-                  <div className="mt-2.5">
-                    <div className="sticky top-0 z-20 -mx-0.5 -mr-1 px-3 py-2 bg-zinc-950/95 backdrop-blur-sm flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Clock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                        <span className="text-xs font-bold text-zinc-300">
-                          Sắp diễn ra
-                        </span>
-                      </div>
-                      <span className="text-[10px] font-semibold tabular-nums px-2 py-0.5 rounded-full bg-white/10 text-zinc-300">
-                        {upcomingMatchesList.length} trận
+                  <div>
+                    <div className="sticky top-0 z-20 px-2 py-1.5 bg-zinc-950/95 backdrop-blur-sm flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-zinc-400">
+                        Sắp diễn ra
+                      </span>
+                      <span className="text-[11px] font-sans tabular-nums text-zinc-500">
+                        {upcomingMatchesList.length}
                       </span>
                     </div>
 
-                    <div className="space-y-1.5 pt-1.5">
+                    <div className="space-y-0.5 pt-1">
                       {upcomingMatchesList.map((match) => (
                         <MatchCard
                           key={match.id}

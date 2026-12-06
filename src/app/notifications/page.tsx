@@ -11,12 +11,12 @@ export const metadata: Metadata = {
 
 export default function NotificationsPage() {
   return (
-    <div className="min-h-dvh bg-black text-white flex flex-col selection:bg-netflix-red selection:text-white">
+    <div className="min-h-svh bg-black text-white flex flex-col selection:bg-netflix-red selection:text-white">
       <Navbar />
       <main className="flex-1 w-full pt-20 sm:pt-24 pb-16">
         <Suspense
           fallback={
-            <div className="min-h-[50dvh] flex flex-col items-center justify-center">
+            <div className="min-h-[50svh] flex flex-col items-center justify-center">
               <div className="w-8 h-8 border-2 border-white/20 border-t-netflix-red rounded-full animate-spin mb-3" />
               <p className="text-xs text-zinc-500">Đang tải...</p>
             </div>

@@ -10,7 +10,6 @@ import {
   ChevronUp,
   Copy,
   LayoutGrid,
-  Radio,
 } from "lucide-react";
 import type { StreamServer } from "@/services/live/football/service";
 import {
@@ -105,19 +104,21 @@ export function LiveServerSection({
   }, [selectedServerIndex, isGridView, checkChipsScroll]);
 
   return (
-    <div className="keep-dark-cinema rounded-2xl sm:rounded-3xl bg-zinc-900/95 p-3.5 sm:p-5 shadow-xl space-y-3 w-full min-w-0">
-      <div className="flex items-center justify-between gap-3 pb-2.5">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <span className="flex items-center gap-1.5 text-zinc-200 font-bold text-xs sm:text-sm">
-            <Radio className="w-3.5 h-3.5 text-netflix-red shrink-0" />
-            <span>Nguồn phát</span>
-            <span className="text-[10px] sm:text-xs px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 font-bold tabular-nums">
-              {availableServers.length}
-            </span>
+    <section
+      aria-label="Nguồn phát"
+      className="keep-dark-cinema rounded-2xl bg-zinc-900/75 p-4 sm:p-5 shadow-lg shadow-black/40 space-y-3.5 w-full min-w-0"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-baseline gap-2 min-w-0 flex-1">
+          <h3 className="text-sm font-semibold text-white tracking-tight">
+            Nguồn phát
+          </h3>
+          <span className="text-xs font-medium text-zinc-500 tabular-nums">
+            {availableServers.length}
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+        <div className="flex items-center gap-1 flex-shrink-0">
           {availableServers.length > 1 && (
             <Tooltip
               content={isGridView ? "Thu gọn dạng hàng" : "Mở rộng dạng lưới"}
@@ -126,20 +127,20 @@ export function LiveServerSection({
               <button
                 type="button"
                 onClick={() => setIsGridView((prev) => !prev)}
-                className="flex items-center gap-1 text-[11px] font-bold text-zinc-300 hover:text-white bg-white/5 hover:bg-white/10 px-2.5 py-1.5 rounded-xl transition cursor-pointer"
+                className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
                 aria-label={
                   isGridView ? "Thu gọn dạng hàng" : "Mở rộng dạng lưới"
                 }
               >
                 {isGridView ? (
                   <>
-                    <ChevronUp className="w-3 h-3 text-netflix-red" />
+                    <ChevronUp className="w-3.5 h-3.5" />
                     <span>Dạng hàng</span>
                   </>
                 ) : (
                   <>
-                    <LayoutGrid className="w-3 h-3 text-netflix-red" />
-                    <span>Lưới ({availableServers.length})</span>
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <span>Dạng lưới</span>
                   </>
                 )}
               </button>
@@ -147,16 +148,16 @@ export function LiveServerSection({
           )}
 
           {!isGridView && availableServers.length > 3 && (
-            <div className="hidden sm:flex items-center gap-1 bg-white/5 p-0.5 rounded-xl">
+            <div className="hidden sm:flex items-center gap-0.5 mr-0.5">
               <Tooltip content="Cuộn sang trái" side="top">
                 <button
                   type="button"
                   onClick={() => handleScrollChipsBy(-260)}
                   disabled={!canScrollChipsLeft}
-                  className="w-6 h-6 rounded-lg hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent text-zinc-300 hover:text-white flex items-center justify-center transition cursor-pointer"
+                  className="w-7 h-7 rounded-lg hover:bg-white/[0.06] disabled:opacity-25 disabled:hover:bg-transparent text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
                   aria-label="Cuộn sang trái"
                 >
-                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <ChevronLeft className="w-4 h-4" />
                 </button>
               </Tooltip>
               <Tooltip content="Cuộn sang phải" side="top">
@@ -164,10 +165,10 @@ export function LiveServerSection({
                   type="button"
                   onClick={() => handleScrollChipsBy(260)}
                   disabled={!canScrollChipsRight}
-                  className="w-6 h-6 rounded-lg hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent text-zinc-300 hover:text-white flex items-center justify-center transition cursor-pointer"
+                  className="w-7 h-7 rounded-lg hover:bg-white/[0.06] disabled:opacity-25 disabled:hover:bg-transparent text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
                   aria-label="Cuộn sang phải"
                 >
-                  <ChevronRight className="w-3.5 h-3.5" />
+                  <ChevronRight className="w-4 h-4" />
                 </button>
               </Tooltip>
             </div>
@@ -182,7 +183,7 @@ export function LiveServerSection({
               type="button"
               onClick={onCopyStream}
               aria-label="Sao chép link stream trực tiếp"
-              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-zinc-300 hover:text-white transition cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
+              className="h-8 px-2.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium"
             >
               {copied ? (
                 <>
@@ -203,13 +204,13 @@ export function LiveServerSection({
       </div>
 
       {availableServers.length === 0 ? (
-        <div className="py-4 px-3 text-center rounded-xl bg-red-950/20 text-zinc-400 text-xs flex flex-col items-center justify-center gap-2">
-          <AlertCircle className="w-5 h-5 text-red-500" />
+        <div className="py-5 px-3 text-center rounded-xl bg-white/[0.03] text-zinc-400 text-xs flex flex-col items-center justify-center gap-2">
+          <AlertCircle className="w-4 h-4 text-zinc-500" />
           <span>Không có nguồn phát khả dụng</span>
         </div>
       ) : isGridView ? (
         <div className="w-full min-w-0">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 sm:gap-2 w-full min-w-0 pt-0.5 px-0.5 sm:max-h-72 sm:overflow-y-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 sm:gap-2 w-full min-w-0 sm:max-h-72 sm:overflow-y-auto scrollbar-thin">
             {availableServers.map((s, idx) => {
               const isSelected = currentServer?.url === s.url;
               const qualityBadge = getSourceQuality(s);
@@ -222,35 +223,34 @@ export function LiveServerSection({
                   key={`${toCanonicalSourceUrl(s.url) || "sv"}-${idx}`}
                   type="button"
                   onClick={() => onSelectServer(s)}
-                  className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all items-center justify-between gap-2 cursor-pointer text-left min-w-0 ${
+                  className={`px-3.5 py-2.5 rounded-xl text-xs transition-colors items-center justify-between gap-2.5 cursor-pointer text-left min-w-0 ${
                     isHiddenOnMobile ? "hidden sm:flex" : "flex"
                   } ${
                     isSelected
-                      ? "bg-red-950/80 text-white shadow-md shadow-black/50"
-                      : "bg-white/[0.06] text-zinc-300 hover:text-white hover:bg-white/10"
+                      ? "bg-white/[0.12] text-white font-semibold ring-1 ring-white/25"
+                      : "bg-white/[0.04] text-zinc-300 font-medium hover:text-white hover:bg-white/[0.08]"
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1 truncate">
-                    <span
-                      className={`w-2 h-2 rounded-full shrink-0 ${
-                        isSelected
-                          ? "bg-red-400 animate-pulse"
-                          : "bg-emerald-400"
-                      }`}
-                    />
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    {isSelected && (
+                      <span
+                        className="w-1.5 h-1.5 rounded-full bg-netflix-red shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
                     <span className="truncate">{cleanName}</span>
                   </div>
 
                   {qualityBadge && (
                     <span
-                      className={`shrink-0 px-1.5 py-0.5 text-[9px] font-black rounded tracking-wider ${
+                      className={`shrink-0 text-[10.5px] tracking-wide font-sans tabular-nums ${
                         qualityBadge === "FHD"
                           ? isSelected
-                            ? "bg-amber-500/25 text-amber-300"
-                            : "bg-amber-500/15 text-amber-300"
+                            ? "text-white font-semibold"
+                            : "text-zinc-300 font-semibold"
                           : isSelected
-                            ? "bg-sky-500/25 text-sky-300"
-                            : "bg-sky-500/15 text-sky-300"
+                            ? "text-zinc-300 font-medium"
+                            : "text-zinc-500 font-medium"
                       }`}
                     >
                       {qualityBadge}
@@ -265,16 +265,16 @@ export function LiveServerSection({
             <button
               type="button"
               onClick={() => setShowAllMobileServers((prev) => !prev)}
-              className="sm:hidden w-full py-2.5 mt-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-zinc-300 hover:text-white transition flex items-center justify-center gap-1.5 cursor-pointer"
+              className="sm:hidden w-full py-2.5 mt-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-xs font-medium text-zinc-300 hover:text-white transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
               {showAllMobileServers ? (
                 <>
-                  <span>Thu gọn nguồn phát</span>
+                  <span>Thu gọn</span>
                   <ChevronUp className="w-3.5 h-3.5 text-zinc-400" />
                 </>
               ) : (
                 <>
-                  <span>Xem thêm ({availableServers.length - 6} nguồn khác)</span>
+                  <span>Xem thêm {availableServers.length - 6} nguồn</span>
                   <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
                 </>
               )}
@@ -293,7 +293,7 @@ export function LiveServerSection({
                 <button
                   type="button"
                   onClick={() => handleScrollChipsBy(-280)}
-                  className="w-7 h-7 rounded-full bg-zinc-800/95 hover:bg-zinc-700 text-white shadow-xl flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer"
+                  className="w-7 h-7 rounded-full bg-zinc-800/95 hover:bg-zinc-700 text-white shadow-xl flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
                   aria-label="Cuộn sang trái"
                 >
                   <ChevronLeft className="w-4 h-4 text-zinc-200" />
@@ -306,7 +306,7 @@ export function LiveServerSection({
             ref={chipsContainerRef}
             onScroll={checkChipsScroll}
             onWheel={handleChipsWheel}
-            className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-1 px-0.5 w-full min-w-0 touch-pan-x touch-pan-y scroll-smooth"
+            className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-0.5 w-full min-w-0 touch-pan-x touch-pan-y scroll-smooth"
           >
             {availableServers.map((s, idx) => {
               const isSelected = currentServer?.url === s.url;
@@ -319,28 +319,29 @@ export function LiveServerSection({
                   ref={isSelected ? activeChipRef : null}
                   type="button"
                   onClick={() => onSelectServer(s)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all flex items-center gap-2 cursor-pointer ${
+                  className={`px-3.5 py-2 rounded-xl text-xs whitespace-nowrap shrink-0 transition-colors flex items-center gap-2 cursor-pointer ${
                     isSelected
-                      ? "bg-red-950/80 text-white shadow-md shadow-black/50"
-                      : "bg-white/[0.06] text-zinc-300 hover:text-white hover:bg-white/10"
+                      ? "bg-white/[0.12] text-white font-semibold ring-1 ring-white/25"
+                      : "bg-white/[0.04] text-zinc-300 font-medium hover:text-white hover:bg-white/[0.08]"
                   }`}
                 >
-                  <span
-                    className={`w-2 h-2 rounded-full shrink-0 ${
-                      isSelected ? "bg-red-400 animate-pulse" : "bg-emerald-400"
-                    }`}
-                  />
+                  {isSelected && (
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-netflix-red shrink-0"
+                      aria-hidden="true"
+                    />
+                  )}
                   <span>{cleanName}</span>
                   {qualityBadge && (
                     <span
-                      className={`px-1.5 py-0.5 text-[9px] font-black rounded tracking-wider ${
+                      className={`text-[10.5px] tracking-wide font-sans tabular-nums ${
                         qualityBadge === "FHD"
                           ? isSelected
-                            ? "bg-amber-500/25 text-amber-300"
-                            : "bg-amber-500/15 text-amber-300"
+                            ? "text-white font-semibold"
+                            : "text-zinc-300 font-semibold"
                           : isSelected
-                            ? "bg-sky-500/25 text-sky-300"
-                            : "bg-sky-500/15 text-sky-300"
+                            ? "text-zinc-300 font-medium"
+                            : "text-zinc-500 font-medium"
                       }`}
                     >
                       {qualityBadge}
@@ -361,7 +362,7 @@ export function LiveServerSection({
                 <button
                   type="button"
                   onClick={() => handleScrollChipsBy(280)}
-                  className="w-7 h-7 rounded-full bg-zinc-800/95 hover:bg-zinc-700 text-white shadow-xl flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer"
+                  className="w-7 h-7 rounded-full bg-zinc-800/95 hover:bg-zinc-700 text-white shadow-xl flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
                   aria-label="Cuộn sang phải"
                 >
                   <ChevronRight className="w-4 h-4 text-zinc-200" />
@@ -371,7 +372,7 @@ export function LiveServerSection({
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 

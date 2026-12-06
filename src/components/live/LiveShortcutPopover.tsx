@@ -60,7 +60,7 @@ export function LiveShortcutPopover({ mode = "football" }: LiveShortcutPopoverPr
       `}</style>
       <div className="relative hidden lg:inline-flex items-center live-shortcut-popover">
         {/* Nút trigger nhỏ gọn (Icon-only, đồng bộ với PiP & Fullscreen) */}
-        <Tooltip content="Xem hướng dẫn phím tắt (Hotkeys)" side="top" align="end">
+        <Tooltip content="Phím tắt" side="top" align="end" offset="player">
           <button
             ref={buttonRef}
             type="button"

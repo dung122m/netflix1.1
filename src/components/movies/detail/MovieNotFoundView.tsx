@@ -5,7 +5,7 @@ import { Footer } from "@/components/layout/Footer";
 
 export function MovieNotFoundView() {
   return (
-    <div className="min-h-dvh bg-black text-white flex flex-col justify-between selection:bg-netflix-red selection:text-white">
+    <div className="min-h-svh bg-black text-white flex flex-col justify-between selection:bg-netflix-red selection:text-white">
       <Navbar />
       <main className="flex-1 flex items-center justify-center px-4 py-20">
         <div className="max-w-md w-full text-center space-y-6 animate-in fade-in zoom-in-95 duration-300">

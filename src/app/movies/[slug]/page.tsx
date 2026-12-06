@@ -164,7 +164,7 @@ export default async function MovieDetail({
   const initialRecommendations = await getCachedMovieRecommendationsFast(recPayload, 120);
 
   return (
-    <div className="page-cinema-container min-h-dvh pb-0 lg:pb-0 w-full max-w-full overflow-x-clip">
+    <div className="page-cinema-container min-h-svh pb-0 lg:pb-0 w-full max-w-full overflow-x-clip">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

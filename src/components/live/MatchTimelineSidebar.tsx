@@ -417,15 +417,15 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col space-y-2 overflow-hidden">
-      {/* 1. MINI STATS WIDGET PHÍA TRÊN CÙNG (~70px, CỐ ĐỊNH PHẲNG) */}
+    <div className="flex-1 min-h-0 flex flex-col space-y-2.5 overflow-hidden pt-1">
+      {/* 1. THỐNG KÊ NHANH PHẲNG (KHÔNG BỌC KHUNG THẺ CON LỒNG NHAU) */}
       {hasStats && (
-        <div className="px-2.5 py-2 rounded-xl bg-white/[0.04] space-y-2 shrink-0">
+        <div className="px-1 pb-2.5 border-b border-white/[0.06] space-y-2.5 shrink-0">
           {/* Thanh tỉ lệ kiểm soát bóng kèm Tên & Logo hai đội */}
           {possessionStat && (
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <div className="grid grid-cols-[1fr_auto_1fr] items-center text-[11px] font-sans leading-4 select-none">
-                {/* Đội nhà (Màu đỏ) */}
+                {/* Đội nhà */}
                 <div className="flex items-center gap-1.5 min-w-0 justify-start leading-4">
                   {homeTeamLogo && (
                     /* eslint-disable-next-line @next/next/no-img-element */
@@ -439,28 +439,28 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
                     />
                   )}
                   <span
-                    className="font-bold text-rose-400 truncate text-[11px] leading-4"
+                    className="font-semibold text-zinc-200 truncate text-[11px] leading-4"
                     title={homeTeamName}
                   >
                     {homeTeamName}
                   </span>
-                  <span className="font-black text-rose-400 tabular-nums shrink-0 text-[11px] leading-4">
+                  <span className="font-semibold text-rose-400 tabular-nums shrink-0 text-[11px] leading-4">
                     {possessionStat.homeValue}%
                   </span>
                 </div>
 
-                {/* Nhãn Kiểm soát căn giữa tuyệt đối, cùng font-size và line-height để khóa chặt baseline ngang */}
-                <span className="text-[11px] leading-4 text-zinc-400 font-medium shrink-0 px-2 text-center">
+                {/* Nhãn Kiểm soát */}
+                <span className="text-[11px] leading-4 text-zinc-500 font-medium shrink-0 px-2 text-center">
                   Kiểm soát
                 </span>
 
-                {/* Đội khách (Màu xanh) */}
+                {/* Đội khách */}
                 <div className="flex items-center justify-end gap-1.5 min-w-0 leading-4">
-                  <span className="font-black text-sky-400 tabular-nums shrink-0 text-[11px] leading-4">
+                  <span className="font-semibold text-sky-400 tabular-nums shrink-0 text-[11px] leading-4">
                     {possessionStat.awayValue}%
                   </span>
                   <span
-                    className="font-bold text-sky-400 truncate text-[11px] leading-4 text-right"
+                    className="font-semibold text-zinc-200 truncate text-[11px] leading-4 text-right"
                     title={awayTeamName}
                   >
                     {awayTeamName}
@@ -478,7 +478,7 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
                   )}
                 </div>
               </div>
-              <div className="w-full h-2 rounded-full bg-zinc-800/80 overflow-hidden flex">
+              <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden flex">
                 <div
                   className="h-full bg-rose-500 transition-all duration-500 rounded-l-full"
                   style={{ width: `${homePossPct}%` }}
@@ -491,12 +491,12 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
             </div>
           )}
 
-          {/* 3 chỉ số nhanh với màu Đỏ - Xanh đồng bộ từng đội */}
-          <div className="grid grid-cols-3 gap-1 pt-0.5 text-center text-[10.5px] font-sans">
+          {/* Chỉ số nhanh dạng hàng ngang phẳng, chỉ ngăn cách bằng hairline nhẹ */}
+          <div className="grid grid-cols-3 divide-x divide-white/[0.06] text-center text-[11px] font-sans">
             {shotsStat && (
-              <div className="bg-white/[0.02] py-1 px-1 rounded-lg">
-                <span className="text-zinc-500 text-[9.5px] block font-medium leading-tight">Tổng sút</span>
-                <span className="font-bold tabular-nums leading-4 block">
+              <div className="px-1">
+                <span className="text-zinc-500 text-[10px] block leading-tight">Tổng sút</span>
+                <span className="font-semibold tabular-nums leading-4 block mt-0.5 text-xs">
                   <span className="text-rose-400">{shotsStat.homeValue}</span>
                   <span className="text-zinc-600 font-normal mx-1">-</span>
                   <span className="text-sky-400">{shotsStat.awayValue}</span>
@@ -504,9 +504,9 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
               </div>
             )}
             {onTargetStat && (
-              <div className="bg-white/[0.02] py-1 px-1 rounded-lg">
-                <span className="text-zinc-500 text-[9.5px] block font-medium leading-tight">Trúng đích</span>
-                <span className="font-bold tabular-nums leading-4 block">
+              <div className="px-1">
+                <span className="text-zinc-500 text-[10px] block leading-tight">Trúng đích</span>
+                <span className="font-semibold tabular-nums leading-4 block mt-0.5 text-xs">
                   <span className="text-rose-400">{onTargetStat.homeValue}</span>
                   <span className="text-zinc-600 font-normal mx-1">-</span>
                   <span className="text-sky-400">{onTargetStat.awayValue}</span>
@@ -514,9 +514,9 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
               </div>
             )}
             {cornersStat && (
-              <div className="bg-white/[0.02] py-1 px-1 rounded-lg">
-                <span className="text-zinc-500 text-[9.5px] block font-medium leading-tight">Phạt góc</span>
-                <span className="font-bold tabular-nums leading-4 block">
+              <div className="px-1">
+                <span className="text-zinc-500 text-[10px] block leading-tight">Phạt góc</span>
+                <span className="font-semibold tabular-nums leading-4 block mt-0.5 text-xs">
                   <span className="text-rose-400">{cornersStat.homeValue}</span>
                   <span className="text-zinc-600 font-normal mx-1">-</span>
                   <span className="text-sky-400">{cornersStat.awayValue}</span>
@@ -527,89 +527,72 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
         </div>
       )}
 
-      {/* 2. HEADER ĐIỀU HƯỚNG & BỘ LỌC (PHẲNG, RÕ RÀNG, DỄ CHUYỂN ĐỔI) */}
-      <div className="flex items-center justify-between px-1 shrink-0 gap-1.5 pt-0.5">
-        {/* Nút lọc Chế độ xem: Sự kiện chính vs Tất cả */}
-        <div className="flex items-center gap-1 bg-white/5 p-0.5 rounded-lg shrink-0">
+      {/* 2. THANH LỌC & SẮP XẾP TỐI GIẢN */}
+      <div className="flex items-center justify-between px-1 shrink-0 gap-2 text-[11px]">
+        <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
             onClick={() => setViewMode("events")}
-            className={`px-2.5 py-1 rounded-md text-[11px] transition-colors flex items-center gap-1 cursor-pointer ${viewMode === "events"
-              ? "bg-white/[0.14] text-white font-semibold"
-              : "text-zinc-400 hover:text-white font-medium"
-              }`}
+            className={`py-0.5 transition-colors flex items-center gap-1 cursor-pointer ${
+              viewMode === "events"
+                ? "text-white font-semibold"
+                : "text-zinc-500 hover:text-zinc-300 font-medium"
+            }`}
           >
-            <span>Sự kiện ({events.length})</span>
+            <span>Sự kiện</span>
+            <span className="tabular-nums text-zinc-500">({events.length})</span>
           </button>
 
           {commentary.length > 0 && (
             <button
               type="button"
               onClick={() => setViewMode("all")}
-              className={`px-2.5 py-1 rounded-md text-[11px] transition-colors flex items-center gap-1 cursor-pointer ${viewMode === "all"
-                ? "bg-white/[0.14] text-white font-semibold"
-                : "text-zinc-400 hover:text-white font-medium"
-                }`}
+              className={`py-0.5 transition-colors cursor-pointer ${
+                viewMode === "all"
+                  ? "text-white font-semibold"
+                  : "text-zinc-500 hover:text-zinc-300 font-medium"
+              }`}
             >
-              <span>Tất cả</span>
+              Tất cả
             </button>
           )}
 
           {loading && hasData && (
-            <span className="flex items-center gap-1 text-[10px] text-zinc-400 font-medium pl-1">
-              <Activity className="w-2.5 h-2.5 animate-spin text-netflix-red" />
-            </span>
+            <Activity className="w-3 h-3 animate-spin text-netflix-red" />
           )}
         </div>
 
-        {/* Nút làm mới diễn biến tức thì + Thứ tự Mới nhất / Cũ nhất */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setSortOrder((prev) => (prev === "newest" ? "oldest" : "newest"))}
+            className="text-[11px] font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer"
+          >
+            {sortOrder === "newest" ? "Mới nhất" : "Cũ nhất"}
+          </button>
+
           <button
             type="button"
             onClick={handleManualRefresh}
             disabled={isManualRefreshing || loading}
             title="Làm mới diễn biến"
-            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition cursor-pointer disabled:opacity-50"
+            className="p-1 text-zinc-500 hover:text-white transition-colors cursor-pointer disabled:opacity-50"
             aria-label="Làm mới diễn biến"
           >
             <RotateCw
-              className={`w-3 h-3 ${isManualRefreshing || (loading && hasData)
-                ? "animate-spin text-netflix-red"
-                : ""
-                }`}
+              className={`w-3 h-3 ${
+                isManualRefreshing || (loading && hasData) ? "animate-spin text-netflix-red" : ""
+              }`}
             />
           </button>
-
-          <div className="flex items-center gap-0.5 bg-white/5 p-0.5 rounded-lg shrink-0">
-            <button
-              type="button"
-              onClick={() => setSortOrder("newest")}
-              className={`px-2 py-1 rounded-md text-[10.5px] font-bold transition cursor-pointer ${sortOrder === "newest"
-                ? "bg-white/15 text-white"
-                : "text-zinc-400 hover:text-white"
-                }`}
-            >
-              Mới nhất
-            </button>
-            <button
-              type="button"
-              onClick={() => setSortOrder("oldest")}
-              className={`px-2 py-1 rounded-md text-[10.5px] font-bold transition cursor-pointer ${sortOrder === "oldest"
-                ? "bg-white/15 text-white"
-                : "text-zinc-400 hover:text-white"
-                }`}
-            >
-              Cũ nhất
-            </button>
-          </div>
         </div>
       </div>
 
-      {/* 3. DANH SÁCH DIỄN BIẾN PHẲNG (TUYỆT ĐỐI KHÔNG DÙNG THẺ HỘP LỒNG NHAU) */}
+      {/* 3. DANH SÁCH DIỄN BIẾN PHẲNG */}
       {displayedList.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-zinc-500 space-y-2">
           <Clock className="w-8 h-8 text-zinc-600 stroke-[1.5]" />
-          <p className="text-xs font-bold text-zinc-300 font-sans">
+          <p className="text-xs font-semibold text-zinc-300 font-sans">
             Chưa có diễn biến
           </p>
           <p className="text-[11px] text-zinc-500 max-w-[200px] font-sans leading-relaxed">
@@ -619,28 +602,22 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
       ) : (
         <div
           ref={scrollRef}
-          className="flex-1 min-h-0 overflow-y-auto pr-1 divide-y divide-white/[0.04] scrollbar-thin"
+          className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-0.5 scrollbar-thin"
         >
           {displayedList.map((item) => {
-            // A. NẾU LÀ SỰ KIỆN CHÍNH THỨC (Bàn thắng, Thẻ, Thay người từ events - Flat Row)
+            // A. SỰ KIỆN CHÍNH THỨC (Bàn thắng, Thẻ, Thay người)
             if (item.isKeyEvent) {
               return (
                 <div
                   key={item.id}
-                  className={`flex items-start gap-2.5 py-2.5 px-2 hover:bg-white/[0.02] transition text-xs ${
-                    item.type === "goal"
-                      ? "bg-rose-500/[0.04]"
-                      : item.type === "missed-penalty"
-                        ? "bg-rose-500/[0.06]"
-                        : ""
+                  className={`flex items-start gap-2.5 py-2 px-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-xs ${
+                    item.type === "goal" ? "bg-white/[0.04]" : ""
                   }`}
                 >
-                  {/* Phút */}
-                  <span className="w-8 shrink-0 text-right font-sans font-black tabular-nums text-amber-400 pt-0.5">
+                  <span className="w-8 shrink-0 text-right font-sans font-semibold tabular-nums text-zinc-200 pt-0.5">
                     {item.timeDisplay}
                   </span>
 
-                  {/* Icon sự kiện (phẳng, không có viền hộp) */}
                   <div className="w-4 h-4 shrink-0 flex items-center justify-center pt-0.5">
                     {item.type === "goal" && <SoccerBallIcon className="w-4 h-4" />}
                     {item.type === "missed-penalty" && <MissedPenaltyIcon className="w-4 h-4" />}
@@ -649,11 +626,10 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
                     {item.type === "substitution" && <FotmobSubSwapIcon className="w-4 h-4" />}
                   </div>
 
-                  {/* Chi tiết nội dung */}
                   <div className="flex-1 min-w-0">
                     {item.title ? (
                       <>
-                        <p className="text-xs font-bold text-white font-sans leading-snug">
+                        <p className="text-xs font-semibold text-white font-sans leading-snug">
                           {item.title}
                         </p>
                         {item.subtitle && (
@@ -663,8 +639,9 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
                         )}
                         {item.teamLabel && (
                           <p
-                            className={`text-[10px] font-semibold tracking-wide uppercase truncate font-sans mt-0.5 leading-none ${item.isHome ? "text-rose-400" : "text-sky-400"
-                              }`}
+                            className={`text-[10px] font-medium truncate font-sans mt-0.5 leading-none ${
+                              item.isHome ? "text-rose-400/90" : "text-sky-400/90"
+                            }`}
                           >
                             {item.teamLabel}
                           </p>
@@ -672,18 +649,13 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
                       </>
                     ) : (
                       <p
-                        className={`text-xs font-sans leading-relaxed ${item.type === "goal"
-                          ? "font-bold text-white"
-                          : item.type === "missed-penalty"
-                            ? "text-rose-200/90 font-medium"
-                            : item.type === "yellow-card"
-                              ? "text-amber-200/90"
-                              : item.type === "red-card"
-                                ? "text-rose-300 font-bold"
-                                : item.type === "substitution"
-                                  ? "text-sky-200/90"
-                                  : "text-zinc-200"
-                          }`}
+                        className={`text-xs font-sans leading-relaxed ${
+                          item.type === "goal"
+                            ? "font-semibold text-white"
+                            : item.type === "red-card"
+                              ? "text-rose-300 font-medium"
+                              : "text-zinc-200"
+                        }`}
                       >
                         {item.text}
                       </p>
@@ -693,16 +665,16 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
               );
             }
 
-            // B. NẾU LÀ DÒNG BÌNH LUẬN THƯỜNG (Text phẳng nhẹ nhàng)
+            // B. DIỄN BIẾN BÌNH LUẬN THƯỜNG (Chữ nhẹ, phút trung tính để làm nổi bật sự kiện chính)
             return (
               <div
                 key={item.id}
-                className="flex items-start gap-2.5 py-2 px-2 hover:bg-white/[0.02] transition text-xs"
+                className="flex items-start gap-2.5 py-1.5 px-1.5 rounded-lg hover:bg-white/[0.03] transition-colors text-xs"
               >
-                <span className="w-8 shrink-0 text-right font-sans font-bold tabular-nums text-amber-400/90 pt-0.5">
+                <span className="w-8 shrink-0 text-right font-sans font-medium tabular-nums text-zinc-500 pt-0.5">
                   {item.timeDisplay}
                 </span>
-                <p className="text-zinc-300 leading-relaxed flex-1 font-sans">{item.text}</p>
+                <p className="text-zinc-300/90 leading-relaxed flex-1 font-sans">{item.text}</p>
               </div>
             );
           })}

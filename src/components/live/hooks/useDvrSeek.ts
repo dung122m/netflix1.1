@@ -2,7 +2,10 @@
 
 import { useRef, useCallback, useEffect, type RefObject } from "react";
 import type Hls from "hls.js";
-import { calculateLiveLatency } from "@/services/live/shared/liveBufferHelper";
+import {
+  calculateLiveLatency,
+  getForwardBuffer,
+} from "@/services/live/shared/liveBufferHelper";
 
 export interface UseDvrSeekOptions {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -28,6 +31,81 @@ export interface UseDvrSeekOptions {
   requireSameDirectionForDelta?: boolean;
   updateLiveStateOnCommit?: boolean;
   onSeekCommitted?: (video: HTMLVideoElement, hls: Hls | null) => void;
+}
+
+export interface LiveDvrBounds {
+  hasWindow: boolean;
+  windowStart: number;
+  liveEdge: number;
+  minSeek: number;
+  maxSeek: number;
+}
+
+/**
+ * Resolves seekable + locally buffered DVR bounds for a live HTMLVideoElement.
+ */
+export function resolveLiveDvrBounds(
+  v: HTMLVideoElement,
+  hls: Hls | null,
+  minBufferOffsetSec = 0,
+  maxEdgeOffsetSec = 0,
+  fallbackWindowSec = 40,
+): LiveDvrBounds {
+  const hasSeekable = Boolean(v.seekable && v.seekable.length > 0);
+  const hasBuffered = Boolean(v.buffered && v.buffered.length > 0);
+  const seekableStart = hasSeekable ? v.seekable.start(0) : null;
+  const seekableEnd = hasSeekable ? v.seekable.end(v.seekable.length - 1) : null;
+  const bufferedStart = hasBuffered ? v.buffered.start(0) : null;
+  const bufferedEnd = hasBuffered ? v.buffered.end(v.buffered.length - 1) : null;
+  const livePos = hls?.liveSyncPosition;
+  const hasLivePos = Boolean(livePos && Number.isFinite(livePos) && livePos > 0);
+
+  const windowStart =
+    seekableStart !== null && bufferedStart !== null
+      ? Math.min(seekableStart, bufferedStart)
+      : seekableStart ?? bufferedStart ?? 0;
+
+  let minSeek = 0;
+  let maxSeek = v.currentTime || 0;
+
+  if (hasSeekable && seekableEnd !== null) {
+    minSeek = windowStart + minBufferOffsetSec;
+    maxSeek = hasLivePos
+      ? Math.max(minSeek, Math.min(seekableEnd, livePos!) - maxEdgeOffsetSec)
+      : Math.max(minSeek, seekableEnd - maxEdgeOffsetSec);
+  } else if (hasBuffered && bufferedEnd !== null) {
+    minSeek = windowStart + minBufferOffsetSec;
+    maxSeek = hasLivePos
+      ? Math.max(minSeek, Math.min(bufferedEnd, livePos!) - maxEdgeOffsetSec)
+      : Math.max(minSeek, bufferedEnd - maxEdgeOffsetSec);
+  } else if (hasLivePos) {
+    minSeek = Math.max(0, livePos! - fallbackWindowSec);
+    maxSeek = Math.max(minSeek, livePos! - maxEdgeOffsetSec);
+  } else {
+    minSeek = Math.max(0, maxSeek - fallbackWindowSec);
+  }
+
+  const liveEdge = hasLivePos
+    ? hasSeekable && seekableEnd !== null
+      ? Math.min(seekableEnd, livePos!)
+      : livePos!
+    : maxSeek;
+
+  const endRef =
+    seekableEnd !== null && bufferedEnd !== null
+      ? Math.max(seekableEnd, bufferedEnd)
+      : seekableEnd ??
+        bufferedEnd ??
+        (Number.isFinite(v.duration) ? v.duration : v.currentTime);
+  const hasWindow = (hasSeekable || hasBuffered) && endRef - windowStart >= 8;
+
+  return {
+    hasWindow,
+    windowStart,
+    liveEdge,
+    minSeek,
+    maxSeek,
+  };
 }
 
 /**
@@ -93,32 +171,28 @@ export function useDvrSeek({
       if (!v) return;
 
       const hls = hlsRef.current;
-      const hasSeekableRange = Boolean(v.seekable && v.seekable.length > 0);
+      const bounds = resolveLiveDvrBounds(
+        v,
+        hls,
+        minBufferOffsetSec,
+        maxEdgeOffsetSec,
+        fallbackWindowSec,
+      );
 
-      if (requireDvrWindow) {
-        const seekableStart = hasSeekableRange ? v.seekable.start(0) : 0;
-        const seekableEnd = hasSeekableRange
-          ? v.seekable.end(v.seekable.length - 1)
-          : Number.isFinite(v.duration)
-            ? v.duration
-            : v.currentTime;
-        const seekableWindow = seekableEnd - seekableStart;
-
-        if (!hasSeekableRange || seekableWindow < 8) {
-          accumulatedSeekDeltaRef.current = 0;
-          if (seekDeltaResetTimerRef.current) {
-            clearTimeout(seekDeltaResetTimerRef.current);
-            seekDeltaResetTimerRef.current = null;
-          }
-          if (seconds < 0) {
-            triggerActionFeedback("seek", "Luồng trực tiếp (Không có DVR)");
-          } else if (isAtLiveEdge) {
-            triggerActionFeedback("seek", "Đang ở thời gian thực");
-          } else {
-            void goToLiveEdge();
-          }
-          return;
+      if (requireDvrWindow && !bounds.hasWindow) {
+        accumulatedSeekDeltaRef.current = 0;
+        if (seekDeltaResetTimerRef.current) {
+          clearTimeout(seekDeltaResetTimerRef.current);
+          seekDeltaResetTimerRef.current = null;
         }
+        if (seconds < 0) {
+          triggerActionFeedback("seek", "Luồng trực tiếp (Không có DVR)");
+        } else if (isAtLiveEdge) {
+          triggerActionFeedback("seek", "Đang ở thời gian thực");
+        } else {
+          void goToLiveEdge();
+        }
+        return;
       }
 
       // Accumulate continuous seek taps within deltaResetMs
@@ -144,30 +218,7 @@ export function useDvrSeek({
         accumulatedSeekDeltaRef.current = 0;
       }, deltaResetMs);
 
-      let minSeek = 0;
-      let maxSeek = v.currentTime || 0;
-      const livePos = hls?.liveSyncPosition;
-
-      if (hasSeekableRange) {
-        minSeek = v.seekable.start(0) + minBufferOffsetSec;
-        const seekableEnd = v.seekable.end(v.seekable.length - 1);
-        maxSeek =
-          livePos && Number.isFinite(livePos) && livePos > 0
-            ? Math.max(minSeek, Math.min(seekableEnd, livePos) - maxEdgeOffsetSec)
-            : Math.max(minSeek, seekableEnd - maxEdgeOffsetSec);
-      } else if (livePos && Number.isFinite(livePos) && livePos > 0) {
-        minSeek = Math.max(0, livePos - fallbackWindowSec);
-        maxSeek = Math.max(minSeek, livePos - maxEdgeOffsetSec);
-      } else {
-        minSeek = Math.max(0, maxSeek - fallbackWindowSec);
-      }
-
-      const liveEdgeRef =
-        livePos && Number.isFinite(livePos) && livePos > 0
-          ? hasSeekableRange
-            ? Math.min(v.seekable.end(v.seekable.length - 1), livePos)
-            : livePos
-          : maxSeek;
+      const { minSeek, maxSeek, liveEdge: liveEdgeRef } = bounds;
 
       const baseTime =
         lastTargetTimeRef.current !== null
@@ -211,7 +262,10 @@ export function useDvrSeek({
           if (setLiveLatency) {
             setLiveLatency(calculateLiveLatency(currentVideo, currentHls).latencySec);
           }
-          currentHls?.startLoad();
+          // Không gọi startLoad() không tham số (mặc định -1 sẽ kéo stream quay lại Live Edge)
+          if (currentHls && getForwardBuffer(currentVideo) <= 0.1) {
+            currentHls.startLoad(commitTarget);
+          }
         }
         onSeekCommitted?.(currentVideo, currentHls);
         if (seekThrottleTimerRef.current) {
@@ -258,8 +312,64 @@ export function useDvrSeek({
     ],
   );
 
+  const seekToTime = useCallback(
+    (targetSec: number) => {
+      const v = videoRef.current;
+      if (!v || !Number.isFinite(targetSec)) return;
+
+      const hls = hlsRef.current;
+      const { minSeek, maxSeek, liveEdge } = resolveLiveDvrBounds(
+        v,
+        hls,
+        minBufferOffsetSec,
+        maxEdgeOffsetSec,
+        fallbackWindowSec,
+      );
+      const clampedTarget = Math.max(minSeek, Math.min(Math.max(maxSeek, liveEdge), targetSec));
+
+      if (seekThrottleTimerRef.current) {
+        clearTimeout(seekThrottleTimerRef.current);
+        seekThrottleTimerRef.current = null;
+      }
+      lastTargetTimeRef.current = clampedTarget;
+      if (targetClearTimerRef.current) {
+        clearTimeout(targetClearTimerRef.current);
+      }
+      targetClearTimerRef.current = setTimeout(() => {
+        lastTargetTimeRef.current = null;
+      }, targetClearMs);
+
+      try {
+        v.currentTime = clampedTarget;
+      } catch {}
+
+      const isNowAtLive = Math.abs(liveEdge - clampedTarget) <= liveEdgeThresholdSec;
+      setIsAtLiveEdge(isNowAtLive);
+      if (setLiveLatency) {
+        setLiveLatency(calculateLiveLatency(v, hls).latencySec);
+      }
+      if (hls && getForwardBuffer(v) <= 0.1) {
+        hls.startLoad(clampedTarget);
+      }
+      onSeekCommitted?.(v, hls);
+    },
+    [
+      videoRef,
+      hlsRef,
+      minBufferOffsetSec,
+      maxEdgeOffsetSec,
+      fallbackWindowSec,
+      targetClearMs,
+      liveEdgeThresholdSec,
+      setIsAtLiveEdge,
+      setLiveLatency,
+      onSeekCommitted,
+    ],
+  );
+
   return {
     handleSeek,
+    seekToTime,
     lastTargetTimeRef,
     resetSeekRefs,
   };

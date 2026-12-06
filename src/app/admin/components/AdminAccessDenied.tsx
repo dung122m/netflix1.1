@@ -19,7 +19,7 @@ export function AdminAccessDenied({
   setShowAuthModal,
 }: AdminAccessDeniedProps) {
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-zinc-950 via-black to-zinc-950 text-white flex flex-col items-center justify-center p-4">
+    <div className="min-h-svh bg-gradient-to-b from-zinc-950 via-black to-zinc-950 text-white flex flex-col items-center justify-center p-4">
       <div className="max-w-md w-full p-5 sm:p-8 rounded-3xl bg-white/[0.03] shadow-2xl backdrop-blur-xl text-center relative overflow-hidden">
         <div className="w-16 h-16 rounded-2xl bg-red-500/10 text-red-500 flex items-center justify-center mx-auto mb-5 shadow-md shadow-black/50">
           <Lock size={32} />

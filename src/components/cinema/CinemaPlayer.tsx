@@ -321,6 +321,7 @@ export const CinemaPlayer: React.FC<CinemaPlayerProps> = ({
     isMobile,
     sentinelRef,
     isMobileStickyActive,
+    preStickyHeight,
     toggleFullscreen,
     togglePiP,
     scrollToPlayer,
@@ -544,11 +545,14 @@ export const CinemaPlayer: React.FC<CinemaPlayerProps> = ({
       {/* Sentinel for sticky intersection */}
       <div ref={sentinelRef} className="w-full h-px pointer-events-none" />
 
-      {/* STICKY PLACEHOLDER */}
+      {/* STICKY PLACEHOLDER (KHÓA CHÍNH XÁC CHIỀU CAO GỐC TRƯỚC KHI STICKY ĐỂ TRÁNH NHẢY TRANG) */}
       {isMobileStickyActive && (
         <div
-          className="w-full aspect-video md:hidden"
-          style={{ height: "var(--sticky-player-height, calc(28px + 56.25vw))" }}
+          className="w-full md:hidden"
+          style={{
+            height: preStickyHeight ? `${preStickyHeight}px` : "56.25vw",
+            overflowAnchor: "none",
+          }}
           aria-hidden="true"
         />
       )}
@@ -561,10 +565,10 @@ export const CinemaPlayer: React.FC<CinemaPlayerProps> = ({
         onMouseLeave={handleMouseLeave}
         style={
           isMobileStickyActive
-            ? { top: "calc(var(--navbar-height, 56px) - 1px)" }
+            ? { top: "calc(var(--navbar-height, 56px) - 1px)", overflowAnchor: "none" }
             : undefined
         }
-        className={`w-full mx-auto transition-all duration-300 outline-none focus:outline-none focus-visible:outline-none ${isFullscreen
+        className={`w-full mx-auto outline-none focus:outline-none focus-visible:outline-none ${isFullscreen
           ? "fixed inset-0 z-[80] w-full h-full max-w-none p-0 m-0 bg-black flex flex-col justify-center overflow-hidden"
           : isMobileStickyActive
             ? "fixed top-[calc(var(--navbar-height,56px)-1px)] cinema-player-sticky-mobile left-0 right-0 z-40 shadow-2xl border-b border-white/[0.08] bg-black md:relative md:top-auto"
@@ -601,12 +605,12 @@ export const CinemaPlayer: React.FC<CinemaPlayerProps> = ({
         <div className="ambient-cinema-glow opacity-80" aria-hidden="true" />
 
         <div
-          className={`cinema-video-wrapper bg-zinc-950 relative overflow-hidden transition-all duration-300 z-10 mx-auto select-none group ${isFullscreen
+          className={`cinema-video-wrapper bg-zinc-950 relative overflow-hidden z-10 mx-auto select-none group ${isFullscreen
             ? "w-full h-full max-h-dvh rounded-none border-none shadow-none aspect-auto"
             : isMobileStickyActive
-              ? "w-full aspect-video rounded-none max-h-[38dvh] shadow-2xl"
+              ? "w-full aspect-video rounded-none max-h-[38svh] shadow-2xl"
               : isTheaterMode
-                ? "aspect-video w-full rounded-xl sm:rounded-2xl md:rounded-3xl shadow-[0_30px_90px_rgba(0,0,0,0.85)] max-h-[calc(100dvh-185px)]"
+                ? "aspect-video w-full rounded-xl sm:rounded-2xl md:rounded-3xl shadow-[0_30px_90px_rgba(0,0,0,0.85)] max-h-[calc(100svh-185px)]"
                 : "aspect-video -mx-2 w-[calc(100%+1rem)] sm:w-full sm:mx-0 rounded-none sm:rounded-2xl md:rounded-3xl shadow-[0_25px_70px_rgba(0,0,0,0.55)] max-md:landscape:rounded-none max-md:landscape:border-none"
             }`}
         >

@@ -297,7 +297,7 @@ export const PlayerScrubBar: React.FC<PlayerScrubBarProps> = ({
           {/* Hover preview tooltip */}
           {hoverTime !== null && (
             <div
-              className="absolute -top-7 -translate-x-1/2 px-2 py-0.5 rounded-md bg-zinc-950/95 text-[11px] font-semibold tabular-nums text-white shadow-xl backdrop-blur-md"
+              className="pointer-events-none absolute -top-9 -translate-x-1/2 px-3 py-1 rounded-full bg-zinc-900/40 backdrop-blur-md text-xs font-semibold tabular-nums text-white shadow-[0_2px_12px_rgba(0,0,0,0.22)]"
               style={{ left: `${hoverPos}px` }}
             >
               {formatTime(hoverTime)}

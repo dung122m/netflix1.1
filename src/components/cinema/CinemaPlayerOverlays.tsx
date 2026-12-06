@@ -157,19 +157,19 @@ export const CinemaNativeVideoStage: React.FC<CinemaNativeVideoStageProps> = ({
         <div className="absolute inset-0 bg-black pointer-events-none z-20" />
       )}
 
-      {/* DESKTOP PLAYBACK FEEDBACK ICONS (PAUSE / PLAY) - Chỉ hiện khi controls đang ẩn, tránh chồng 2 lớp vòng tròn lên nút center */}
+      {/* DESKTOP PLAYBACK BURST ANIMATION (Chỉ hiện khi thanh controls đang ẩn để tránh chồng 2 vòng tròn) */}
       {!showControls &&
         desktopFeedback &&
         (desktopFeedback.type === "play" || desktopFeedback.type === "pause") && (
           <div
             key={desktopFeedback.id}
-            className="hidden md:flex absolute inset-0 items-center justify-center pointer-events-none z-20"
+            className="hidden sm:flex absolute inset-0 items-center justify-center pointer-events-none z-20"
           >
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/60 backdrop-blur-xl text-white flex items-center justify-center shadow-2xl animate-in fade-in zoom-in-75 duration-150">
+            <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center shadow-lg player-bezel-burst">
               {desktopFeedback.type === "play" ? (
-                <YouTubePlayIcon className="w-8 h-8 sm:w-10 sm:h-10 text-white ml-0.5" />
+                <YouTubePlayIcon className="w-8 h-8 sm:w-9 sm:h-9 text-white ml-0.5" />
               ) : (
-                <YouTubePauseIcon className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
+                <YouTubePauseIcon className="w-8 h-8 sm:w-9 sm:h-9 text-white" />
               )}
             </div>
           </div>

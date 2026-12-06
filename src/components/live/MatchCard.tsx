@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, useCallback } from "react";
-import { Play, Mic, Radio, Trophy } from "lucide-react";
+import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { Trophy } from "lucide-react";
 import { PlayingEqualizer } from "./PlayingEqualizer";
 import type { FootballMatch } from "@/services/live/football/service";
 import { LiveMatchScore } from "@/services/live/football/types";
@@ -106,12 +106,14 @@ function TeamLogo({
   teamName,
   sport,
   rawLogo,
+  scoreLogo,
   compact = false,
   isFeatured = false,
 }: {
   teamName: string;
   sport?: string;
   rawLogo?: string | null;
+  scoreLogo?: string | null;
   compact?: boolean;
   isFeatured?: boolean;
 }) {
@@ -123,31 +125,47 @@ function TeamLogo({
   );
   const flagEmoji = !isEsports && !espTeam && teamAsset?.isCountry && teamAsset?.emoji ? teamAsset.emoji : null;
 
-  const validRawLogo =
-    rawLogo &&
-    rawLogo !== "https://img.gavang.net/placeholder.png" &&
-    !rawLogo.includes("tinhlagi.pro/logo.jpg")
-      ? rawLogo
+  const cleanRaw = (url?: string | null) =>
+    url &&
+    url !== "https://img.gavang.net/placeholder.png" &&
+    !url.includes("tinhlagi.pro/logo.jpg")
+      ? url
       : null;
-  const assetLogo = espTeam?.logo || teamAsset?.logo || null;
-  const primarySrc = assetLogo || validRawLogo;
-  const fallbackSrc = assetLogo && validRawLogo && assetLogo !== validRawLogo ? validRawLogo : null;
 
-  const [currentSrc, setCurrentSrc] = useState<string | null>(primarySrc ? toDarkModeLogoUrl(primarySrc) : null);
-  const [hasFailed, setHasFailed] = useState(false);
+  const candidates = useMemo(() => {
+    const list = [
+      cleanRaw(scoreLogo),
+      espTeam?.logo || null,
+      teamAsset?.logo || null,
+      cleanRaw(rawLogo),
+    ]
+      .filter((u): u is string => Boolean(u))
+      .map((u) => toDarkModeLogoUrl(u));
+    return Array.from(new Set(list));
+  }, [scoreLogo, espTeam?.logo, teamAsset?.logo, rawLogo]);
+
+  const candidatesKey = candidates.join("|");
+  const [candidateIndex, setCandidateIndex] = useState(0);
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
-    setCurrentSrc(primarySrc ? toDarkModeLogoUrl(primarySrc) : null);
-    setHasFailed(false);
-  }, [primarySrc]);
+    setCandidateIndex(0);
+  }, [candidatesKey]);
+
+  const currentSrc = candidateIndex < candidates.length ? candidates[candidateIndex] : null;
+  const hasFailed = !currentSrc;
 
   const handleError = useCallback(() => {
-    if (fallbackSrc && currentSrc !== toDarkModeLogoUrl(fallbackSrc)) {
-      setCurrentSrc(toDarkModeLogoUrl(fallbackSrc));
-    } else {
-      setHasFailed(true);
+    setCandidateIndex((prev) => prev + 1);
+  }, []);
+
+  // Catch images that already failed during SSR HTML parse before React hydrated onError
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth === 0 && currentSrc) {
+      handleError();
     }
-  }, [fallbackSrc, currentSrc]);
+  }, [currentSrc, handleError]);
 
   if (compact) {
     return (
@@ -157,6 +175,8 @@ function TeamLogo({
         ) : currentSrc && !hasFailed ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
+            ref={imgRef}
+            key={currentSrc}
             src={currentSrc}
             alt=""
             className="w-full h-full object-contain filter drop-shadow-sm"
@@ -180,6 +200,7 @@ function TeamLogo({
       ) : currentSrc && !hasFailed ? (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
+          ref={imgRef}
           key={currentSrc}
           src={currentSrc}
           alt=""
@@ -426,7 +447,7 @@ function MatchCardInner({ match, isSelected, onSelect, score, compact }: MatchCa
     }
   };
 
-  // GIAO DIỆN COMPACT: Dành riêng cho thanh bên (Sidebar / Rail) khi đang xem player
+  // GIAO DIỆN COMPACT: Dạng dòng danh sách phẳng trong Side Panel (tránh hộp lồng hộp)
   if (compact) {
     return (
       <div
@@ -436,36 +457,23 @@ function MatchCardInner({ match, isSelected, onSelect, score, compact }: MatchCa
         tabIndex={0}
         onClick={() => onSelect(match)}
         onKeyDown={handleKeyDown}
-        className={`group relative rounded-xl cursor-pointer transition-all duration-150 p-2 sm:p-2.5 flex flex-col gap-1.5 overflow-hidden outline-none select-none scroll-mt-12 ${
+        className={`group relative rounded-xl cursor-pointer transition-colors duration-150 px-2.5 py-2 flex flex-col gap-1 overflow-hidden outline-none select-none scroll-mt-10 ${
           isSelected
-            ? "bg-zinc-850 ring-1 ring-inset ring-white/30 shadow-md shadow-black/50"
-            : isConfirmedLive
-              ? "bg-zinc-900/80 hover:bg-zinc-800/80 shadow-sm"
-              : "bg-zinc-900/55 hover:bg-zinc-800/75 shadow-sm"
+            ? "bg-white/[0.11]"
+            : "bg-transparent hover:bg-white/[0.06]"
         }`}
       >
-        {/* DÒNG 1: HEADER MINI */}
-        <div className="flex items-center justify-between text-[10.5px] text-zinc-400 gap-1.5 pb-1 leading-none">
+        {/* DÒNG 1: GIẢI ĐẤU & THỜI GIAN */}
+        <div className="flex items-center justify-between text-[11px] text-zinc-500 gap-1.5 leading-none">
           <span className="truncate font-medium min-w-0 flex-1 leading-none">
-            <span className="truncate">{tournamentName}</span>
+            {tournamentName}
           </span>
 
           <div className="flex items-center gap-1.5 shrink-0 font-sans tabular-nums leading-none">
             <MatchTimeBadge timeInfo={timeInfo} kickoffTime={kickoffTime} compact />
 
-            {/* Nhãn Tâm điểm */}
-            {featured.isFeatured && !isSelected && (
-              <span
-                className="text-[10px] font-bold text-rose-400 shrink-0 select-none font-sans leading-none inline-flex items-center"
-                aria-label={featured.badgeLabel || "Trận cầu tâm điểm"}
-              >
-                {featured.badgeLabel || "Tâm điểm"}
-              </span>
-            )}
-
-            {/* Huy hiệu Đang xem */}
             {isSelected && (
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/[0.08] backdrop-blur-md text-[9.5px] font-medium text-zinc-200 shadow-sm shrink-0 leading-none">
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-white shrink-0 leading-none">
                 <PlayingEqualizer className="h-2.5 !px-0" barColor="bg-netflix-red" />
                 <span>Đang xem</span>
               </span>
@@ -479,10 +487,16 @@ function MatchCardInner({ match, isSelected, onSelect, score, compact }: MatchCa
             {/* Đội Nhà */}
             <div className="flex items-center justify-between gap-1.5">
               <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                <TeamLogo teamName={displayTeam1} sport={match.sport} rawLogo={match.homeLogo} compact />
+                <TeamLogo
+                  teamName={displayTeam1}
+                  sport={match.sport}
+                  rawLogo={match.homeLogo}
+                  scoreLogo={currentScore?.team1Logo}
+                  compact
+                />
                 <span
                   className={`text-xs line-clamp-2 leading-tight break-words ${
-                    isSelected ? "text-white font-bold" : "text-zinc-200 font-medium group-hover:text-white"
+                    isSelected ? "text-white font-semibold" : "text-zinc-200 font-medium group-hover:text-white"
                   }`}
                 >
                   {displayTeam1}
@@ -498,10 +512,16 @@ function MatchCardInner({ match, isSelected, onSelect, score, compact }: MatchCa
             {/* Đội Khách */}
             <div className="flex items-center justify-between gap-1.5">
               <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                <TeamLogo teamName={displayTeam2} sport={match.sport} rawLogo={match.awayLogo} compact />
+                <TeamLogo
+                  teamName={displayTeam2}
+                  sport={match.sport}
+                  rawLogo={match.awayLogo}
+                  scoreLogo={currentScore?.team2Logo}
+                  compact
+                />
                 <span
                   className={`text-xs line-clamp-2 leading-tight break-words ${
-                    isSelected ? "text-white font-bold" : "text-zinc-200 font-medium group-hover:text-white"
+                    isSelected ? "text-white font-semibold" : "text-zinc-200 font-medium group-hover:text-white"
                   }`}
                 >
                   {displayTeam2}
@@ -516,36 +536,22 @@ function MatchCardInner({ match, isSelected, onSelect, score, compact }: MatchCa
           </div>
         ) : (
           <div className="flex items-center gap-1.5 py-0.5">
-            <span className="text-xs font-bold truncate flex-1 text-white">
+            <span className="text-xs font-semibold truncate flex-1 text-white">
               {match.title || match.team1}
             </span>
           </div>
         )}
 
-        {/* DÒNG 3: FOOTER MINI (BLV & SỐ NGUỒN) */}
-        <div className="flex items-center justify-between text-xs text-zinc-400 pt-1.5">
-          {isSelected ? (
-            <span className="text-[11px] font-medium text-zinc-400 tabular-nums flex items-center gap-1.5">
-              <Radio className="w-3 h-3 text-zinc-500 shrink-0" />
-              <span>{match.servers.length} nguồn khả dụng</span>
-            </span>
-          ) : (
-            <span className="truncate flex items-center gap-1.5 min-w-0 flex-1">
-              <Mic className="w-3 h-3 text-zinc-500 shrink-0" />
-              <span className="truncate text-[11px] sm:text-xs">
-                {match.blv
-                  ? `BLV ${match.blv.split(",")[0].trim().replace(/^(?:blv|bình luận viên)\s+/i, "")}`
-                  : primaryGroup || "Trực tiếp"}
-              </span>
-            </span>
-          )}
-          <div className="flex items-center gap-1.5 shrink-0">
-            {!isSelected && (
-              <span className="text-[10.5px] font-medium text-zinc-500 tabular-nums">
-                {match.servers.length} nguồn
-              </span>
-            )}
-          </div>
+        {/* DÒNG 3: BLV & SỐ NGUỒN PHẲNG */}
+        <div className="flex items-center justify-between text-[11px] text-zinc-500 pt-0.5">
+          <span className="truncate min-w-0 flex-1">
+            {match.blv
+              ? `BLV ${match.blv.split(",")[0].trim().replace(/^(?:blv|bình luận viên)\s+/i, "")}`
+              : primaryGroup || "Trực tiếp"}
+          </span>
+          <span className="font-sans tabular-nums shrink-0 ml-2">
+            {match.servers.length} nguồn
+          </span>
         </div>
       </div>
     );
@@ -560,31 +566,29 @@ function MatchCardInner({ match, isSelected, onSelect, score, compact }: MatchCa
       tabIndex={0}
       onClick={() => onSelect(match)}
       onKeyDown={handleKeyDown}
-      className={`group relative rounded-2xl cursor-pointer transition-all duration-200 flex flex-col justify-between overflow-hidden outline-none select-none ${
+      className={`group relative rounded-2xl cursor-pointer transition-colors duration-200 flex flex-col justify-between overflow-hidden outline-none select-none ${
         isSelected
-          ? "bg-zinc-850 ring-1 ring-white/30 shadow-2xl shadow-black/80"
+          ? "bg-zinc-850 ring-1 ring-white/25 shadow-xl shadow-black/70"
           : isConfirmedLive
-            ? "bg-zinc-900/80 hover:bg-zinc-850/90 shadow-md shadow-black/30"
-            : "bg-zinc-900/60 hover:bg-zinc-850/80 shadow-sm"
+            ? "bg-zinc-900/75 hover:bg-zinc-900 shadow-md shadow-black/30"
+            : "bg-zinc-900/55 hover:bg-zinc-900/90 shadow-sm"
       }`}
     >
-      <div className="p-3 sm:p-3.5 flex flex-col justify-between flex-1 gap-2 sm:gap-2.5">
-        {/* 1. HEADER: GIẢI ĐẤU & HUY HIỆU */}
-        <div className="flex items-center justify-between gap-1.5 pb-2 border-b border-white/[0.06] text-xs">
-          <div className="flex items-center gap-1.5 min-w-0 flex-1">
-            <span
-              className={`text-[11px] sm:text-xs truncate transition-colors ${
-                featured.isFeatured ? "text-zinc-300 font-semibold" : "text-zinc-400 group-hover:text-zinc-300 font-medium"
-              }`}
-            >
-              <span className="truncate">{tournamentName}</span>
-            </span>
-          </div>
+      <div className="p-3.5 sm:p-4 flex flex-col justify-between flex-1 gap-2.5">
+        {/* 1. HEADER: GIẢI ĐẤU & TRẠNG THÁI */}
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span
+            className={`text-[11.5px] truncate transition-colors min-w-0 flex-1 ${
+              featured.isFeatured ? "text-zinc-300 font-medium" : "text-zinc-400 group-hover:text-zinc-300 font-medium"
+            }`}
+          >
+            {tournamentName}
+          </span>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {featured.isFeatured && !isSelected && (
               <span
-                className="text-[10px] sm:text-[10.5px] font-bold text-rose-400 shrink-0 select-none font-sans"
+                className="text-[10.5px] font-semibold text-zinc-400 shrink-0 select-none font-sans"
                 aria-label={featured.badgeLabel || "Trận cầu tâm điểm"}
               >
                 {featured.badgeLabel || "Tâm điểm"}
@@ -592,7 +596,7 @@ function MatchCardInner({ match, isSelected, onSelect, score, compact }: MatchCa
             )}
 
             {isSelected && (
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/[0.08] backdrop-blur-md text-[10px] font-medium text-zinc-200 shadow-sm shrink-0">
+              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-white shrink-0">
                 <PlayingEqualizer className="h-2.5 !px-0" barColor="bg-netflix-red" />
                 <span>Đang xem</span>
               </span>
@@ -610,6 +614,7 @@ function MatchCardInner({ match, isSelected, onSelect, score, compact }: MatchCa
                   teamName={displayTeam1}
                   sport={match.sport}
                   rawLogo={match.homeLogo}
+                  scoreLogo={currentScore?.team1Logo}
                   isFeatured={featured.isFeatured}
                 />
               </div>
@@ -660,6 +665,7 @@ function MatchCardInner({ match, isSelected, onSelect, score, compact }: MatchCa
                   teamName={displayTeam2}
                   sport={match.sport}
                   rawLogo={match.awayLogo}
+                  scoreLogo={currentScore?.team2Logo}
                   isFeatured={featured.isFeatured}
                 />
               </div>
@@ -714,33 +720,23 @@ function MatchCardInner({ match, isSelected, onSelect, score, compact }: MatchCa
           </div>
         )}
 
-        {/* 3. FOOTER: BLV & NGUỒN PHÁT + NÚT PLAY */}
-        <div className="flex items-center justify-between gap-2 pt-2 text-[11px] text-zinc-400">
-          <div className="flex items-center gap-1.5 min-w-0 flex-1 truncate">
-            <Mic className={`w-3 h-3 shrink-0 ${featured.isFeatured ? "text-netflix-red" : "text-zinc-500"}`} />
-            <span
-              className={`transition-colors font-medium truncate ${
-                featured.isFeatured ? "text-zinc-200 font-semibold" : "text-zinc-400 group-hover:text-zinc-300"
-              }`}
-            >
-              {formatCommentators(match.blv, primaryGroup)}
-            </span>
-          </div>
+        {/* 3. FOOTER: BLV & NGUỒN PHÁT */}
+        <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-zinc-400">
+          <span
+            className={`min-w-0 flex-1 truncate transition-colors font-medium ${
+              featured.isFeatured ? "text-zinc-300" : "text-zinc-400 group-hover:text-zinc-300"
+            }`}
+          >
+            {formatCommentators(match.blv, primaryGroup)}
+          </span>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span className={`text-[11px] font-medium tabular-nums ${featured.isFeatured ? "text-zinc-300" : "text-zinc-400"}`}>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isSelected && (
+              <span className="w-1.5 h-1.5 rounded-full bg-netflix-red" aria-hidden="true" />
+            )}
+            <span className="text-[11px] font-medium font-sans tabular-nums text-zinc-500">
               {match.servers.length} nguồn
             </span>
-
-            {isSelected ? (
-              <span className="w-6 h-6 rounded-full bg-netflix-red/15 text-netflix-red flex items-center justify-center">
-                <span className="w-2 h-2 rounded-full bg-netflix-red animate-pulse" />
-              </span>
-            ) : (
-              <div className="w-6 h-6 rounded-full flex items-center justify-center transition-all bg-white/[0.06] group-hover:bg-white/[0.12] text-zinc-400 group-hover:text-white">
-                <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
-              </div>
-            )}
           </div>
         </div>
       </div>

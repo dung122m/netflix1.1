@@ -332,7 +332,7 @@ export function ProfileClient() {
 
   if (!mounted || (loading && !currentUser)) {
     return (
-      <div className="min-h-[50dvh] flex flex-col items-center justify-center">
+      <div className="min-h-[50svh] flex flex-col items-center justify-center">
         <div className="w-10 h-10 border-2 border-netflix-red border-t-transparent rounded-full animate-spin mb-3" />
         <p className="text-xs text-zinc-400">Đang tải thông tin tài khoản...</p>
       </div>

@@ -3,7 +3,7 @@ import { GridSkeleton } from "@/components/ui/GridSkeleton";
 
 export default function BrowseLoading() {
   return (
-    <div className="bg-black min-h-dvh text-white pb-20 animate-pulse">
+    <div className="bg-black min-h-svh text-white pb-20 animate-pulse">
       {/* FILTER BAR / GENRE CHIPS SKELETON */}
       <div className="px-4 md:px-8 pt-16 sm:pt-24 space-y-4">
         {/* FILTER BAR SKELETON */}

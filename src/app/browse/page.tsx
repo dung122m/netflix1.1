@@ -629,7 +629,7 @@ export default async function BrowsePage({
   }
 
   return (
-    <div className="page-cinema-container min-h-dvh pb-0 w-full max-w-full overflow-x-clip">
+    <div className="page-cinema-container min-h-svh pb-0 w-full max-w-full overflow-x-clip">
       <Navbar />
 
       {/* TRỤC CĂN CHỈNH NỘI DUNG CHÍNH (MAX-WIDTH 1440PX ĐỒNG BỘ THẲNG HÀNG 100%) */}

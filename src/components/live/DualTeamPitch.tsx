@@ -16,7 +16,10 @@ import {
   getPlayerEventBadges,
   calculateDualPitchPlayers,
 } from "./lineup/pitchMath";
-import { PlayerDetailModal } from "./lineup/PlayerCardModal";
+import {
+  PlayerDetailModal,
+  prefetchAthleteProfileClient,
+} from "./lineup/PlayerCardModal";
 import { DualMobileRosterView, FotmobSubstitutesSection } from "./lineup/LineupViews";
 
 export interface DualTeamPitchProps {
@@ -211,6 +214,8 @@ export const DualTeamPitch: React.FC<DualTeamPitchProps> = ({
                   <button
                     key={`${isHome ? "h" : "a"}-${player.id}`}
                     type="button"
+                    onMouseEnter={() => prefetchAthleteProfileClient(player.id, player.displayName)}
+                    onPointerDown={() => prefetchAthleteProfileClient(player.id, player.displayName)}
                     onClick={() => handlePlayerClick(player, isHome)}
                     aria-label={`${player.jersey ? `#${player.jersey} ` : ""}${player.displayName}${isCaptain ? " (Đội trưởng)" : ""} (${player.position})`}
                     style={{

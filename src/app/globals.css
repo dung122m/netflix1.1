@@ -144,11 +144,11 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     touch-action: manipulation;
-    -webkit-overflow-scrolling: touch;
   }
 
   html {
     @apply font-sans;
+    overflow-x: clip;
     scroll-padding-top: 5rem;
     scroll-behavior: auto !important;
     touch-action: manipulation;
@@ -323,9 +323,9 @@
 /* ============================================================ */
 /* PERFORMANCE OPTIMIZATIONS: CONTENT-VISIBILITY & GPU LAYERS   */
 /* ============================================================ */
+/* Footer đo chiều cao tự nhiên để tránh giật thanh cuộn trên mobile */
 .cv-auto-footer {
-  content-visibility: auto;
-  contain-intrinsic-size: 0 400px;
+  contain: layout style;
 }
 
 .cv-auto-section {
@@ -379,10 +379,10 @@
     padding-bottom: 0.75rem;
   }
 
-  /* Hero section thấp hơn trên mobile */
+  /* Hero section thấp hơn trên mobile (dùng svh cố định để không giật khi thanh URL ẩn/hiện) */
   .hero-mobile-height {
-    min-height: 55dvh !important;
-    max-height: 70dvh;
+    min-height: 55svh !important;
+    max-height: 70svh;
   }
 
   /* Pagination mobile: chỉ hiện prev/next */
@@ -1164,6 +1164,28 @@
   }
 }
 
+@keyframes playerBezelBurst {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+
+  18% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
 .hero-slide-enter-next {
   animation: heroSlideEnterNext 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -1184,9 +1206,18 @@
   animation: heroContentEnter 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
 }
 
+.player-bezel-burst {
+  animation: playerBezelBurst 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .poster-placeholder-shimmer {
     animation: none !important;
+  }
+
+  .player-bezel-burst {
+    animation: heroFadeOutOnly 0.25s ease-out forwards;
   }
 
   .hero-slide-enter-next,

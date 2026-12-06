@@ -1036,5 +1036,50 @@ describe("LiveScore Football Matcher & Enrichment Test Suite", () => {
       false,
     );
   });
+
+  it("25. matchFixtureToScore truyền đúng logo đội nhà/đội khách kể cả khi đảo chiều home/away", () => {
+    const eventsWithLogos = [
+      {
+        id: "9001",
+        leagueSlug: "esp.1",
+        name: "Osasuna vs Elche",
+        date: new Date().toISOString(),
+        homeTeam: {
+          id: "97",
+          name: "Osasuna",
+          displayName: "Osasuna",
+          logo: "https://a.espncdn.com/i/teamlogos/soccer/500/97.png",
+        },
+        awayTeam: {
+          id: "3751",
+          name: "Elche",
+          displayName: "Elche",
+          logo: "https://a.espncdn.com/i/teamlogos/soccer/500/3751.png",
+        },
+        homeScore: 2,
+        awayScore: 0,
+        status: "live" as const,
+        statusText: "STATUS_SECOND_HALF",
+        displayClock: "86'",
+      },
+    ];
+
+    const directScore = matchFixtureToScore(
+      { team1: "Osasuna", team2: "Elche", sport: "football" },
+      eventsWithLogos,
+    );
+    assert.ok(directScore);
+    assert.strictEqual(directScore.team1Logo, "https://a.espncdn.com/i/teamlogos/soccer/500/97.png");
+    assert.strictEqual(directScore.team2Logo, "https://a.espncdn.com/i/teamlogos/soccer/500/3751.png");
+
+    const reversedScore = matchFixtureToScore(
+      { team1: "Elche", team2: "Osasuna", sport: "football" },
+      eventsWithLogos,
+    );
+    assert.ok(reversedScore);
+    assert.strictEqual(reversedScore.isReversed, true);
+    assert.strictEqual(reversedScore.team1Logo, "https://a.espncdn.com/i/teamlogos/soccer/500/3751.png");
+    assert.strictEqual(reversedScore.team2Logo, "https://a.espncdn.com/i/teamlogos/soccer/500/97.png");
+  });
 });
 

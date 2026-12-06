@@ -1,11 +1,15 @@
 import { unstable_cache } from "next/cache";
 import {
+  enrichMatchLogos,
   enrichMatchLogosSync,
   triggerBackgroundLogoEnrichment,
 } from "./footballLogoService";
 import { cacheService } from "@/lib/cache";
 import { isBlockedStreamUrl } from "@/services/live/shared/streamHealth";
-import { hasSignedStreamParams } from "@/services/live/shared/streamUrlHelper";
+import {
+  hasSignedStreamParams,
+  toCanonicalSourceUrl,
+} from "@/services/live/shared/streamUrlHelper";
 import { signUpstreamHeaderHint } from "@/lib/streamToken";
 import { getTeamAsset, resolveEsportsTeam } from "@/data/live/teamAssets";
 import { LiveMatchScore } from "./types";
@@ -849,7 +853,7 @@ export function normalizeAndMergeStreams(
   if (explicitNonFootballStreams.length > 0) {
     for (const item of normalizedList) {
       if (
-        item.sport !== "football" ||
+        (item.sport !== "football" && item.sport !== "other") ||
         item.hasExplicitFootballKeyword ||
         item.isEvent ||
         !item.team1 ||
@@ -936,8 +940,21 @@ export function normalizeAndMergeStreams(
     if (asset?.name) {
       const assetNorm = normalizeClubKey(asset.name);
       if (assetNorm) keys.push(`asset:${assetNorm}`);
+      const assetWords = asset.name
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[đĐ]/g, "d")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .split(/\s+/);
+      for (const w of assetWords) {
+        if (w.length >= 3) {
+          keys.push(`w:${w}`);
+          keys.push(`p:${w.slice(0, 3)}`);
+        }
+      }
     }
-    return keys;
+    return Array.from(new Set(keys));
   };
 
   const indexMatchBuckets = (m: FootballMatch) => {
@@ -1559,7 +1576,7 @@ let memoryCache: {
   staleUntil: number;
 } | null = null;
 let inFlightFetch: Promise<LiveFootballData> | null = null;
-const FOOTBALL_REDIS_KEY = "live:football:matches:v6";
+const FOOTBALL_REDIS_KEY = "live:football:matches:v8";
 const FOOTBALL_REDIS_TTL = 600; // 10 phút (giảm 70% tải CPU & Redis)
 
 function updateMemoryCacheFromSnapshot(snapshot: LiveFootballData, now: number): void {
@@ -1600,6 +1617,21 @@ export function filterLiveMatchesSnapshot(
       if (matched) {
         currentScore = matched;
         m.score = matched;
+      }
+    }
+
+    if (currentScore && !m.isEvent) {
+      if (
+        (!m.homeLogo || m.homeLogo.includes("tinhlagi.pro/logo.jpg") || m.homeLogo === "https://img.gavang.net/placeholder.png") &&
+        currentScore.team1Logo
+      ) {
+        m.homeLogo = currentScore.team1Logo;
+      }
+      if (
+        (!m.awayLogo || m.awayLogo.includes("tinhlagi.pro/logo.jpg") || m.awayLogo === "https://img.gavang.net/placeholder.png") &&
+        currentScore.team2Logo
+      ) {
+        m.awayLogo = currentScore.team2Logo;
       }
     }
 
@@ -1652,6 +1684,8 @@ export function filterLiveMatchesSnapshot(
     validMatches.push(m);
   }
 
+  enrichMatchLogosSync(validMatches);
+
   return {
     ...data,
     matches: validMatches,
@@ -1672,7 +1706,7 @@ try {
             }
             return data;
           },
-          ["nanaflix-live-football-matches-v7"],
+          ["nanaflix-live-football-matches-v9"],
           { revalidate: 600, tags: ["live-football"] }
         )
       : null;
@@ -1967,6 +2001,18 @@ export const liveFootballService = {
           matchedScore = matchFixtureToScore(m, cachedScoreEvents);
           if (matchedScore) {
             m.score = matchedScore;
+            if (
+              (!m.homeLogo || m.homeLogo.includes("tinhlagi.pro/logo.jpg") || m.homeLogo === "https://img.gavang.net/placeholder.png") &&
+              matchedScore.team1Logo
+            ) {
+              m.homeLogo = matchedScore.team1Logo;
+            }
+            if (
+              (!m.awayLogo || m.awayLogo.includes("tinhlagi.pro/logo.jpg") || m.awayLogo === "https://img.gavang.net/placeholder.png") &&
+              matchedScore.team2Logo
+            ) {
+              m.awayLogo = matchedScore.team2Logo;
+            }
             // Bổ sung giờ đá và timestamp chuẩn xác từ Scoreboard API khi trận chỉ có mác placeholder ("Trực tiếp", "24/7")
             const wasPlaceholderTime = !m.time || m.time === "Trực tiếp" || m.time === "24/7";
             if (matchedScore.kickoffTime && wasPlaceholderTime) {
@@ -2041,16 +2087,78 @@ export const liveFootballService = {
         availableMatches.push(m);
       }
 
+      // Gộp hậu kỳ theo canonical scoreboard eventId (trị dứt điểm 100% trường hợp lệch tên viết tắt nhưng cùng eventId ESPN)
+      const consolidatedMap = new Map<string, FootballMatch>();
+      const consolidatedMatches: FootballMatch[] = [];
+
+      for (const m of availableMatches) {
+        const eventKey =
+          !m.isEvent && m.score?.eventId
+            ? `${m.score.eventId}:${m.category || "senior_men"}`
+            : "";
+        if (!eventKey) {
+          consolidatedMatches.push(m);
+          continue;
+        }
+
+        const primary = consolidatedMap.get(eventKey);
+        if (!primary) {
+          consolidatedMap.set(eventKey, m);
+          consolidatedMatches.push(m);
+          continue;
+        }
+
+        const seenCanonicalUrls = new Set(
+          primary.servers.map((s) => toCanonicalSourceUrl(s.url) || s.url),
+        );
+        for (const s of m.servers) {
+          const canon = toCanonicalSourceUrl(s.url) || s.url;
+          if (!seenCanonicalUrls.has(canon)) {
+            seenCanonicalUrls.add(canon);
+            primary.servers.push(s);
+          }
+        }
+        for (const g of m.groups || []) {
+          if (g && !primary.groups.includes(g)) primary.groups.push(g);
+        }
+        if (m.blv) {
+          const existingBlvs = primary.blv
+            ? primary.blv.split(",").map((b) => b.trim()).filter(Boolean)
+            : [];
+          const existingSet = new Set(existingBlvs.map((b) => b.toLowerCase()));
+          for (const b of m.blv.split(",").map((x) => x.trim()).filter(Boolean)) {
+            if (!existingSet.has(b.toLowerCase())) {
+              existingSet.add(b.toLowerCase());
+              existingBlvs.push(b);
+            }
+          }
+          if (existingBlvs.length > 0) primary.blv = existingBlvs.join(", ");
+        }
+        if (!primary.homeLogo && m.homeLogo) primary.homeLogo = m.homeLogo;
+        if (!primary.awayLogo && m.awayLogo) primary.awayLogo = m.awayLogo;
+        if (m.quality === "FHD 1080p") primary.quality = "FHD 1080p";
+        if (m.timeline === "live") primary.timeline = "live";
+        if (
+          m.score?.status === "live" &&
+          primary.score?.status !== "live"
+        ) {
+          primary.score = m.score;
+        }
+      }
+
       // Sắp xếp các trận theo thứ tự thời gian
-      const sortedMatches = availableMatches.sort(
+      const sortedMatches = consolidatedMatches.sort(
         (a, b) => a.timestamp - b.timestamp,
       );
 
-      // Tự động bổ sung Logo HD cho Đội Nhà & Đội Khách (0ms critical path, background discovery)
+      // Tự động bổ sung Logo HD cho Đội Nhà & Đội Khách (bounded SSR parallel discovery + background warmup)
       const validLogoMatches = sortedMatches.filter(
         (match) =>
           !match.isEvent && Boolean(match.team1) && Boolean(match.team2),
       );
+      if (process.env.NODE_ENV !== "test") {
+        await enrichMatchLogos(validLogoMatches, { budgetMs: 2500, concurrency: 8 });
+      }
       enrichMatchLogosSync(validLogoMatches);
       triggerBackgroundLogoEnrichment(validLogoMatches);
 

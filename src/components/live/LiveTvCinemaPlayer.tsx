@@ -9,17 +9,19 @@ import {
   Copy,
   Check,
   AlertCircle,
-  RotateCcw,
   Zap,
 } from "lucide-react";
+import {
+  LIVE_CONTROLS_BOTTOM_BAR_CLASS,
+  LiveEdgeProgressBar,
+  LiveStatusPill,
+} from "./LivePlayerControlsBar";
 import {
   YouTubePlayIcon,
   YouTubePauseIcon,
   YouTubeVolumeHighIcon,
   YouTubeVolumeLowIcon,
   YouTubeVolumeMuteIcon,
-  YouTubeSeek10BackIcon,
-  YouTubeSeek10ForwardIcon,
   YouTubeFullscreenIcon,
   YouTubeExitFullscreenIcon,
   YouTubeMiniplayerIcon,
@@ -32,6 +34,7 @@ import { Tooltip } from "@/components/ui/Tooltip";
 import { ChannelSourceSwitcher } from "./ChannelSourceSwitcher";
 import { TvChannelLogo } from "./TvChannelLogo";
 import { LiveSeekOverlay, type LiveActionFeedback } from "./LiveSeekOverlay";
+import { useLiveStageClick } from "./hooks/useControlsAutoHide";
 
 export interface LiveTvCinemaPlayerProps {
   selectedTvChannel: TvChannel;
@@ -67,6 +70,7 @@ export interface LiveTvCinemaPlayerProps {
   onTogglePip: () => void;
   onTogglePlay: () => void;
   onSeek: (seconds: number) => void;
+  onSeekToTime?: (targetSec: number) => void;
   onGoToLiveEdge: () => void;
   onSwitchChannel: (direction: "next" | "prev") => void;
   onRetry: () => void;
@@ -114,6 +118,7 @@ export function LiveTvCinemaPlayer({
   onTogglePip,
   onTogglePlay,
   onSeek,
+  onSeekToTime,
   onGoToLiveEdge,
   onSwitchChannel,
   onRetry,
@@ -149,6 +154,28 @@ export function LiveTvCinemaPlayer({
     };
     checkTouch();
   }, []);
+
+  const hideControlsFallback = React.useCallback(() => {
+    if (hideControlsImmediately) {
+      hideControlsImmediately();
+    } else {
+      setShowControls(false);
+    }
+  }, [hideControlsImmediately, setShowControls]);
+
+  const { handleStageClick, handleStageDoubleClick } = useLiveStageClick({
+    isPlaying,
+    isLoading,
+    hasError,
+    isMobile: hasTouch,
+    showControls,
+    setShowControls,
+    resetControlsTimeout,
+    hideControlsImmediately: hideControlsFallback,
+    onTogglePlay,
+    onToggleFullscreen,
+    onSeek,
+  });
 
   return (
     <div ref={playerRef} className="scroll-mt-20 space-y-2 sm:space-y-2.5 w-full min-w-0">
@@ -259,24 +286,12 @@ export function LiveTvCinemaPlayer({
           setShowControls(true);
           resetControlsTimeout();
         }}
-        onClick={() => {
-          if (!isPlaying && !isLoading && !hasError) {
-            onTogglePlay();
-            resetControlsTimeout();
-            return;
-          }
-          if (!showControls) {
-            setShowControls(true);
-            resetControlsTimeout();
-            return;
-          }
-          setShowControls(false);
-        }}
-        onDoubleClick={onToggleFullscreen}
-        className={`relative w-full mx-auto bg-black transition-all duration-300 group select-none  outline-none focus:outline-none focus-visible:outline-none contain-paint isolate ${isFullscreen
+        onClick={handleStageClick}
+        onDoubleClick={handleStageDoubleClick}
+        className={`relative w-full mx-auto bg-black transition-[border-radius,box-shadow] duration-200 group select-none outline-none focus:outline-none focus-visible:outline-none contain-paint isolate ${isFullscreen
           ? "fixed inset-0 z-50 w-full h-full max-w-none max-h-none rounded-none aspect-auto -none shadow-none p-0 m-0 overflow-hidden flex flex-col justify-center"
           : "aspect-video lg:max-h-[calc(100dvh-172px)] lg:max-w-[calc((100dvh-172px)*16/9)] rounded-2xl sm:rounded-3xl overflow-hidden  shadow-2xl"
-          } ${isFullscreen && isPlaying && !showControls ? "cursor-none" : "cursor-default"}`}
+          } ${isFullscreen && isPlaying && !showControls ? "cursor-none" : "cursor-pointer"}`}
       >
         <video
           ref={videoRef}
@@ -286,54 +301,6 @@ export function LiveTvCinemaPlayer({
           onPause={() => onSetIsPlaying(false)}
           onVolumeChange={(e) => onSyncVideoVolume(e.currentTarget)}
         />
-
-        {/* HUY HIỆU SIGNAL & LIVE TRÊN TRÁI: BẤM ĐỂ QUAY VỀ LIVE EDGE */}
-        <div
-          className={`absolute top-3 left-3 sm:top-4 sm:left-4 flex items-center gap-2 z-20 transition-opacity duration-300 ${showControls ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-            }`}
-        >
-          {isAtLiveEdge ? (
-            <Tooltip content="Đang phát trực tiếp (Bấm để đồng bộ)" side="bottom" align="start">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onGoToLiveEdge();
-                }}
-                aria-label="Đang phát trực tiếp (Bấm để đồng bộ)"
-                className="group flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-netflix-red text-white text-[11px] font-bold tracking-wider transition hover:brightness-110 active:scale-95 cursor-pointer select-none"
-              >
-                <span className="inline-flex rounded-full h-2 w-2 bg-white shrink-0" />
-                <span>Trực tiếp</span>
-              </button>
-            </Tooltip>
-          ) : (
-            <Tooltip
-              content={
-                liveLatency > 0
-                  ? `Đang trễ ~${liveLatency}s so với trực tiếp. Bấm để quay về Live Edge`
-                  : "Bấm để quay về Live Edge"
-              }
-              side="bottom"
-              align="start"
-            >
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onGoToLiveEdge();
-                }}
-                aria-label="Quay về Live Edge"
-                className="group flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-white/95 hover:bg-white text-zinc-950 text-[11px] font-bold tracking-wider transition active:scale-95 cursor-pointer select-none"
-              >
-                <RotateCcw className="w-3 h-3 group-hover:-rotate-90 transition-transform duration-300" />
-                <span>
-                  {liveLatency > 0 ? `Về live (-${liveLatency}s)` : "Về live"}
-                </span>
-              </button>
-            </Tooltip>
-          )}
-        </div>
 
         {/* DRAWER DANH SÁCH KÊNH TRUYỀN HÌNH (DESKTOP HOẶC FULLSCREEN) */}
         {!useMobilePortal && channelDrawerMarkup}
@@ -383,36 +350,43 @@ export function LiveTvCinemaPlayer({
           </div>
         )}
 
-        {/* 2. CENTER PLAYBACK CONTROLS (DUY NHẤT 1 NÚT PLAY/PAUSE HIỂN THỊ KHI THANH ĐIỀU KHIỂN BẬT) */}
-        {showControls && !isLoading && !hasError && (
-          <div
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-20"
+        {/* 2. CENTER PLAYBACK CONTROLS (CHỈ HIỆN TRÊN MOBILE; FADE ĐỒNG BỘ 300MS CÙNG THANH DƯỚI) */}
+        <div
+          className={`sm:hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center z-20 transition-opacity duration-300 ${
+            showControls && !isLoading && !hasError
+              ? "opacity-100 pointer-events-auto"
+              : "opacity-0 pointer-events-none"
+          }`}
+        >
+          <button
+            type="button"
+            data-player-control="true"
+            onClick={(e) => {
+              e.stopPropagation();
+              onTogglePlay();
+              resetControlsTimeout();
+            }}
+            aria-label={isPlaying ? "Tạm dừng" : "Phát"}
+            className="w-14 h-14 min-[380px]:w-16 min-[380px]:h-16 rounded-full bg-black/45 hover:bg-black/65 active:scale-90 text-white flex items-center justify-center shadow-xl backdrop-blur-md transition-all duration-150 cursor-pointer outline-none touch-manipulation"
           >
-            <button
-              type="button"
-              data-player-control="true"
-              onClick={(e) => {
-                e.stopPropagation();
-                onTogglePlay();
-                resetControlsTimeout();
-              }}
-              aria-label={isPlaying ? "Tạm dừng" : "Phát"}
-              className="pointer-events-auto w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-black/60 hover:bg-black/75 active:scale-95 text-white flex items-center justify-center shadow-2xl backdrop-blur-md transition-transform duration-150 cursor-pointer outline-none touch-manipulation"
+            <span
+              key={isPlaying ? "mobile-playing" : "mobile-paused"}
+              className="flex items-center justify-center animate-in zoom-in-75 fade-in duration-150"
             >
               {isPlaying ? (
                 <YouTubePauseIcon className="w-7 h-7 sm:w-8 sm:h-8" />
               ) : (
                 <YouTubePlayIcon className="w-7 h-7 sm:w-8 sm:h-8 ml-0.5" />
               )}
-            </button>
-          </div>
-        )}
+            </span>
+          </button>
+        </div>
 
         {/* THANH ĐIỀU KHIỂN DƯỚI ĐÁY */}
         <div
           data-live-controls
           onClick={(e) => e.stopPropagation()}
-          className={`absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/95 via-black/70 to-transparent p-2.5 sm:p-4 pt-6 sm:pt-8 flex items-center justify-between gap-1 sm:gap-2 z-30 transition-opacity duration-300 text-white select-none ${showControls
+          className={`${LIVE_CONTROLS_BOTTOM_BAR_CLASS} ${showControls
             ? "opacity-100 pointer-events-auto"
             : "opacity-0 pointer-events-none"
             }`}
@@ -422,23 +396,19 @@ export function LiveTvCinemaPlayer({
             paddingRight: isFullscreen ? "max(0.75rem, env(safe-area-inset-right, 0.75rem))" : undefined,
           }}
         >
-          {/* CỤM TRÁI: DESKTOP PLAYBACK (TUA LÙI 10S + PLAY/PAUSE + TUA TỚI 10S) + ÂM LƯỢNG */}
+          <LiveEdgeProgressBar
+            isAtLiveEdge={isAtLiveEdge}
+            videoRef={videoRef}
+            onSeekToTime={onSeekToTime}
+            onGoToLiveEdge={onGoToLiveEdge}
+            onResetControlsTimeout={resetControlsTimeout}
+          />
+          <div className="flex items-center justify-between gap-1 sm:gap-2">
+          {/* CỤM TRÁI: PLAY/PAUSE + ÂM LƯỢNG + TRẠNG THÁI LIVE */}
           <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink-0">
             {!hasTouch && (
-              <div className="hidden sm:flex items-center gap-1 sm:gap-1.5">
-                <Tooltip content="Tua lùi 10 giây" shortcut="←" side="top">
-                  <button
-                    type="button"
-                    data-player-control="true"
-                    onClick={() => onSeek(-10)}
-                    aria-label="Tua lùi 10 giây"
-                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-white/15 active:scale-90 text-zinc-300 hover:text-white flex items-center justify-center transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
-                  >
-                    <YouTubeSeek10BackIcon className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
-                  </button>
-                </Tooltip>
-
-                <Tooltip content={isPlaying ? "Tạm dừng" : "Phát"} shortcut="Space" side="top">
+              <div className="hidden sm:flex items-center">
+                <Tooltip content={isPlaying ? "Tạm dừng" : "Phát"} shortcut="Space" side="top" offset="player">
                   <button
                     type="button"
                     data-player-control="true"
@@ -446,23 +416,16 @@ export function LiveTvCinemaPlayer({
                     aria-label={isPlaying ? "Tạm dừng" : "Phát"}
                     className="w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-white/15 active:scale-90 text-white flex items-center justify-center transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
                   >
-                    {isPlaying ? (
-                      <YouTubePauseIcon className="w-5 h-5 sm:w-6 sm:h-6" />
-                    ) : (
-                      <YouTubePlayIcon className="w-5 h-5 sm:w-6 sm:h-6 ml-0.5" />
-                    )}
-                  </button>
-                </Tooltip>
-
-                <Tooltip content="Tua tới 10 giây" shortcut="→" side="top">
-                  <button
-                    type="button"
-                    data-player-control="true"
-                    onClick={() => onSeek(10)}
-                    aria-label="Tua tới 10 giây"
-                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-white/15 active:scale-90 text-zinc-300 hover:text-white flex items-center justify-center transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
-                  >
-                    <YouTubeSeek10ForwardIcon className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+                    <span
+                      key={isPlaying ? "bar-playing" : "bar-paused"}
+                      className="flex items-center justify-center animate-in zoom-in-75 fade-in duration-150"
+                    >
+                      {isPlaying ? (
+                        <YouTubePauseIcon className="w-5 h-5 sm:w-6 sm:h-6" />
+                      ) : (
+                        <YouTubePlayIcon className="w-5 h-5 sm:w-6 sm:h-6 ml-0.5" />
+                      )}
+                    </span>
                   </button>
                 </Tooltip>
               </div>
@@ -487,7 +450,7 @@ export function LiveTvCinemaPlayer({
               </button>
             ) : (
               <div className="flex items-center group/vol shrink-0">
-                <Tooltip content={isMuted ? "Bật âm thanh" : "Tắt âm thanh"} shortcut="M" side="top">
+                <Tooltip content={isMuted ? "Bật âm thanh" : "Tắt âm thanh"} shortcut="M" side="top" offset="player">
                   <button
                     type="button"
                     data-player-control="true"
@@ -521,6 +484,12 @@ export function LiveTvCinemaPlayer({
                 />
               </div>
             )}
+
+            <LiveStatusPill
+              isAtLiveEdge={isAtLiveEdge}
+              liveLatency={liveLatency}
+              onGoToLiveEdge={onGoToLiveEdge}
+            />
           </div>
 
           {/* CỤM PHẢI: BỘ CHỌN KÊNH THỐNG NHẤT + PHÍM TẮT GỢI Ý + PIP + FULLSCREEN */}
@@ -539,7 +508,7 @@ export function LiveTvCinemaPlayer({
             <LiveShortcutPopover mode="tv" />
 
             {!hasTouch && (
-              <Tooltip content="Xem thu nhỏ góc màn hình (PiP)" shortcut="I" side="top">
+              <Tooltip content="Xem thu nhỏ góc màn hình (PiP)" shortcut="I" side="top" offset="player">
                 <button
                   type="button"
                   data-player-control="true"
@@ -555,7 +524,7 @@ export function LiveTvCinemaPlayer({
               </Tooltip>
             )}
 
-            <Tooltip content={isFullscreen ? "Thu nhỏ" : "Toàn màn hình"} shortcut="F" side="top" align="end">
+            <Tooltip content={isFullscreen ? "Thu nhỏ" : "Toàn màn hình"} shortcut="F" side="top" align="end" offset="player">
               <button
                 type="button"
                 data-player-control="true"
@@ -570,6 +539,7 @@ export function LiveTvCinemaPlayer({
                 )}
               </button>
             </Tooltip>
+          </div>
           </div>
         </div>
       </div>

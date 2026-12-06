@@ -105,7 +105,7 @@ function AdminDashboardContent() {
   // 1. Loading Auth State
   if (authLoading) {
     return (
-      <div className="min-h-dvh bg-black text-white flex flex-col items-center justify-center p-4">
+      <div className="min-h-svh bg-black text-white flex flex-col items-center justify-center p-4">
         <div className="w-12 h-12 rounded-full border-4 border-netflix-red border-t-transparent animate-spin mb-4" />
         <p className="text-sm font-medium text-zinc-400">Đang xác thực quyền Quản trị viên...</p>
       </div>
@@ -126,7 +126,7 @@ function AdminDashboardContent() {
 
   // 3. Authorized Admin Dashboard View
   return (
-    <div className="min-h-dvh bg-[#0a0a0c] text-white pt-6 sm:pt-16 md:pt-20 pb-20 sm:pb-24 px-3 sm:px-6 lg:px-10">
+    <div className="min-h-svh bg-[#0a0a0c] text-white pt-6 sm:pt-16 md:pt-20 pb-20 sm:pb-24 px-3 sm:px-6 lg:px-10">
       <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
         <AdminHeader
           userEmail={user.email}
@@ -278,7 +278,7 @@ export default function AdminDashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-dvh bg-[#0a0a0c] text-white flex flex-col items-center justify-center p-4">
+        <div className="min-h-svh bg-[#0a0a0c] text-white flex flex-col items-center justify-center p-4">
           <div className="w-12 h-12 rounded-full border-4 border-netflix-red border-t-transparent animate-spin mb-4" />
           <p className="text-sm font-medium text-zinc-400">Đang tải bảng điều khiển Quản trị viên...</p>
         </div>

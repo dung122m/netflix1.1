@@ -171,7 +171,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
           isOverlayVisible ? "opacity-100" : "opacity-0"
         }`}
       >
-        {/* 1. CENTER PLAYBACK CONTROLS (CHUẨN MOBILE TỐI GIẢN: CHỈ DUY NHẤT 1 NÚT PLAY/PAUSE - LUÔN HIỂN THỊ TRÊN MOBILE KỂ CẢ FULLSCREEN) */}
+        {/* 1. CENTER PLAYBACK CONTROLS (HIỂN THỊ ĐỒNG BỘ CẢ DESKTOP & MOBILE CÙNG THANH ĐIỀU KHIỂN DƯỚI) */}
         {isBuffering ? (
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none z-10 flex flex-col items-center justify-center">
             <div className="w-12 h-12 sm:w-14 sm:h-14 border-[3px] border-white/20 border-t-white rounded-full animate-spin shadow-2xl" />
@@ -180,7 +180,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
           <div
             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-10"
           >
-            {/* Nút Play / Pause to rõ ở giữa */}
+            {/* Nút Play / Pause giữa màn hình đồng bộ với thanh bar */}
             <button
               type="button"
               data-player-control="true"
@@ -190,13 +190,18 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
                 onUserInteraction?.();
               }}
               aria-label={isPlaying ? "Tạm dừng" : "Phát"}
-              className="pointer-events-auto w-14 h-14 min-[380px]:w-16 min-[380px]:h-16 rounded-full bg-black/60 hover:bg-black/80 active:scale-95 text-white flex items-center justify-center shadow-2xl backdrop-blur-md transition-transform duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
+              className="pointer-events-auto w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-black/50 hover:bg-black/70 active:scale-90 text-white flex items-center justify-center shadow-2xl backdrop-blur-md transition-all duration-200 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
             >
-              {isPlaying ? (
-                <YouTubePauseIcon className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9" />
-              ) : (
-                <YouTubePlayIcon className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 ml-0.5" />
-              )}
+              <span
+                key={isPlaying ? "center-playing" : "center-paused"}
+                className="flex items-center justify-center animate-in zoom-in-75 fade-in duration-150"
+              >
+                {isPlaying ? (
+                  <YouTubePauseIcon className="w-7 h-7 sm:w-8 sm:h-8" />
+                ) : (
+                  <YouTubePlayIcon className="w-7 h-7 sm:w-8 sm:h-8 ml-0.5" />
+                )}
+              </span>
             </button>
           </div>
         )}
@@ -232,7 +237,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
             {/* CỤM TRÁI: PLAY/PAUSE, TẬP TRƯỚC/TIẾP, TUA 5S, ÂM LƯỢNG, THỜI GIAN */}
             <div className="flex items-center gap-1 sm:gap-2">
               {prevEpisode?.slug && onSwitchEpisode && (
-                <Tooltip content={`Tập trước: ${prevEpisode.name || ""}`} shortcut="Shift+P" side="top">
+                <Tooltip content={`Tập trước: ${prevEpisode.name || ""}`} shortcut="Shift+P" side="top" offset="player">
                   <button
                     type="button"
                     data-player-control="true"
@@ -245,7 +250,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
                 </Tooltip>
               )}
 
-              <Tooltip content={isPlaying ? "Tạm dừng" : "Phát"} shortcut="Space" side="top" align="start">
+              <Tooltip content={isPlaying ? "Tạm dừng" : "Phát"} shortcut="Space" side="top" align="start" offset="player">
                 <button
                   type="button"
                   data-player-control="true"
@@ -253,16 +258,21 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
                   aria-label={isPlaying ? "Tạm dừng" : "Phát"}
                   className="w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-white/15 active:scale-90 text-white flex items-center justify-center transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 >
-                  {isPlaying ? (
-                    <YouTubePauseIcon className="w-5 h-5 sm:w-6 sm:h-6" />
-                  ) : (
-                    <YouTubePlayIcon className="w-5 h-5 sm:w-6 sm:h-6 ml-0.5" />
-                  )}
+                  <span
+                    key={isPlaying ? "bar-playing" : "bar-paused"}
+                    className="flex items-center justify-center animate-in zoom-in-75 fade-in duration-150"
+                  >
+                    {isPlaying ? (
+                      <YouTubePauseIcon className="w-5 h-5 sm:w-6 sm:h-6" />
+                    ) : (
+                      <YouTubePlayIcon className="w-5 h-5 sm:w-6 sm:h-6 ml-0.5" />
+                    )}
+                  </span>
                 </button>
               </Tooltip>
 
               {nextEpisode?.slug && onSwitchEpisode && (
-                <Tooltip content={`Tập tiếp: ${nextEpisode.name || ""}`} shortcut="Shift+N" side="top">
+                <Tooltip content={`Tập tiếp: ${nextEpisode.name || ""}`} shortcut="Shift+N" side="top" offset="player">
                   <button
                     type="button"
                     data-player-control="true"
@@ -276,7 +286,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
               )}
 
               <div className="flex items-center group/vol">
-                <Tooltip content={isMuted ? "Bật tiếng" : "Tắt tiếng"} shortcut="M" side="top">
+                <Tooltip content={isMuted ? "Bật tiếng" : "Tắt tiếng"} shortcut="M" side="top" offset="player">
                   <button
                     type="button"
                     data-player-control="true"
@@ -317,7 +327,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
             {/* CỤM PHẢI: CÀI ĐẶT, PIP, THEATER, FULLSCREEN */}
             <div className="flex items-center gap-0.5 sm:gap-1.5 relative">
               <div className="relative">
-                <Tooltip content="Cài đặt" side="top">
+                <Tooltip content="Cài đặt" side="top" offset="player">
                   <button
                     ref={settingsBtnRef}
                     type="button"
@@ -358,7 +368,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
               </div>
 
               {!isMobileDevice && (
-                <Tooltip content="Hình trong hình (PiP)" shortcut="P" side="top">
+                <Tooltip content="Hình trong hình (PiP)" shortcut="P" side="top" offset="player">
                   <button
                     type="button"
                     data-player-control="true"
@@ -372,7 +382,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
               )}
 
               {onToggleTheaterMode && !isFullscreen && (
-                <Tooltip content={isTheaterMode ? "Thu nhỏ chế độ rạp phim" : "Chế độ rạp phim"} shortcut="T" side="top">
+                <Tooltip content={isTheaterMode ? "Thu nhỏ chế độ rạp phim" : "Chế độ rạp phim"} shortcut="T" side="top" offset="player">
                   <button
                     type="button"
                     data-player-control="true"
@@ -387,7 +397,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
                 </Tooltip>
               )}
 
-              <Tooltip content={isFullscreen ? "Thoát toàn màn hình" : "Toàn màn hình"} shortcut="F" side="top" align="end">
+              <Tooltip content={isFullscreen ? "Thoát toàn màn hình" : "Toàn màn hình"} shortcut="F" side="top" align="end" offset="player">
                 <button
                   type="button"
                   data-player-control="true"

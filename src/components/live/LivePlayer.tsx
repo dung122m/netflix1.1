@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { RefreshCw, AlertCircle, Loader2, RotateCcw } from "lucide-react";
+import { RefreshCw, AlertCircle, Loader2 } from "lucide-react";
 import { useBodyScrollLock } from "@/lib/scrollLock";
 import type { FootballMatch, StreamServer } from "@/services/live/football/service";
 import {
@@ -13,10 +13,12 @@ import {
   resolveMatchDisplayStatus,
   resolveMatchTimeInfo,
 } from "@/services/live/football/liveStatus";
-import { Tooltip } from "@/components/ui/Tooltip";
 import { useMediaFullscreen } from "./hooks/useMediaFullscreen";
 import { useMediaVolume } from "./hooks/useMediaVolume";
-import { useControlsAutoHide } from "./hooks/useControlsAutoHide";
+import {
+  useControlsAutoHide,
+  useLiveStageClick,
+} from "./hooks/useControlsAutoHide";
 import { useDvrSeek } from "./hooks/useDvrSeek";
 import { useLivePlayerShortcuts } from "./hooks/useLivePlayerShortcuts";
 import { useLiveFootballHls } from "./hooks/useLiveFootballHls";
@@ -339,10 +341,10 @@ function LivePlayerInner({
   const triggerActionFeedback = useCallback(
     (icon: LiveActionFeedback["icon"], text?: string) => {
       if (actionTimeoutRef.current) clearTimeout(actionTimeoutRef.current);
-      setActionFeedback({ icon, text });
+      setActionFeedback({ icon, text, id: Date.now() });
       actionTimeoutRef.current = setTimeout(() => {
         setActionFeedback(null);
-      }, 700);
+      }, 850);
     },
     [],
   );
@@ -452,7 +454,7 @@ function LivePlayerInner({
     scrollToPlayer,
   });
 
-  const { handleSeek, resetSeekRefs } = useDvrSeek({
+  const { handleSeek, seekToTime, resetSeekRefs } = useDvrSeek({
     videoRef,
     hlsRef,
     isAtLiveEdge,
@@ -473,6 +475,20 @@ function LivePlayerInner({
     resetSeekRefs();
     rawGoToLiveEdge();
   }, [resetSeekRefs, rawGoToLiveEdge]);
+
+  const { handleStageClick, handleStageDoubleClick } = useLiveStageClick({
+    isPlaying,
+    isLoading,
+    hasError,
+    isMobile: isMobileScreen,
+    showControls,
+    setShowControls,
+    resetControlsTimeout,
+    hideControlsImmediately,
+    onTogglePlay: togglePlay,
+    onToggleFullscreen: toggleFullscreen,
+    onSeek: handleSeek,
+  });
 
   const unmuteSound = useCallback(() => {
     userMutedRef.current = false;
@@ -610,23 +626,12 @@ function LivePlayerInner({
           setShowControls(true);
           resetControlsTimeout();
         }}
-        onClick={() => {
-          if (!isPlaying && !isLoading && !hasError) {
-            togglePlay();
-            return;
-          }
-          if (!showControls) {
-            setShowControls(true);
-            resetControlsTimeout();
-            return;
-          }
-          setShowControls(false);
-        }}
-        onDoubleClick={toggleFullscreen}
-        className={`relative w-full mx-auto bg-black transition-all duration-300 group select-none outline-none focus:outline-none focus-visible:outline-none contain-paint isolate ${isFullscreen
+        onClick={handleStageClick}
+        onDoubleClick={handleStageDoubleClick}
+        className={`relative w-full mx-auto bg-black transition-[border-radius,box-shadow] duration-200 group select-none outline-none focus:outline-none focus-visible:outline-none contain-paint isolate ${isFullscreen
           ? "fixed inset-0 z-[80] w-full h-full max-w-none max-h-none rounded-none aspect-auto shadow-none p-0 m-0 overflow-hidden flex flex-col justify-center"
           : "aspect-video lg:max-h-[calc(100dvh-210px)] lg:max-w-[calc((100dvh-210px)*16/9)] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl"
-          } ${isFullscreen && isPlaying && !showControls ? "cursor-none" : "cursor-default"}`}
+          } ${isFullscreen && isPlaying && !showControls ? "cursor-none" : "cursor-pointer"}`}
       >
         {isIframe ? (
           <iframe
@@ -666,46 +671,6 @@ function LivePlayerInner({
             }}
           />
         )}
-
-        {/* HUY HIỆU SIGNAL & LIVE TRÊN TRÁI */}
-        <div
-          className={`absolute top-3 left-3 sm:top-4 sm:left-4 flex items-center gap-2 z-20 transition-opacity duration-300 ${showControls ? "opacity-100" : "opacity-0 pointer-events-none"
-            }`}
-        >
-          {isAtLiveEdge ? (
-            <Tooltip content="Đang phát trực tiếp (Bấm để đồng bộ)" side="bottom" align="start">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  goToLiveEdge();
-                }}
-                aria-label="Đang phát trực tiếp (Bấm để đồng bộ)"
-                className="group flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/80 text-white/95 text-[11px] font-medium tracking-wide shadow-lg backdrop-blur-md transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer select-none"
-              >
-                <span className="inline-flex rounded-full h-2 w-2 bg-netflix-red shrink-0" />
-                <span className="font-semibold tracking-wider text-[10px] sm:text-[11px]">
-                  Trực tiếp
-                </span>
-              </button>
-            </Tooltip>
-          ) : (
-            <Tooltip content="Quay về phát trực tiếp" side="bottom" align="start">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  goToLiveEdge();
-                }}
-                aria-label="Quay về phát trực tiếp"
-                className="group flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-black/85 text-amber-300 text-[10px] sm:text-[11px] font-medium tracking-wide shadow-lg backdrop-blur-md transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer select-none"
-              >
-                <RotateCcw className="w-3 h-3 group-hover:-rotate-90 transition-transform duration-300 text-amber-400" />
-                <span>Về live</span>
-              </button>
-            </Tooltip>
-          )}
-        </div>
 
         {!useMobilePortal && sourceDrawerMarkup}
 
@@ -779,6 +744,8 @@ function LivePlayerInner({
           isLoading={isLoading}
           hasError={hasError}
           isPlaying={isPlaying}
+          isAtLiveEdge={isAtLiveEdge}
+          videoRef={videoRef}
           isMuted={isMuted}
           volume={volume}
           isFullscreen={isFullscreen}
@@ -800,8 +767,9 @@ function LivePlayerInner({
           }
           isRailVisible={isRailVisible}
           onTogglePlay={togglePlay}
+          onSeekToTime={seekToTime}
+          onGoToLiveEdge={goToLiveEdge}
           onResetControlsTimeout={resetControlsTimeout}
-          onSeek={handleSeek}
           onToggleMute={toggleMute}
           onVolumeChange={handleVolumeChange}
           onSwitchServer={handleSwitchServer}

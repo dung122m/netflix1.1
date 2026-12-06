@@ -397,6 +397,18 @@ export function extractSportAndGender(
   const norm = fullText.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
   let sport: SportType = "other";
+  const hasExplicitNonFootballDiscipline =
+    fullText.includes("🏀") ||
+    fullText.includes("🏐") ||
+    fullText.includes("🎾") ||
+    fullText.includes("🥎") ||
+    fullText.includes("🏎") ||
+    fullText.includes("🏁") ||
+    fullText.includes("🥊") ||
+    fullText.includes("🎱") ||
+    fullText.includes("🎮") ||
+    fullText.includes("🏸") ||
+    /(?:^|\s|[([_:\-/])(?:wnba|nba|kbl|cba|vba|pba|basketball|bong ro|volleyball|bong chuyen|tennis|quan vot|atp|wta|itf|roland garros|wimbledon|us open|australian open|f1|formula 1|formula1|motogp|moto gp|dua xe|nascar|indycar|boxing|quyen anh|ufc|mma|one championship|billiards|billiard|bida|snooker|esports|esport|lck|lpl|vcs|dota|csgo|cs2|valorant|lien minh|lien quan|pubg|badminton|cau long|bwf)(?:$|\s|[)\]_:\-/])/i.test(norm);
 
   if (
     fullText.includes("🏀") ||
@@ -409,9 +421,14 @@ export function extractSportAndGender(
   ) {
     sport = "volleyball";
   } else if (
+    fullText.includes("⚽") &&
+    !hasExplicitNonFootballDiscipline
+  ) {
+    sport = "football";
+  } else if (
     fullText.includes("🎾") ||
     fullText.includes("🥎") ||
-    /(?:^|\s|[([_:\-/])(?:tennis|quan vot|atp|wta|itf|roland garros|wimbledon|us open|australian open|ostapenko|wang xinyu|joanna garland|preston|talia gibson|morvayova)(?:$|\s|[)\]_:\-/])/i.test(norm)
+    /(?:^|\s|[([_:\-/])(?:tennis|quan vot|atp|wta|itf|roland garros|wimbledon|us open|australian open|ostapenko|wang xinyu|joanna garland|taylah\s+preston|preston(?!\s+north\s+end)|talia gibson|morvayova)(?:$|\s|[)\]_:\-/])/i.test(norm)
   ) {
     sport = "tennis";
   } else if (

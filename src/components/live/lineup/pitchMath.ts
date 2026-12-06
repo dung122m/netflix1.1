@@ -1,4 +1,8 @@
-import { MatchKeyEvent, MatchRosterPlayer } from "@/services/live/football/types";
+import {
+  MatchKeyEvent,
+  MatchRosterPlayer,
+  PlayerMatchStat,
+} from "@/services/live/football/types";
 
 // ============================================================================
 // 1. DATA TYPES & INTERFACES
@@ -118,7 +122,8 @@ export function translateStatName(name?: string): string {
     "substitute appearances": "Vào sân dự bị",
     "yellow cards": "Thẻ vàng",
     "goals against": "Bàn thua",
-    "shots faced": "Cú sút phải đối mặt",
+    "goals conceded": "Bàn thua",
+    "shots faced": "Sút phải cản",
     assists: "Kiến tạo",
     offsides: "Việt vị",
     "shots on goal": "Sút trúng đích",
@@ -130,12 +135,12 @@ export function translateStatName(name?: string): string {
     "total shots": "Tổng cú sút",
     passes: "Đường chuyền",
     "total passes": "Đường chuyền",
-    "pass accuracy": "Chính xác đường chuyền",
-    "passing accuracy": "Chính xác đường chuyền",
+    "pass accuracy": "Chuyền chính xác %",
+    "passing accuracy": "Chuyền chính xác %",
     "accurate passes": "Chuyền chính xác",
     "chances created": "Tạo cơ hội",
-    "key passes": "Đường chuyền quyết định",
-    tackles: "Tranh chấp / Tắc bóng",
+    "key passes": "Chuyền quyết định",
+    tackles: "Tắc bóng",
     "tackles won": "Tắc bóng thành công",
     interceptions: "Cắt bóng",
     clearances: "Phá bóng",
@@ -160,6 +165,160 @@ export function translateStatName(name?: string): string {
   };
 
   return statDict[key] || name;
+}
+
+const GK_ONLY_STAT_KEYS = new Set([
+  "goals against",
+  "goals conceded",
+  "shots faced",
+  "saves",
+  "clean sheet",
+  "clean sheets",
+]);
+
+const LOW_SIGNAL_ZERO_STAT_KEYS = new Set([
+  "appearances",
+  "substitute appearances",
+  "own goals",
+  "red cards",
+  "goals against",
+  "goals conceded",
+  "shots faced",
+]);
+
+const STAT_PRIORITY_KEYS = [
+  "total goals",
+  "goals",
+  "assists",
+  "saves",
+  "shots on target",
+  "shots on goal",
+  "total shots",
+  "shots",
+  "chances created",
+  "key passes",
+  "passes",
+  "total passes",
+  "pass accuracy",
+  "passing accuracy",
+  "accurate passes",
+  "tackles",
+  "tackles won",
+  "interceptions",
+  "clearances",
+  "dribbles",
+  "duels won",
+  "aerial duels won",
+  "fouls suffered",
+  "fouls committed",
+  "yellow cards",
+  "red cards",
+  "offsides",
+  "minutes played",
+  "xg",
+  "expected goals",
+  "xa",
+  "expected assists",
+];
+
+function isStatZero(val: string | number): boolean {
+  if (typeof val === "number") return val === 0;
+  const trimmed = String(val).trim();
+  return trimmed === "0" || trimmed === "0%" || trimmed === "0.0" || trimmed === "0.00";
+}
+
+function getStatSortScore(stat: PlayerMatchStat): number {
+  const key = (stat.displayName || stat.name || "").trim().toLowerCase();
+  const priorityIdx = STAT_PRIORITY_KEYS.indexOf(key);
+  const basePriority = priorityIdx !== -1 ? priorityIdx : 100;
+  const zeroPenalty = isStatZero(stat.value)
+    ? LOW_SIGNAL_ZERO_STAT_KEYS.has(key)
+      ? 2000
+      : 1000
+    : 0;
+  return zeroPenalty + basePriority;
+}
+
+/**
+ * Lọc & sắp xếp các chỉ số thi đấu quan trọng nhất để hiển thị gọn trên 1 màn hình:
+ * - Ẩn chỉ số thủ môn (bàn thua, sút phải cản...) trên cầu thủ không phải GK khi bằng 0.
+ * - Ưu tiên các chỉ số có giá trị (> 0) lên trước và ẩn các chỉ số 0 ít giá trị nếu vượt quá maxItems.
+ */
+export function filterPlayerDisplayStats(
+  stats?: PlayerMatchStat[],
+  position?: string,
+  maxItems = 9,
+): { visible: PlayerMatchStat[]; all: PlayerMatchStat[]; hiddenCount: number } {
+  if (!stats || stats.length === 0) {
+    return { visible: [], all: [], hiddenCount: 0 };
+  }
+
+  const isGK = Boolean(
+    position && /\b(goalkeeper|gk|thủ môn|thủ thành)\b/i.test(position),
+  );
+
+  const relevantStats = stats.filter((st) => {
+    const key = (st.displayName || st.name || "").trim().toLowerCase();
+    if (!isGK && GK_ONLY_STAT_KEYS.has(key) && isStatZero(st.value)) {
+      return false;
+    }
+    return true;
+  });
+
+  const sorted = [...relevantStats].sort(
+    (a, b) => getStatSortScore(a) - getStatSortScore(b),
+  );
+
+  // Loại bỏ bớt các chỉ số phụ bằng 0 nếu danh sách vẫn đủ dày, nhưng vẫn cho người dùng mở rộng tất cả
+  const primaryStats = sorted.filter((st) => {
+    const key = (st.displayName || st.name || "").trim().toLowerCase();
+    if (isStatZero(st.value) && LOW_SIGNAL_ZERO_STAT_KEYS.has(key)) {
+      return false;
+    }
+    return true;
+  });
+
+  const baseList = primaryStats.length > 0 ? primaryStats : sorted;
+  const visible = baseList.slice(0, maxItems);
+  const hiddenCount = Math.max(0, sorted.length - visible.length);
+
+  return { visible, all: sorted, hiddenCount };
+}
+
+/**
+ * Quy đổi chiều cao / cân nặng hệ Anh (vd: 6' 3", 192 lbs) sang hệ mét dễ đọc tại Việt Nam
+ */
+export function formatPhysicalMetrics(
+  height?: string,
+  weight?: string,
+): string | null {
+  const parts: string[] = [];
+
+  if (height) {
+    const imperialMatch = height.match(/(\d+)\s*'\s*(\d+)/);
+    if (imperialMatch) {
+      const feet = Number(imperialMatch[1]);
+      const inches = Number(imperialMatch[2]);
+      const cm = Math.round((feet * 12 + inches) * 2.54);
+      const meters = Math.floor(cm / 100);
+      const remCm = String(cm % 100).padStart(2, "0");
+      parts.push(`${meters}m${remCm}`);
+    } else {
+      parts.push(height.trim());
+    }
+  }
+
+  if (weight) {
+    const lbsMatch = weight.match(/(\d+(?:\.\d+)?)\s*lbs?/i);
+    if (lbsMatch) {
+      const kg = Math.round(Number(lbsMatch[1]) * 0.45359237);
+      parts.push(`${kg} kg`);
+    } else {
+      parts.push(weight.trim());
+    }
+  }
+
+  return parts.length > 0 ? parts.join(" • ") : null;
 }
 
 // ============================================================================

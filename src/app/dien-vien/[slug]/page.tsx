@@ -392,7 +392,7 @@ export default async function ActorDetailPage({ params }: PageProps) {
   })();
 
   return (
-    <div className="min-h-dvh bg-[#050505] text-zinc-100 flex flex-col selection:bg-netflix-red selection:text-white font-sans antialiased overflow-x-clip">
+    <div className="min-h-svh bg-[#050505] text-zinc-100 flex flex-col selection:bg-netflix-red selection:text-white font-sans antialiased overflow-x-clip">
       <Navbar />
 
       {/* AMBIENT GLOW */}

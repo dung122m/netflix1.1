@@ -348,6 +348,12 @@ describe("Nanaflix Live Match Status & Timeline System", () => {
     const t3 = extractSportAndGender("🥎 14:00 Talia Gibson vs Viktoria Morvayova", "Thể Thao");
     assert.equal(t3.sport, "tennis");
     assert.equal(getSportLabel(t3.sport), "🎾 Tennis Trực Tiếp");
+
+    const fbPreston = extractSportAndGender("⚽ 19:00 06/12 Burnley vs Preston North End", "Xôi Lạc TV");
+    assert.equal(fbPreston.sport, "football", "Burnley vs Preston North End phải là bóng đá, không bị nhầm sang tennis");
+
+    const fbPrestonNoEmoji = extractSportAndGender("Burnley vs Preston North End", "Giải Đấu Khác");
+    assert.equal(fbPrestonNoEmoji.sport, "football");
   });
 
   // 19. Basketball → basketball label
@@ -1762,6 +1768,44 @@ describe("Comprehensive National Team Canonical Alias & Fixture Deduplication Sy
 
     const { matches } = normalizeAndMergeStreams(rawItems, kickoffTime - 15 * 60 * 1000);
     assert.equal(matches.length, 2, "Must remain 2 distinct match fixture cards");
+  });
+
+  it("18. End-to-End normalizeAndMergeStreams: Athletic Club / Athletic Bilbao / Ath Bilbao merge into 1 card while avoiding false prefix collisions", () => {
+    assert.equal(isSingleTeamMatching("Real Madrid", "Real Sociedad"), false);
+    assert.equal(isSingleTeamMatching("Manchester City", "Manchester United"), false);
+    assert.equal(isSingleTeamMatching("Atletico Madrid", "Real Madrid"), false);
+    assert.equal(isSingleTeamMatching("Spartak Moscow", "Dynamo Moscow"), false);
+    assert.equal(isSingleTeamMatching("Man City", "Man Utd"), false);
+    assert.equal(isSingleTeamMatching("Athletic Club", "Ath Bilbao"), true);
+    assert.equal(isSingleTeamMatching("Man Utd", "Manchester United"), true);
+
+    const rawItems = [
+      {
+        rawTitle: "19:30 25/09 ⚽ Athletic Club vs Real Madrid (BLV A)",
+        url: "https://cdn1.example.com/a1.m3u8",
+        effectiveUrl: "https://cdn1.example.com/a1.m3u8",
+        group: "Chuối Chiên TV",
+        rawLogo: "https://a.espncdn.com/i/teamlogos/soccer/500/93.png",
+      },
+      {
+        rawTitle: "19:30 25/09 ⚽ Athletic Bilbao vs Real Madrid (BLV B)",
+        url: "https://cdn2.example.com/a2.m3u8",
+        effectiveUrl: "https://cdn2.example.com/a2.m3u8",
+        group: "Giờ Vàng TV",
+        rawLogo: "https://a.espncdn.com/i/teamlogos/soccer/500/93.png",
+      },
+      {
+        rawTitle: "19:30 25/09 ⚽ Ath Bilbao vs Real Madrid (BLV C)",
+        url: "https://cdn3.example.com/a3.m3u8",
+        effectiveUrl: "https://cdn3.example.com/a3.m3u8",
+        group: "Xôi Lạc TV",
+        rawLogo: "https://a.espncdn.com/i/teamlogos/soccer/500/93.png",
+      },
+    ];
+
+    const { matches } = normalizeAndMergeStreams(rawItems, kickoffTime - 15 * 60 * 1000);
+    assert.equal(matches.length, 1, "Athletic Club, Athletic Bilbao, and Ath Bilbao must merge into 1 card");
+    assert.equal(matches[0].servers.length, 3);
   });
 });
 

@@ -102,10 +102,10 @@ export function LiveTvClient({
   const triggerActionFeedback = useCallback(
     (icon: LiveActionFeedback["icon"], text?: string) => {
       if (actionTimeoutRef.current) clearTimeout(actionTimeoutRef.current);
-      setActionFeedback({ icon, text });
+      setActionFeedback({ icon, text, id: Date.now() });
       actionTimeoutRef.current = setTimeout(() => {
         setActionFeedback(null);
-      }, 700);
+      }, 850);
     },
     [],
   );
@@ -175,7 +175,7 @@ export function LiveTvClient({
     triggerActionFeedback,
   });
 
-  const { handleSeek, resetSeekRefs } = useDvrSeek({
+  const { handleSeek, seekToTime, resetSeekRefs } = useDvrSeek({
     videoRef,
     hlsRef,
     isAtLiveEdge,
@@ -442,6 +442,7 @@ export function LiveTvClient({
           onTogglePip={togglePip}
           onTogglePlay={togglePlay}
           onSeek={handleSeek}
+          onSeekToTime={seekToTime}
           onGoToLiveEdge={goToLiveEdge}
           onSwitchChannel={handleSwitchChannel}
           onRetry={retryPlayback}

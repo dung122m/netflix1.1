@@ -2,7 +2,7 @@ import React from "react";
 
 export default function LiveLoading() {
   return (
-    <div className="bg-black min-h-dvh text-white pt-20 sm:pt-24 pb-16 px-4 md:px-8 max-w-7xl mx-auto space-y-8 animate-pulse">
+    <div className="bg-black min-h-svh text-white pt-20 sm:pt-24 pb-16 px-4 md:px-8 max-w-7xl mx-auto space-y-8 animate-pulse">
       {/* HEADER SKELETON */}
       <div className="space-y-3 border-b border-white/[0.08] pb-6">
         <div className="h-6 w-32 max-w-full bg-red-600/20 rounded-full" />

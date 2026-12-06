@@ -10,6 +10,7 @@ export interface TooltipProps {
   shortcut?: string;
   side?: TooltipSide;
   align?: TooltipAlign;
+  offset?: "default" | "player";
   delayMs?: number;
   disabled?: boolean;
   className?: string;
@@ -19,14 +20,14 @@ export interface TooltipProps {
 
 /**
  * Unified Dark Cinema Tooltip component for Nanaflix.
- * Follows Netflix-grade visual taste with backdrop blur, subtle borders,
- * keyboard accessibility, hover delay, and touch friendliness.
+ * Clean frosted glass pill without clumsy arrows, matching YouTube / Apple TV+.
  */
 export function Tooltip({
   content,
   shortcut,
   side = "top",
   align = "center",
+  offset = "default",
   delayMs = 150,
   disabled = false,
   className = "",
@@ -125,36 +126,28 @@ export function Tooltip({
 
   // Positioning logic
   let positionClass = "";
-  let arrowClass = "";
+  const topGapClass = offset === "player" ? "mb-6" : "mb-2.5";
 
   if (side === "top") {
     if (effectiveAlign === "start") {
-      positionClass = "bottom-full mb-2 left-0";
-      arrowClass = "-bottom-1 left-[18px] -translate-x-1/2";
+      positionClass = `bottom-full ${topGapClass} left-0`;
     } else if (effectiveAlign === "end") {
-      positionClass = "bottom-full mb-2 right-0";
-      arrowClass = "-bottom-1 right-[18px] translate-x-1/2";
+      positionClass = `bottom-full ${topGapClass} right-0`;
     } else {
-      positionClass = "bottom-full mb-2 left-1/2 -translate-x-1/2";
-      arrowClass = "-bottom-1 left-1/2 -translate-x-1/2";
+      positionClass = `bottom-full ${topGapClass} left-1/2 -translate-x-1/2`;
     }
   } else if (side === "bottom") {
     if (effectiveAlign === "start") {
-      positionClass = "top-full mt-2 left-0";
-      arrowClass = "-top-1 left-[18px] -translate-x-1/2";
+      positionClass = "top-full mt-2.5 left-0";
     } else if (effectiveAlign === "end") {
-      positionClass = "top-full mt-2 right-0";
-      arrowClass = "-top-1 right-[18px] translate-x-1/2";
+      positionClass = "top-full mt-2.5 right-0";
     } else {
-      positionClass = "top-full mt-2 left-1/2 -translate-x-1/2";
-      arrowClass = "-top-1 left-1/2 -translate-x-1/2";
+      positionClass = "top-full mt-2.5 left-1/2 -translate-x-1/2";
     }
   } else if (side === "left") {
-    positionClass = "right-full mr-2 top-1/2 -translate-y-1/2";
-    arrowClass = "-right-1 top-1/2 -translate-y-1/2";
+    positionClass = "right-full mr-2.5 top-1/2 -translate-y-1/2";
   } else if (side === "right") {
-    positionClass = "left-full ml-2 top-1/2 -translate-y-1/2";
-    arrowClass = "-left-1 top-1/2 -translate-y-1/2";
+    positionClass = "left-full ml-2.5 top-1/2 -translate-y-1/2";
   }
 
   const hasExplicitPosition = /(?:^|\s)(?:absolute|fixed|sticky|static)\b/.test(wrapperClassName);
@@ -178,7 +171,7 @@ export function Tooltip({
         role="tooltip"
         aria-hidden={!isOpen}
         suppressHydrationWarning
-        className={`pointer-events-none select-none absolute z-50 whitespace-nowrap px-2.5 py-1 rounded-lg bg-zinc-900/95 backdrop-blur-md text-zinc-100 text-[11px] font-medium tracking-normal  shadow-[0_8px_20px_rgba(0,0,0,0.85)] transition-all duration-150 ease-out hidden sm:flex items-center gap-1.5 ${positionClass} ${
+        className={`pointer-events-none select-none absolute z-50 whitespace-nowrap px-3 py-1 rounded-full bg-zinc-900/40 backdrop-blur-md text-white text-xs font-medium tracking-normal shadow-[0_2px_12px_rgba(0,0,0,0.22)] transition-all duration-150 ease-out hidden sm:flex items-center gap-1.5 ${positionClass} ${
           isOpen
             ? "opacity-100 scale-100 translate-y-0"
             : "opacity-0 scale-95 pointer-events-none " +
@@ -187,15 +180,10 @@ export function Tooltip({
       >
         <span>{content}</span>
         {shortcut && (
-          <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-sans tabular-nums text-zinc-300 leading-none">
+          <kbd className="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-sans tabular-nums text-zinc-200 leading-none">
             {shortcut}
           </kbd>
         )}
-        {/* Micro Arrow */}
-        <div
-          className={`absolute w-2 h-2 rotate-45 bg-zinc-900 ${arrowClass} `}
-          aria-hidden="true"
-        />
       </div>
     </div>
   );

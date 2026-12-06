@@ -2,7 +2,7 @@ import React from "react";
 
 export default function MovieDetailLoading() {
   return (
-    <div className="bg-black min-h-dvh text-white pt-20 pb-20 px-2 sm:px-4 md:px-8">
+    <div className="bg-black min-h-svh text-white pt-20 pb-20 px-2 sm:px-4 md:px-8">
       {/* Video Player Skeleton */}
       <div className="w-full max-w-[1800px] mx-auto aspect-video bg-zinc-900/80 rounded-xl animate-pulse flex items-center justify-center">
         <div className="h-16 w-16 rounded-full bg-zinc-800" />
