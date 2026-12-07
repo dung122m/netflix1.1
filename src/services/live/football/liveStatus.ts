@@ -269,6 +269,46 @@ export function formatMatchMinute(rawClock?: string | null): string | null {
 }
 
 /**
+ * Quy đổi chuỗi phút thi đấu về thứ tự tăng đơn điệu để không bao giờ chọn đồng hồ cũ hơn.
+ */
+export function getClockProgressionRank(rawClock?: string | null): number {
+  const formatted = formatMatchMinute(rawClock);
+  if (!formatted) return -1;
+  if (formatted === "FT") return 999;
+  if (formatted === "PEN") return 130;
+  if (formatted === "ET") return 105;
+  if (formatted === "HT") return 45.99;
+
+  const stoppageMatch = formatted.match(/^(\d+)'\s*\+\s*(\d+)'$/);
+  if (stoppageMatch) {
+    return parseInt(stoppageMatch[1], 10) + parseInt(stoppageMatch[2], 10) * 0.01;
+  }
+
+  const minuteMatch = formatted.match(/^(\d+)'$/);
+  if (minuteMatch) {
+    return parseInt(minuteMatch[1], 10);
+  }
+
+  return 0;
+}
+
+/**
+ * Chọn đồng hồ mới nhất giữa scoreboard (`score`) và match summary (`summaryClock`).
+ */
+export function pickFresherMatchClock(
+  primaryClock?: string | null,
+  candidateClock?: string | null,
+): string | null {
+  const cleanPrimary = primaryClock?.trim() || null;
+  const cleanCandidate = candidateClock?.trim() || null;
+  if (!cleanCandidate) return cleanPrimary;
+  if (!cleanPrimary) return cleanCandidate;
+  return getClockProgressionRank(cleanCandidate) >= getClockProgressionRank(cleanPrimary)
+    ? cleanCandidate
+    : cleanPrimary;
+}
+
+/**
  * Phân giải thông tin hiển thị thời gian đồng bộ cho MatchCard & Football Live Player:
  * - Chưa bắt đầu: kickoffTime ("20:00")
  * - Đang thi đấu: ● 35' + Giờ đá: 20:00
@@ -340,7 +380,8 @@ export function resolveMatchTimeInfo(params: {
     displayStatus?.isConfirmedLive === true;
 
   if (isLive) {
-    const rawClock = score?.displayClock || displayStatus?.displayClock || summaryClock || null;
+    const baseScoreClock = score?.displayClock || displayStatus?.displayClock || null;
+    const rawClock = pickFresherMatchClock(baseScoreClock, summaryClock);
     const detail = (score?.statusDetail || displayStatus?.statusDetail || "").toLowerCase();
     const formattedClock = formatMatchMinute(rawClock);
 

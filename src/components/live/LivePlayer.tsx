@@ -118,7 +118,8 @@ function LivePlayerInner({
   );
 
   const isConfirmedLive = displayStatus.isConfirmedLive;
-  const isFinished = displayStatus.statusType === "finished";
+  const isFinished =
+    displayStatus.statusType === "finished" || summary?.status === "finished";
   const specialStatusLabel =
     displayStatus.statusType === "postponed" ||
       displayStatus.statusType === "canceled" ||

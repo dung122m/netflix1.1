@@ -565,13 +565,13 @@ export const CinemaPlayer: React.FC<CinemaPlayerProps> = ({
         onMouseLeave={handleMouseLeave}
         style={
           isMobileStickyActive
-            ? { top: "calc(var(--navbar-height, 56px) - 1px)", overflowAnchor: "none" }
+            ? { top: "calc(var(--navbar-height, 56px) + 1px)", overflowAnchor: "none" }
             : undefined
         }
         className={`w-full mx-auto outline-none focus:outline-none focus-visible:outline-none ${isFullscreen
           ? "fixed inset-0 z-[80] w-full h-full max-w-none p-0 m-0 bg-black flex flex-col justify-center overflow-hidden"
           : isMobileStickyActive
-            ? "fixed top-[calc(var(--navbar-height,56px)-1px)] cinema-player-sticky-mobile left-0 right-0 z-40 shadow-2xl border-b border-white/[0.08] bg-black md:relative md:top-auto"
+            ? "fixed top-[calc(var(--navbar-height,56px)+1px)] cinema-player-sticky-mobile left-0 right-0 z-40 shadow-2xl border-b border-white/[0.08] bg-black md:relative md:top-auto"
             : "relative z-20 bg-transparent"
           } ${isTheaterMode && !isFullscreen
             ? "max-w-none px-0 sm:px-0"
@@ -581,10 +581,10 @@ export const CinemaPlayer: React.FC<CinemaPlayerProps> = ({
           }`}
       >
         {isMobileStickyActive && (
-          <div className="md:hidden bg-zinc-950/95 px-3 h-7 flex items-center justify-between border-b border-white/[0.08] text-xs">
+          <div className="md:hidden bg-zinc-950/95 px-3.5 h-9 flex items-center justify-between gap-2 border-b border-white/[0.08] text-xs">
             <div className="flex items-center gap-1.5 min-w-0 pr-2">
               <span className="w-1.5 h-1.5 rounded-full bg-netflix-red animate-pulse flex-shrink-0" />
-              <span className="text-white font-bold text-[11px] truncate">
+              <span className="text-white font-bold text-xs truncate">
                 {title}{" "}
                 {activeEpisodeName
                   ? `• ${formatEpisodeName(activeEpisodeName)}`
@@ -594,9 +594,9 @@ export const CinemaPlayer: React.FC<CinemaPlayerProps> = ({
             <button
               type="button"
               onClick={scrollToPlayer}
-              className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 text-zinc-200 hover:text-white text-[10px] font-semibold transition cursor-pointer shrink-0"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 text-zinc-100 text-[11px] font-semibold leading-none transition cursor-pointer shrink-0 active:scale-95"
             >
-              <ArrowUpRight className="w-3 h-3" />
+              <ArrowUpRight className="w-3.5 h-3.5" />
               <span>Lên đầu</span>
             </button>
           </div>

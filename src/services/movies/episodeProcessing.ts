@@ -1,6 +1,11 @@
 import { cacheService } from "@/lib/cache";
 import { findEpisodeMatch, formatEpisodeName } from "@/lib/formatEpisode";
-import { getCanonicalGenreSlug, getCanonicalCountrySlug, cleanNormalizedForMatch } from "@/lib/movieMedia";
+import {
+  getCanonicalGenreSlug,
+  getCanonicalCountrySlug,
+  cleanNormalizedForMatch,
+  areMoviesCompatibleForSlugMerge,
+} from "@/lib/movieMedia";
 import { decodeStreamUrl } from "@/lib/streamCrypto";
 import { resolveCinemaM3u8 } from "@/components/cinema/cinemaStreamHelpers";
 
@@ -704,11 +709,17 @@ export async function discoverAndMergeMissingSources(result: any, slug: string) 
             for (const itm of items) {
               const cn = cleanNormalizedForMatch(itm.name || "");
               const co = cleanNormalizedForMatch(itm.original_name || "");
-              const sameYearOrMissing = !targetYear || !itm.year || Number(itm.year) === targetYear;
+              const sameYearOrMissing = !targetYear || !itm.year || Math.abs(Number(itm.year) - targetYear) <= 1;
+              const isCompatible = areMoviesCompatibleForSlugMerge(m, {
+                ...itm,
+                origin_name: itm.original_name || itm.origin_name,
+              });
               const matched =
-                (cleanTargetName && (cn === cleanTargetName || co === cleanTargetName)) ||
-                (cleanTargetOrig && (cn === cleanTargetOrig || co === cleanTargetOrig)) ||
-                (cleanAfterColon && (cn === cleanAfterColon || co === cleanAfterColon) && sameYearOrMissing);
+                isCompatible &&
+                sameYearOrMissing &&
+                ((cleanTargetName && (cn === cleanTargetName || co === cleanTargetName)) ||
+                  (cleanTargetOrig && (cn === cleanTargetOrig || co === cleanTargetOrig)) ||
+                  (cleanAfterColon && (cn === cleanAfterColon || co === cleanAfterColon)));
               if (matched && itm.slug && itm.slug !== slug) {
                 const detailRes = await fetch(`${API_NGUONC}/film/${itm.slug}`, {
                   headers: DEFAULT_FETCH_HEADERS,
@@ -742,11 +753,14 @@ export async function discoverAndMergeMissingSources(result: any, slug: string) 
             for (const itm of items) {
               const cn = cleanNormalizedForMatch(itm.name || "");
               const co = cleanNormalizedForMatch(itm.origin_name || "");
-              const sameYearOrMissing = !targetYear || !itm.year || Number(itm.year) === targetYear;
+              const sameYearOrMissing = !targetYear || !itm.year || Math.abs(Number(itm.year) - targetYear) <= 1;
+              const isCompatible = areMoviesCompatibleForSlugMerge(m, itm);
               const matched =
-                (cleanTargetName && (cn === cleanTargetName || co === cleanTargetName)) ||
-                (cleanTargetOrig && (cn === cleanTargetOrig || co === cleanTargetOrig)) ||
-                (cleanAfterColon && (cn === cleanAfterColon || co === cleanAfterColon) && sameYearOrMissing);
+                isCompatible &&
+                sameYearOrMissing &&
+                ((cleanTargetName && (cn === cleanTargetName || co === cleanTargetName)) ||
+                  (cleanTargetOrig && (cn === cleanTargetOrig || co === cleanTargetOrig)) ||
+                  (cleanAfterColon && (cn === cleanAfterColon || co === cleanAfterColon)));
               if (matched && itm.slug && itm.slug !== slug) {
                 const detailRes = await fetch(`${API_PHIMAPI}/phim/${itm.slug}`, {
                   headers: DEFAULT_FETCH_HEADERS,
@@ -796,7 +810,7 @@ export async function getEpisodeStream(
   const normEp = normalizeEpisodeSlug(episodeSlug);
   const serverKey = serverName ? serverName.toLowerCase().replace(/[^a-z0-9]/g, "_") : "any";
 
-  const streamKvKey = `movie:stream:v4:${slug}:${serverKey}:${normEp}`;
+  const streamKvKey = `movie:stream:v5:${slug}:${serverKey}:${normEp}`;
   const existingStreamTask = inFlightStreams.get(streamKvKey);
   if (existingStreamTask) {
     return await existingStreamTask;

@@ -314,10 +314,10 @@ export function LiveMatchScoreboard({
               {/* 2. PHẦN CHÍNH BẢNG TỶ SỐ: ĐỘI NHÀ -> LOGO -> TỶ SỐ -> LOGO -> ĐỘI KHÁCH */}
               <div className="py-2.5 px-3 sm:py-3.5 sm:px-6 flex flex-col gap-1.5 w-full min-w-0">
                 <div className="flex items-center justify-between w-full min-w-0">
-                  {/* ĐỘI NHÀ (CỘT TRÁI - 50% CHIỀU RỘNG TRỪ PHẦN TỶ SỐ) */}
-                  <div className="flex-1 min-w-0 flex items-center justify-end gap-2.5 sm:gap-3 md:gap-4 pr-3 sm:pr-4 md:pr-6 text-right">
+                  {/* ĐỘI NHÀ (TRÊN MOBILE: LOGO TRÊN + TÊN DƯỚI 2 DÒNG; DESKTOP: TÊN + LOGO CẠNH TỶ SỐ) */}
+                  <div className="flex-1 min-w-0 flex flex-col-reverse sm:flex-row items-center sm:justify-end gap-1.5 sm:gap-3 md:gap-4 pr-1 sm:pr-4 md:pr-5 text-center sm:text-right">
                     <span
-                      className="text-xs sm:text-base md:text-lg lg:text-xl font-bold text-white tracking-tight truncate block"
+                      className="w-full sm:w-auto text-[13px] sm:text-sm md:text-base lg:text-lg font-bold text-white tracking-tight leading-snug line-clamp-2 break-words"
                       title={homeDisplayName}
                     >
                       {homeDisplayName}
@@ -348,7 +348,13 @@ export function LiveMatchScoreboard({
                   </div>
 
                   {/* TỶ SỐ / VS: CHÍNH GIỮA (ĐỐI XỨNG CÂN BẰNG TUYỆT ĐỐI QUANH DẤU -) */}
-                  <div className="shrink-0 flex flex-col items-center justify-center min-w-[90px] sm:min-w-[110px] md:min-w-[130px] select-none px-1 sm:px-2">
+                  <div
+                    className={`shrink-0 flex flex-col items-center justify-center select-none px-1 sm:px-2 ${
+                      hasScore
+                        ? "min-w-[78px] sm:min-w-[104px] md:min-w-[120px]"
+                        : "min-w-[48px] sm:min-w-[72px] md:min-w-[88px]"
+                    }`}
+                  >
                     {hasScore ? (
                       <div className="flex items-center justify-center w-full font-sans text-2xl sm:text-3xl md:text-4xl font-bold text-white tabular-nums leading-none">
                         {/* Điểm đội nhà + thẻ đỏ (Căn phải sát dấu -) */}
@@ -416,8 +422,8 @@ export function LiveMatchScoreboard({
                     )}
                   </div>
 
-                  {/* ĐỘI KHÁCH (CỘT PHẢI - 50% CHIỀU RỘNG TRỪ PHẦN TỶ SỐ) */}
-                  <div className="flex-1 min-w-0 flex items-center justify-start gap-2.5 sm:gap-3 md:gap-4 pl-3 sm:pl-4 md:pl-6 text-left">
+                  {/* ĐỘI KHÁCH (TRÊN MOBILE: LOGO TRÊN + TÊN DƯỚI 2 DÒNG; DESKTOP: LOGO + TÊN CẠNH TỶ SỐ) */}
+                  <div className="flex-1 min-w-0 flex flex-col sm:flex-row items-center sm:justify-start gap-1.5 sm:gap-3 md:gap-4 pl-1 sm:pl-4 md:pl-5 text-center sm:text-left">
                     <div className="w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 flex items-center justify-center shrink-0">
                       {awayFlagEmoji ? (
                         <CountryFlag
@@ -442,7 +448,7 @@ export function LiveMatchScoreboard({
                     </div>
 
                     <span
-                      className="text-xs sm:text-base md:text-lg lg:text-xl font-bold text-white tracking-tight truncate block"
+                      className="w-full sm:w-auto text-[13px] sm:text-sm md:text-base lg:text-lg font-bold text-white tracking-tight leading-snug line-clamp-2 break-words"
                       title={awayDisplayName}
                     >
                       {awayDisplayName}

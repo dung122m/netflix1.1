@@ -74,7 +74,7 @@ export function LiveFootballClient({
   const hasUserSelectedRef = useRef(false);
   const [selectedMatch, setSelectedMatch] = useState<FootballMatch | null>(initialMatch);
 
-  const { liveMatches, scoresMap, now, isMatchesRefreshing } =
+  const { liveMatches, scoresMap, now, isMatchesRefreshing, syncMatchScoreFromSummary } =
     useLiveScoresRealtime({
       initialMatches: initialData.matches,
       initialUpdatedAt: initialData.updatedAt,
@@ -110,8 +110,11 @@ export function LiveFootballClient({
         }
         return merged;
       });
+      if (selectedMatch?.id) {
+        syncMatchScoreFromSummary(selectedMatch.id, newSummary);
+      }
     },
-    [selectedMatch?.id],
+    [selectedMatch?.id, syncMatchScoreFromSummary],
   );
 
   // Tra cứu tỷ số và định danh sự kiện livescore cho trận đang chọn (hỗ trợ fallback nếu ID bị đổi đuôi thời gian hoặc tìm theo cặp đội)

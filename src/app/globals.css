@@ -938,12 +938,12 @@
 
 /* Điều chỉnh vị trí sticky của CinemaPlayer và MobileMovieNav trên mobile */
 [data-player-sticky="true"] .cinema-player-sticky-mobile {
-  top: calc(var(--navbar-height, 56px) - 1px) !important;
+  top: calc(var(--navbar-height, 56px) + 1px) !important;
 }
 
 [data-player-sticky="true"] .mobile-movie-nav-sticky {
-  top: calc(var(--navbar-height, 56px) + 56.25vw + 26px) !important;
-  top: calc(var(--navbar-height, 56px) + var(--sticky-player-height, calc(56.25vw + 28px)) - 2px) !important;
+  top: calc(var(--navbar-height, 56px) + 56.25vw + 36px) !important;
+  top: calc(var(--navbar-height, 56px) + var(--sticky-player-height, calc(56.25vw + 36px))) !important;
   border-top-color: transparent !important;
 }
 
@@ -951,8 +951,8 @@
 [data-player-sticky="true"] #section-info,
 [data-player-sticky="true"] #section-reviews,
 [data-player-sticky="true"] #section-recommendations {
-  scroll-margin-top: calc(var(--navbar-height, 56px) + 56.25vw + 76px);
-  scroll-margin-top: calc(var(--navbar-height, 56px) + var(--sticky-player-height, calc(56.25vw + 28px)) + 48px);
+  scroll-margin-top: calc(var(--navbar-height, 56px) + 56.25vw + 86px);
+  scroll-margin-top: calc(var(--navbar-height, 56px) + var(--sticky-player-height, calc(56.25vw + 36px)) + 52px);
 }
 
 @keyframes cinematic-shimmer {

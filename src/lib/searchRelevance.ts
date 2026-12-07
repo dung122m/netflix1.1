@@ -86,10 +86,18 @@ export function evaluateSearchRelevance(
     return { score: 95, matchType: "title" };
   }
 
-  // 2. STARTS WITH FULL PHRASE
+  // 2. STARTS WITH FULL PHRASE (hỗ trợ tiền tố khi đang gõ dở có dấu, vd "lời nói dối h")
   const startsWithRawRegex = new RegExp(`^${escapedRawKw}(?:$|\\s)`, "i");
   if (startsWithRawRegex.test(rawTitle) || startsWithRawRegex.test(rawOrig)) {
     return { score: 90, matchType: "title" };
+  }
+  const kwWords = rawKw.split(/\s+/).filter((w) => w.length > 0);
+  const isDiacriticLivePrefix =
+    userHasDiacritics &&
+    kwWords.length >= 2 &&
+    kwWords[kwWords.length - 1].length <= 2;
+  if (isDiacriticLivePrefix && (rawTitle.startsWith(rawKw) || rawOrig.startsWith(rawKw))) {
+    return { score: 88, matchType: "title" };
   }
   if (!userHasDiacritics) {
     const startsWithNormRegex = new RegExp(`^${escapedNormKw}(?:$|\\s)`, "i");
@@ -104,6 +112,12 @@ export function evaluateSearchRelevance(
   if (containsRawRegex.test(rawTitle) || containsRawRegex.test(rawOrig)) {
     return { score: 85, matchType: "title" };
   }
+  if (isDiacriticLivePrefix) {
+    const containsPrefixRawRegex = new RegExp(`(?:^|\\s)${escapedRawKw}`, "i");
+    if (containsPrefixRawRegex.test(rawTitle) || containsPrefixRawRegex.test(rawOrig)) {
+      return { score: 82, matchType: "title" };
+    }
+  }
   if (!userHasDiacritics) {
     if (containsNormRegex.test(normTitle) || containsNormRegex.test(normOrig) || containsNormRegex.test(normSlug)) {
       return { score: 80, matchType: "title" };
@@ -111,8 +125,6 @@ export function evaluateSearchRelevance(
   }
 
   // 4. DIACRITIC-AWARE MULTI-WORD / SINGLE-WORD MATCHING
-  const kwWords = rawKw.split(/\s+/).filter((w) => w.length > 0);
-
   if (userHasDiacritics) {
     if (kwWords.length > 1) {
       const titleTokens = rawTitle.split(/[^\w\u00C0-\u1EF9]+/).filter(Boolean);
@@ -121,6 +133,13 @@ export function evaluateSearchRelevance(
 
       const allWordsPresent = kwWords.every((qw) => allTokens.has(qw));
       if (allWordsPresent) return { score: 75, matchType: "title" };
+
+      const lastWord = kwWords[kwWords.length - 1];
+      if (lastWord.length <= 2) {
+        const leadingMatch = kwWords.slice(0, -1).every((qw) => allTokens.has(qw));
+        const hasLastPrefix = Array.from(allTokens).some((tok) => tok.startsWith(lastWord));
+        if (leadingMatch && hasLastPrefix) return { score: 70, matchType: "title" };
+      }
     } else {
       const singleWordRegex = new RegExp(`(?:^|\\s)${escapedRawKw}(?:$|\\s)`, "i");
       if (singleWordRegex.test(rawTitle) || singleWordRegex.test(rawOrig)) {

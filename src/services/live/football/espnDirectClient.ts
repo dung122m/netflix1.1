@@ -126,6 +126,50 @@ export async function fetchDirectMatchSummary(
   return null;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function normalizeDirectScoreboardEvent(rawEvent: any, slug: string): LiveScoreboardEvent | null {
+  if (!rawEvent || !rawEvent.id) return null;
+  const comp = rawEvent.competitions?.[0];
+  if (!comp || !Array.isArray(comp.competitors) || comp.competitors.length < 2) return null;
+
+  const homeComp = comp.competitors.find((c: { homeAway?: string }) => c.homeAway === "home");
+  const awayComp = comp.competitors.find((c: { homeAway?: string }) => c.homeAway === "away");
+  if (!homeComp?.team || !awayComp?.team) return null;
+
+  const homeScore = parseScore(homeComp.score);
+  const awayScore = parseScore(awayComp.score);
+  const { status, statusText, statusDetail, displayClock } = parseStatus(rawEvent.status);
+
+  return {
+    id: String(rawEvent.id),
+    leagueSlug: slug,
+    name: rawEvent.name || `${homeComp.team.name} vs ${awayComp.team.name}`,
+    shortName: rawEvent.shortName,
+    date: rawEvent.date || "",
+    homeTeam: {
+      id: String(homeComp.team.id || ""),
+      name: homeComp.team.name || "",
+      displayName: homeComp.team.displayName || homeComp.team.name || "",
+      shortDisplayName: homeComp.team.shortDisplayName,
+      abbreviation: homeComp.team.abbreviation,
+    },
+    awayTeam: {
+      id: String(awayComp.team.id || ""),
+      name: awayComp.team.name || "",
+      displayName: awayComp.team.displayName || awayComp.team.name || "",
+      shortDisplayName: awayComp.team.shortDisplayName,
+      abbreviation: awayComp.team.abbreviation,
+    },
+    homeScore,
+    awayScore,
+    status,
+    statusText,
+    statusDetail,
+    displayClock,
+    period: rawEvent.status?.period,
+  };
+}
+
 /**
  * 2. Lấy tỷ số trực tiếp các giải đang đá thẳng từ ESPN CDN (0ms CPU Vercel)
  */
@@ -154,46 +198,8 @@ export async function fetchDirectScoreboardEvents(
 
         const events: LiveScoreboardEvent[] = [];
         for (const rawEvent of data.events) {
-          if (!rawEvent || !rawEvent.id) continue;
-          const comp = rawEvent.competitions?.[0];
-          if (!comp || !Array.isArray(comp.competitors) || comp.competitors.length < 2) continue;
-
-          const homeComp = comp.competitors.find((c: { homeAway?: string }) => c.homeAway === "home");
-          const awayComp = comp.competitors.find((c: { homeAway?: string }) => c.homeAway === "away");
-          if (!homeComp?.team || !awayComp?.team) continue;
-
-          const homeScore = parseScore(homeComp.score);
-          const awayScore = parseScore(awayComp.score);
-          const { status, statusText, statusDetail, displayClock } = parseStatus(rawEvent.status);
-
-          events.push({
-            id: String(rawEvent.id),
-            leagueSlug: slug,
-            name: rawEvent.name || `${homeComp.team.name} vs ${awayComp.team.name}`,
-            shortName: rawEvent.shortName,
-            date: rawEvent.date || "",
-            homeTeam: {
-              id: String(homeComp.team.id || ""),
-              name: homeComp.team.name || "",
-              displayName: homeComp.team.displayName || homeComp.team.name || "",
-              shortDisplayName: homeComp.team.shortDisplayName,
-              abbreviation: homeComp.team.abbreviation,
-            },
-            awayTeam: {
-              id: String(awayComp.team.id || ""),
-              name: awayComp.team.name || "",
-              displayName: awayComp.team.displayName || awayComp.team.name || "",
-              shortDisplayName: awayComp.team.shortDisplayName,
-              abbreviation: awayComp.team.abbreviation,
-            },
-            homeScore,
-            awayScore,
-            status,
-            statusText,
-            statusDetail,
-            displayClock,
-            period: rawEvent.status?.period,
-          });
+          const normalized = normalizeDirectScoreboardEvent(rawEvent, slug);
+          if (normalized) events.push(normalized);
         }
         return events;
       } catch {
@@ -214,16 +220,53 @@ export async function fetchDirectScoreboardEvents(
 }
 
 /**
+ * 2B. Lấy danh sách tỷ số toàn cầu từ ESPN scorepanel (40+ giải VĐQG) thẳng trên Client Browser (0ms CPU Vercel)
+ */
+export async function fetchDirectScorepanelEvents(): Promise<LiveScoreboardEvent[]> {
+  try {
+    const res = await fetch(
+      `${ESPN_CDN_API_URL}/apis/site/v2/sports/soccer/scorepanel?_t=${Date.now()}`,
+      {
+        signal: AbortSignal.timeout(6000),
+        headers: { Accept: "application/json" },
+      },
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (!data || !Array.isArray(data.scores)) return [];
+
+    const events: LiveScoreboardEvent[] = [];
+    for (const block of data.scores) {
+      const league = Array.isArray(block?.leagues) ? block.leagues[0] : undefined;
+      const slug = typeof league?.slug === "string" ? league.slug.trim() : "";
+      if (!slug || !Array.isArray(block?.events)) continue;
+
+      for (const rawEvent of block.events) {
+        const normalized = normalizeDirectScoreboardEvent(rawEvent, slug);
+        if (normalized) events.push(normalized);
+      }
+    }
+    return events;
+  } catch {
+    return [];
+  }
+}
+
+/**
  * 3. Trích xuất danh sách các giải đấu ESPN cần tra cứu từ danh sách trận đấu trên Nanaflix
+ * (Bao gồm cả leagueSlug đã ghép từ SSR như bol.1, arg.1, bra.1...)
  */
 export function extractActiveLeagueSlugs(
   matches: Array<{
+    id?: string;
     tournament?: string;
     title?: string;
     sport?: string;
     team1?: string;
     team2?: string;
+    score?: { leagueSlug?: string } | null;
   }>,
+  scoresMap?: Record<string, { leagueSlug?: string } | null | undefined>,
 ): string[] {
   const slugs = new Set<string>();
   // Luôn luôn bao gồm giải Ngoại Hạng Anh nếu có trận đang phát
@@ -231,6 +274,12 @@ export function extractActiveLeagueSlugs(
 
   for (const m of matches) {
     if (m.sport && m.sport !== "football") continue;
+
+    const mappedSlug = (m.id && scoresMap?.[m.id]?.leagueSlug) || m.score?.leagueSlug;
+    if (mappedSlug && mappedSlug.trim()) {
+      slugs.add(mappedSlug.trim());
+    }
+
     const canonical = resolveCanonicalTournament({
       tournament: m.tournament,
       title: m.title,

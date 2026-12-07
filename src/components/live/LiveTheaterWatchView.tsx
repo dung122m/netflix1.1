@@ -164,16 +164,16 @@ export function LiveTheaterWatchView({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {/* NÚT ĐỔI TRẬN TRÊN MOBILE: ĐƠN GIẢN, KHÔNG LỒNG VIÊN THUỐC */}
+          {/* NÚT ĐỔI TRẬN TRÊN MOBILE: GỌN GÀNG CÙNG CHIỀU CAO NÚT QUAY LẠI */}
           <button
             type="button"
             onClick={() => setIsMobileSheetOpen(true)}
             aria-label={`Đổi trận (${filteredMatches.length} trận khả dụng)`}
-            className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-800/85 hover:bg-zinc-700/85 text-zinc-200 hover:text-white font-medium text-xs transition cursor-pointer active:scale-95"
+            className="lg:hidden inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-zinc-800/85 hover:bg-zinc-700/85 text-zinc-200 hover:text-white font-medium text-[11px] leading-none transition cursor-pointer active:scale-95"
           >
-            <span>Đổi trận</span>
+            <span className="leading-none">Đổi trận</span>
             {filteredMatches.length > 0 && (
-              <span className="text-zinc-400 font-sans tabular-nums">
+              <span className="text-zinc-400 font-sans tabular-nums leading-none">
                 ({filteredMatches.length})
               </span>
             )}

@@ -10,6 +10,10 @@ import {
   extractMovieModifiedTime,
   evaluateSearchRelevance,
   isSlowProviderSourceUrl,
+  parseQualifiedMovieSlug,
+  areMoviesCompatibleForSlugMerge,
+  scoreSlugTitleAffinity,
+  getCanonicalCountrySlug,
 } from "@/lib/movieMedia";
 import { enrichMovieListPosters } from "@/services/movies/posterEnrichment";
 import { DEFAULT_GENRES, DEFAULT_COUNTRIES } from "@/data/movies/taxonomy";
@@ -281,6 +285,130 @@ async function fetchDetailCandidateWithRetry(
   return outcome;
 }
 
+const COUNTRY_SUFFIX_CANONICAL_MAP: Record<string, string> = {
+  kr: "han-quoc",
+  cn: "trung-quoc",
+  us: "au-my",
+  uk: "anh",
+  jp: "nhat-ban",
+  th: "thai-lan",
+  vn: "viet-nam",
+  hk: "hong-kong",
+  tw: "dai-loan",
+  in: "an-do",
+  fr: "phap",
+  de: "duc",
+  es: "tay-ban-nha",
+  ph: "philippines",
+  id: "indonesia",
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function matchesCountryCodeHint(movie: any, countryCode?: string): boolean {
+  if (!countryCode || !movie?.country) return false;
+  const targetSlug = COUNTRY_SUFFIX_CANONICAL_MAP[countryCode.toLowerCase()];
+  if (!targetSlug) return false;
+  const list = Array.isArray(movie.country) ? movie.country : [movie.country];
+  for (const c of list) {
+    const rawName = typeof c === "string" ? c : c?.name || "";
+    const rawSlug = typeof c === "object" && c ? c?.slug || "" : "";
+    if (getCanonicalCountrySlug(rawName, rawSlug) === targetSlug) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function resolveDetailCandidates(validCandidates: any[], lookupSlug: string, countryCodeHint?: string): {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data: any;
+  hadConflict: boolean;
+} {
+  if (validCandidates.length === 0) {
+    return { data: undefined, hadConflict: false };
+  }
+  if (validCandidates.length === 1) {
+    return { data: validCandidates[0], hadConflict: false };
+  }
+
+  // Ưu tiên nguồn có tập phát thực sự (có link_m3u8 hoặc link_embed hợp lệ); bỏ qua server rỗng từ upstream
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const getPlayableEpMax = (data: any) => {
+    if (!data?.episodes || !Array.isArray(data.episodes)) return 0;
+    return data.episodes.reduce((max: number, s: { server_data?: RawEpisodeItem[] }) => {
+      const playableCount = Array.isArray(s?.server_data)
+        ? s.server_data.filter((ep) => Boolean(ep?.link_m3u8?.trim() || ep?.link_embed?.trim())).length
+        : 0;
+      return Math.max(max, playableCount);
+    }, 0);
+  };
+
+  const resPhimApi = validCandidates.find((c) => c.movie?._id && !String(c.movie._id).includes("-"));
+  const resNguonC = validCandidates.find((c) => c !== resPhimApi) || validCandidates[1];
+
+  const primary = resPhimApi && getPlayableEpMax(resPhimApi) > 0 ? resPhimApi : (getPlayableEpMax(resNguonC) > 0 ? resNguonC : validCandidates[0]);
+  const secondary = primary === resPhimApi ? resNguonC : resPhimApi;
+
+  // Bảo vệ ngữ nghĩa: Nếu 2 nguồn vô tình trùng slug nhưng là 2 bộ phim khác nhau,
+  // TUYỆT ĐỐI KHÔNG trộn tập phim / metadata của 2 phim vào làm một.
+  if (secondary?.movie && primary?.movie && !areMoviesCompatibleForSlugMerge(primary.movie, secondary.movie)) {
+    if (countryCodeHint) {
+      const primaryMatchesHint = matchesCountryCodeHint(primary.movie, countryCodeHint);
+      const secondaryMatchesHint = matchesCountryCodeHint(secondary.movie, countryCodeHint);
+      if (secondaryMatchesHint && !primaryMatchesHint) {
+        return { data: secondary, hadConflict: true };
+      }
+      if (primaryMatchesHint && !secondaryMatchesHint) {
+        return { data: primary, hadConflict: true };
+      }
+    }
+
+    const primaryAffinity = scoreSlugTitleAffinity(primary.movie, lookupSlug);
+    const secondaryAffinity = scoreSlugTitleAffinity(secondary.movie, lookupSlug);
+    return {
+      data: secondaryAffinity > primaryAffinity ? secondary : primary,
+      hadConflict: true,
+    };
+  }
+
+  // Bổ sung và lọc tối đa đúng 2 server: Lồng Tiếng và Thuyết Minh
+  const secondaryEpContainer = secondary?.episodes || secondary?.movie?.episodes;
+  const primaryEpisodes = primary.episodes || primary.movie?.episodes || [];
+  const combined = Array.isArray(secondaryEpContainer) && secondaryEpContainer.length > 0
+    ? [...primaryEpisodes, ...secondaryEpContainer]
+    : primaryEpisodes;
+
+  const dual = filterDualServers(combined);
+  primary.episodes = dual;
+  if (primary.movie) {
+    primary.movie.episodes = dual;
+  }
+
+  // Bổ sung đầy đủ metadata từ secondary nếu primary bị thiếu (actor, director, category, country, alt names,...)
+  if (secondary?.movie && primary?.movie) {
+    const pm = primary.movie;
+    const sm = secondary.movie;
+    if ((!pm.actor || (Array.isArray(pm.actor) && pm.actor.length === 0)) && sm.actor) pm.actor = sm.actor;
+    if ((!pm.casts || (Array.isArray(pm.casts) && pm.casts.length === 0)) && sm.casts) pm.casts = sm.casts;
+    if ((!pm.director || (Array.isArray(pm.director) && pm.director.length === 0)) && sm.director) pm.director = sm.director;
+    if ((!pm.category || (Array.isArray(pm.category) && pm.category.length === 0)) && sm.category && (!Array.isArray(sm.category) || sm.category.length > 0)) pm.category = sm.category;
+    if ((!pm.country || (Array.isArray(pm.country) && pm.country.length === 0)) && sm.country && (!Array.isArray(sm.country) || sm.country.length > 0)) pm.country = sm.country;
+    if ((!pm.alternative_names || (Array.isArray(pm.alternative_names) && pm.alternative_names.length === 0)) && sm.alternative_names) pm.alternative_names = sm.alternative_names;
+    if (!pm.tmdb && sm.tmdb) pm.tmdb = sm.tmdb;
+    if (!pm.imdb && sm.imdb) pm.imdb = sm.imdb;
+    if (!pm.modified && sm.modified) pm.modified = sm.modified;
+    if (!pm.created && sm.created) pm.created = sm.created;
+    if (!pm.trailer_url && sm.trailer_url) pm.trailer_url = sm.trailer_url;
+    if ((!pm.content || !pm.description) && (sm.content || sm.description)) {
+      if (!pm.content) pm.content = sm.content || sm.description;
+      if (!pm.description) pm.description = sm.description || sm.content;
+    }
+  }
+
+  return { data: primary, hadConflict: false };
+}
+
 async function fetchAndCacheMovieDetailWithStatus(
   slug: string,
   source?: "nguonc" | "ophim",
@@ -290,6 +418,9 @@ async function fetchAndCacheMovieDetailWithStatus(
   const existing = inFlightDetailFetches.get(key);
   if (existing) return existing;
 
+  const { baseSlug, forcedSource } = parseQualifiedMovieSlug(slug);
+  const effectiveSource = source || forcedSource;
+
   const promise = (async (): Promise<DetailFetchWithStatus> => {
     const now = Date.now();
 
@@ -297,24 +428,26 @@ async function fetchAndCacheMovieDetailWithStatus(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let result: any = undefined;
       let hadTransientError = false;
+      let hadSlugConflict = false;
+      let resolvedViaFallback = false;
 
-      if (source === "nguonc") {
+      if (effectiveSource === "nguonc") {
         const outcome = await fetchDetailCandidateWithRetry(
-          `${API_NGUONC}/film/${slug}`,
+          `${API_NGUONC}/film/${baseSlug}`,
           4500,
           normalizeNguonCMovieDetail
         );
         if (outcome.status === "ok") result = outcome.data;
         else if (outcome.status === "transient_error") hadTransientError = true;
-      } else if (source === "ophim") {
-        const outcome = await fetchDetailCandidateWithRetry(`${API_PHIMAPI}/phim/${slug}`, 4500);
+      } else if (effectiveSource === "ophim") {
+        const outcome = await fetchDetailCandidateWithRetry(`${API_PHIMAPI}/phim/${baseSlug}`, 4500);
         if (outcome.status === "ok") result = outcome.data;
         else if (outcome.status === "transient_error") hadTransientError = true;
       } else {
         // Fetch đồng thời cả 2 nguồn PhimAPI và NguonC với browser headers + tự retry khi gặp lỗi tạm thời
         let [phimOutcome, nguonOutcome] = await Promise.all([
-          fetchDetailCandidate(`${API_PHIMAPI}/phim/${slug}`, 10000),
-          fetchDetailCandidate(`${API_NGUONC}/film/${slug}`, 10000, normalizeNguonCMovieDetail),
+          fetchDetailCandidate(`${API_PHIMAPI}/phim/${baseSlug}`, 10000),
+          fetchDetailCandidate(`${API_NGUONC}/film/${baseSlug}`, 10000, normalizeNguonCMovieDetail),
         ]);
 
         const retryDelaysMs = [250, 650];
@@ -326,11 +459,11 @@ async function fetchAndCacheMovieDetailWithStatus(
           await new Promise((r) => setTimeout(r, baseWaitMs + Math.floor(Math.random() * 250)));
           [phimOutcome, nguonOutcome] = await Promise.all([
             phimOutcome.status === "transient_error"
-              ? fetchDetailCandidate(`${API_PHIMAPI}/phim/${slug}`, 10000, undefined, true)
+              ? fetchDetailCandidate(`${API_PHIMAPI}/phim/${baseSlug}`, 10000, undefined, true)
               : Promise.resolve(phimOutcome),
             nguonOutcome.status === "transient_error"
               ? fetchDetailCandidate(
-                  `${API_NGUONC}/film/${slug}`,
+                  `${API_NGUONC}/film/${baseSlug}`,
                   10000,
                   normalizeNguonCMovieDetail,
                   true
@@ -350,67 +483,44 @@ async function fetchAndCacheMovieDetailWithStatus(
           hadTransientError = true;
         }
 
-        if (validCandidates.length === 1) {
-          result = validCandidates[0];
-        } else if (validCandidates.length > 1) {
-          // Ưu tiên PhimAPI (hỗ trợ m3u8 direct streaming) làm nguồn chính nếu có đủ tập
+        const resolved = resolveDetailCandidates(validCandidates, baseSlug);
+        result = resolved.data;
+        hadSlugConflict = resolved.hadConflict;
+      }
+
+      // Fallback tổng quát nếu slug cũ có hậu tố quốc gia (-kr, -cn, -us...) nhưng upstream đã bỏ hậu tố
+      if (!result && !hadTransientError && !effectiveSource) {
+        const suffixMatch = baseSlug.match(/^(.*)-(kr|cn|us|uk|jp|th|vn|hk|tw|in|fr|de|es|ph|id)$/i);
+        if (suffixMatch && suffixMatch[1].length >= 2) {
+          const strippedSlug = suffixMatch[1];
+          const countryCodeHint = suffixMatch[2].toLowerCase();
+          const [phimFb, nguonFb] = await Promise.all([
+            fetchDetailCandidate(`${API_PHIMAPI}/phim/${strippedSlug}`, 4500),
+            fetchDetailCandidate(`${API_NGUONC}/film/${strippedSlug}`, 4500, normalizeNguonCMovieDetail),
+          ]);
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const getEpMax = (data: any) => {
-            if (!data?.episodes || !Array.isArray(data.episodes)) return 0;
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            return data.episodes.reduce((max: number, s: any) => Math.max(max, s?.server_data?.length || 0), 0);
-          };
-
-          const resPhimApi = validCandidates.find((c) => c.movie?._id && !String(c.movie._id).includes("-"));
-          const resNguonC = validCandidates.find((c) => c !== resPhimApi) || validCandidates[1];
-
-          const primary = resPhimApi && getEpMax(resPhimApi) > 0 ? resPhimApi : validCandidates[0];
-          const secondary = primary === resPhimApi ? resNguonC : resPhimApi;
-
-          // Bổ sung và lọc tối đa đúng 2 server: Lồng Tiếng và Thuyết Minh
-          const secondaryEpContainer = secondary?.episodes || secondary?.movie?.episodes;
-          const primaryEpisodes = primary.episodes || primary.movie?.episodes || [];
-          const combined = Array.isArray(secondaryEpContainer) && secondaryEpContainer.length > 0
-            ? [...primaryEpisodes, ...secondaryEpContainer]
-            : primaryEpisodes;
-
-          const dual = filterDualServers(combined);
-          primary.episodes = dual;
-          if (primary.movie) {
-            primary.movie.episodes = dual;
+          const fbCandidates: any[] = [];
+          if (phimFb.status === "ok") fbCandidates.push(phimFb.data);
+          if (nguonFb.status === "ok") fbCandidates.push(nguonFb.data);
+          if (fbCandidates.length > 0) {
+            const resolvedFb = resolveDetailCandidates(fbCandidates, strippedSlug, countryCodeHint);
+            result = resolvedFb.data;
+            hadSlugConflict = resolvedFb.hadConflict;
+            resolvedViaFallback = true;
           }
-
-          // Bổ sung đầy đủ metadata từ secondary nếu primary bị thiếu (actor, director, category, country, alt names,...)
-          if (secondary?.movie && primary?.movie) {
-            const pm = primary.movie;
-            const sm = secondary.movie;
-            if ((!pm.actor || (Array.isArray(pm.actor) && pm.actor.length === 0)) && sm.actor) pm.actor = sm.actor;
-            if ((!pm.casts || (Array.isArray(pm.casts) && pm.casts.length === 0)) && sm.casts) pm.casts = sm.casts;
-            if ((!pm.director || (Array.isArray(pm.director) && pm.director.length === 0)) && sm.director) pm.director = sm.director;
-            if ((!pm.category || (Array.isArray(pm.category) && pm.category.length === 0)) && sm.category && (!Array.isArray(sm.category) || sm.category.length > 0)) pm.category = sm.category;
-            if ((!pm.country || (Array.isArray(pm.country) && pm.country.length === 0)) && sm.country && (!Array.isArray(sm.country) || sm.country.length > 0)) pm.country = sm.country;
-            if ((!pm.alternative_names || (Array.isArray(pm.alternative_names) && pm.alternative_names.length === 0)) && sm.alternative_names) pm.alternative_names = sm.alternative_names;
-            if (!pm.tmdb && sm.tmdb) pm.tmdb = sm.tmdb;
-            if (!pm.imdb && sm.imdb) pm.imdb = sm.imdb;
-            if (!pm.modified && sm.modified) pm.modified = sm.modified;
-            if (!pm.created && sm.created) pm.created = sm.created;
-            if (!pm.trailer_url && sm.trailer_url) pm.trailer_url = sm.trailer_url;
-            if ((!pm.content || !pm.description) && (sm.content || sm.description)) {
-              if (!pm.content) pm.content = sm.content || sm.description;
-              if (!pm.description) pm.description = sm.description || sm.content;
-            }
-          }
-
-          result = primary;
         }
       }
 
-      if (result && !source) {
+      if (result && !effectiveSource && !hadSlugConflict) {
         const currentServers = result.episodes || result.movie?.episodes || [];
         const hasDualServers = currentServers.length >= 2;
         if (!hasDualServers) {
-          await discoverAndMergeMissingSources(result, slug);
+          await discoverAndMergeMissingSources(result, baseSlug);
         }
+      }
+
+      if (result?.movie && (forcedSource || resolvedViaFallback)) {
+        result.movie.slug = slug;
       }
 
       if (result) {
@@ -461,7 +571,7 @@ async function fetchAndCacheMovieDetailWithStatus(
           expireAt: now + CONFIRMED_NEGATIVE_CACHE_TTL_SEC * 1000,
           staleUntil: now + CONFIRMED_NEGATIVE_CACHE_TTL_SEC * 1000,
         });
-        const kvKey = `movie:detail:v6:${slug}:${source || "any"}`;
+        const kvKey = `movie:detail:v7:${slug}:${source || "any"}`;
         cacheService.set(kvKey, { _isNegative: true }, CONFIRMED_NEGATIVE_CACHE_TTL_SEC).catch(() => { });
       }
 
@@ -508,8 +618,8 @@ const fetchMovieDetailBaseWithStatus = async (
   if (existing) return existing;
 
   const promise = (async (): Promise<{ data: MovieDetailCachePayload | null; transientError: boolean }> => {
-    // 1. Đọc từ Redis v6 Compact Metadata (~2KB)
-    const kvKeyV3 = `movie:detail:v6:${slug}:${source || "any"}`;
+    // 1. Đọc từ Redis v7 Compact Metadata (~2KB)
+    const kvKeyV3 = `movie:detail:v7:${slug}:${source || "any"}`;
 
     let data: MovieDetailCachePayload | null = null;
     let transientError = false;
@@ -782,7 +892,7 @@ async function executeGetMovies(params: MovieFilterParams, cacheKey: string) {
   return payload;
 }
 
-export const MOVIE_CACHE_VERSION = 30;
+export const MOVIE_CACHE_VERSION = 31;
 
 export function buildMovieCacheKey(params: MovieFilterParams): string {
   return JSON.stringify({
@@ -1015,7 +1125,7 @@ export const movieApi = {
     }
 
     // 2. Gom các missing slugs và thực hiện MGET 1 lần trên Redis
-    const redisKeys = missingSlugs.map((slug) => `movie:detail:v6:${slug}:${source || "any"}`);
+    const redisKeys = missingSlugs.map((slug) => `movie:detail:v7:${slug}:${source || "any"}`);
     const cachedItems = await cacheService.mget<MovieDetailCachePayload>(redisKeys);
 
     const stillMissingSlugs: string[] = [];

@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import type { FootballMatch } from "@/services/live/football/service";
-import type { LiveMatchScore } from "@/services/live/football/types";
+import type {
+  LiveMatchScore,
+  NormalizedMatchSummary,
+} from "@/services/live/football/types";
 import {
   shouldRefreshOnTabFocus,
   shouldRefreshLiveMatchesOnMount,
@@ -10,9 +13,39 @@ import {
 import { isVerifiedScoreboardMatch } from "@/services/live/football/canonicalLeagues";
 import {
   fetchDirectScoreboardEvents,
+  fetchDirectScorepanelEvents,
   extractActiveLeagueSlugs,
 } from "@/services/live/football/espnDirectClient";
 import { buildScoresMap } from "@/services/live/football/matcher";
+import { pickFresherMatchClock } from "@/services/live/football/liveStatus";
+
+/**
+ * Hợp nhất tỷ số/đồng hồ theo chiều tiến đơn điệu cho cùng eventId đang live,
+ * tránh snapshot cache cũ hơn (ví dụ SSR 4 phút trước) kéo lùi phút/tỷ số mới hơn.
+ */
+function mergeMonotonicScore(
+  existing: LiveMatchScore | undefined,
+  incoming: LiveMatchScore,
+): LiveMatchScore {
+  if (
+    existing &&
+    existing.eventId === incoming.eventId &&
+    existing.status === "live" &&
+    incoming.status === "live"
+  ) {
+    return {
+      ...incoming,
+      team1Score: Math.max(existing.team1Score, incoming.team1Score),
+      team2Score: Math.max(existing.team2Score, incoming.team2Score),
+      homeScore: Math.max(existing.homeScore, incoming.homeScore),
+      awayScore: Math.max(existing.awayScore, incoming.awayScore),
+      displayClock:
+        pickFresherMatchClock(existing.displayClock, incoming.displayClock) ||
+        incoming.displayClock,
+    };
+  }
+  return incoming;
+}
 
 export interface UseLiveScoresRealtimeOptions {
   initialMatches: FootballMatch[];
@@ -87,8 +120,9 @@ export function useLiveScoresRealtime({
             ? AbortSignal.any([abortController.signal, timeoutSignal])
             : abortController.signal;
 
+        const isColdStartEmpty = liveMatchesRef.current.length === 0;
         const res = await fetch("/api/live-football/matches", {
-          cache: "no-store",
+          ...(isColdStartEmpty ? { cache: "no-store" as const } : {}),
           signal,
         });
         lastFetchedMatchesTimeRef.current = Date.now();
@@ -199,11 +233,85 @@ export function useLiveScoresRealtime({
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === "object") {
-          setScoresMap((prev) => ({ ...parsed, ...prev }));
+          const nowTs = Date.now();
+          setScoresMap((prev) => {
+            const next: Record<string, LiveMatchScore> = { ...prev };
+            for (const [id, cachedRaw] of Object.entries(parsed as Record<string, LiveMatchScore>)) {
+              if (!cachedRaw || typeof cachedRaw !== "object") continue;
+              const prevEntry = prev[id];
+              const cachedTs = cachedRaw.updatedAt ? Date.parse(cachedRaw.updatedAt) : NaN;
+              const isFreshCache = !Number.isNaN(cachedTs) && nowTs - cachedTs < 15 * 60 * 1000;
+              if (!prevEntry) {
+                next[id] = cachedRaw;
+              } else if (isFreshCache && prevEntry.eventId === cachedRaw.eventId && prevEntry.status === "live") {
+                next[id] = mergeMonotonicScore(cachedRaw, prevEntry);
+              }
+            }
+            return next;
+          });
         }
       }
     } catch {}
   }, []);
+
+  const scoresMapRef = useRef(scoresMap);
+  scoresMapRef.current = scoresMap;
+
+  const syncMatchScoreFromSummary = useCallback(
+    (matchId: string, summary: NormalizedMatchSummary) => {
+      if (!matchId || !summary) return;
+      setScoresMap((prev) => {
+        const existing = prev[matchId] || liveMatchesRef.current.find((m) => m.id === matchId)?.score;
+        if (existing?.eventId && summary.eventId && existing.eventId !== summary.eventId) {
+          return prev;
+        }
+        const homeVal =
+          typeof summary.homeTeam?.score === "number"
+            ? summary.homeTeam.score
+            : existing?.homeScore ?? 0;
+        const awayVal =
+          typeof summary.awayTeam?.score === "number"
+            ? summary.awayTeam.score
+            : existing?.awayScore ?? 0;
+        const isReversed = existing?.isReversed ?? false;
+        const nextStatus =
+          summary.status === "finished" || existing?.status === "finished"
+            ? "finished"
+            : summary.status;
+        const nextClock =
+          nextStatus === "finished"
+            ? "FT"
+            : pickFresherMatchClock(existing?.displayClock, summary.displayClock) || undefined;
+
+        const nextScore: LiveMatchScore = {
+          ...(existing || {}),
+          eventId: summary.eventId || existing?.eventId || "",
+          leagueSlug: summary.leagueSlug || existing?.leagueSlug || "",
+          team1Score: isReversed ? Math.max(existing?.team1Score ?? 0, awayVal) : Math.max(existing?.team1Score ?? 0, homeVal),
+          team2Score: isReversed ? Math.max(existing?.team2Score ?? 0, homeVal) : Math.max(existing?.team2Score ?? 0, awayVal),
+          homeScore: Math.max(existing?.homeScore ?? 0, homeVal),
+          awayScore: Math.max(existing?.awayScore ?? 0, awayVal),
+          team1Logo: (isReversed ? summary.awayTeam?.logo : summary.homeTeam?.logo) || existing?.team1Logo,
+          team2Logo: (isReversed ? summary.homeTeam?.logo : summary.awayTeam?.logo) || existing?.team2Logo,
+          isReversed,
+          status: nextStatus,
+          displayClock: nextClock,
+          statusDetail: summary.statusText || existing?.statusDetail,
+          kickoffTime: existing?.kickoffTime,
+          updatedAt: summary.updatedAt || new Date().toISOString(),
+        };
+
+        const nextMap = { ...prev, [matchId]: nextScore };
+        if (typeof window !== "undefined") {
+          try {
+            sessionStorage.setItem("nanaflix_live_scores_cache", JSON.stringify(nextMap));
+          } catch {}
+        }
+        return nextMap;
+      });
+    },
+    [],
+  );
 
   // Đồng hồ cập nhật sau mount phục vụ phân loại cửa sổ thời gian trước kickoff
   const [now, setNow] = useState<number>(0);
@@ -216,12 +324,19 @@ export function useLiveScoresRealtime({
     return () => clearInterval(timer);
   }, [isActive]);
 
-  // Kiểm tra xem danh sách trận đấu hôm nay có bất kỳ trận nào thuộc 16 giải đấu lớn có tỷ số ESPN hay không
+  // Theo dõi mọi trận bóng đá có dữ liệu ESPN (cả 16 giải lớn lẫn các giải toàn cầu như bol.1, arg.1... trong scorepanel)
   const hasScoreboardMatchesToday = useMemo(() => {
-    return liveMatches.some((m) => isVerifiedScoreboardMatch(m));
-  }, [liveMatches]);
+    return liveMatches.some(
+      (m) =>
+        !m.isEvent &&
+        (!m.sport || m.sport === "football") &&
+        (isVerifiedScoreboardMatch(m) ||
+          Boolean((scoresMap[m.id] || m.score)?.leagueSlug) ||
+          m.timeline === "live"),
+    );
+  }, [liveMatches, scoresMap]);
 
-  // Kiểm tra xem hiện tại có trận giải lớn nào đang LIVE hoặc trong khung giờ thi đấu (10m trước kickoff -> 2.5h sau kickoff)
+  // Kiểm tra xem hiện tại có trận nào đang LIVE hoặc trong khung giờ thi đấu (10m trước kickoff -> 2.5h sau kickoff)
   const hasActiveScoreboardMatches = useMemo(() => {
     if (Object.values(scoresMap).some((s) => s.status === "live")) {
       return true;
@@ -230,13 +345,18 @@ export function useLiveScoresRealtime({
     const currentTs = now > 0 ? now : Date.now();
 
     return liveMatches.some((m) => {
-      if (!isVerifiedScoreboardMatch(m)) return false;
+      if (m.isEvent || (m.sport && m.sport !== "football")) return false;
+      const score = scoresMap[m.id] || m.score;
+      const isTrackable =
+        isVerifiedScoreboardMatch(m) ||
+        Boolean(score?.leagueSlug) ||
+        m.timeline === "live";
+      if (!isTrackable) return false;
 
       // 1. Luồng stream đã gắn mác Live
       if (m.timeline === "live") return true;
 
       // 2. Điểm số có trạng thái Live
-      const score = scoresMap[m.id] || m.score;
       if (score?.status === "live") return true;
 
       // 3. Khung giờ bóng lăn: từ 10 phút trước kickoff tới 2.5 tiếng sau kickoff
@@ -275,27 +395,44 @@ export function useLiveScoresRealtime({
       isScoresFetchingRef.current = true;
       try {
         // 1. Gọi trực tiếp ESPN CDN từ Client Browser (0ms CPU Vercel, bảo vệ 100% quota 4 giờ)
-        const activeSlugs = extractActiveLeagueSlugs(currentMatches);
-        if (activeSlugs.length > 0) {
-          const directEvents = await fetchDirectScoreboardEvents(activeSlugs);
-          if (directEvents.length > 0 && currentMatches.length > 0) {
-            const directScores = buildScoresMap(currentMatches, directEvents);
-            if (isEffectActive && Object.keys(directScores).length > 0) {
-              lastFetchedScoresTimeRef.current = Date.now();
-              setScoresMap((prev) => {
-                const next = {
-                  ...prev,
-                  ...directScores,
-                };
-                if (typeof window !== "undefined") {
-                  try {
-                    sessionStorage.setItem("nanaflix_live_scores_cache", JSON.stringify(next));
-                  } catch {}
-                }
-                return next;
-              });
-              return;
-            }
+        const activeSlugs = extractActiveLeagueSlugs(currentMatches, scoresMapRef.current);
+        const needsScorepanelFallback = currentMatches.some(
+          (m) =>
+            !m.isEvent &&
+            (!m.sport || m.sport === "football") &&
+            m.timeline === "live" &&
+            !isVerifiedScoreboardMatch(m) &&
+            !(scoresMapRef.current[m.id] || m.score)?.leagueSlug,
+        );
+
+        const [directEvents, scorepanelEvents] = await Promise.all([
+          activeSlugs.length > 0 ? fetchDirectScoreboardEvents(activeSlugs) : Promise.resolve([]),
+          needsScorepanelFallback ? fetchDirectScorepanelEvents() : Promise.resolve([]),
+        ]);
+
+        const mergedEventsMap = new Map(directEvents.map((ev) => [ev.id, ev]));
+        for (const ev of scorepanelEvents) {
+          if (!mergedEventsMap.has(ev.id)) mergedEventsMap.set(ev.id, ev);
+        }
+        const combinedEvents = Array.from(mergedEventsMap.values());
+
+        if (combinedEvents.length > 0 && currentMatches.length > 0) {
+          const directScores = buildScoresMap(currentMatches, combinedEvents);
+          if (isEffectActive && Object.keys(directScores).length > 0) {
+            lastFetchedScoresTimeRef.current = Date.now();
+            setScoresMap((prev) => {
+              const next: Record<string, LiveMatchScore> = { ...prev };
+              for (const [id, incoming] of Object.entries(directScores)) {
+                next[id] = mergeMonotonicScore(prev[id], incoming);
+              }
+              if (typeof window !== "undefined") {
+                try {
+                  sessionStorage.setItem("nanaflix_live_scores_cache", JSON.stringify(next));
+                } catch {}
+              }
+              return next;
+            });
+            return;
           }
         }
         lastFetchedScoresTimeRef.current = Date.now();
@@ -369,6 +506,7 @@ export function useLiveScoresRealtime({
     scoresMap,
     now,
     isMatchesRefreshing,
+    syncMatchScoreFromSummary,
   };
 }
 

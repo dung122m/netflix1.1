@@ -140,6 +140,31 @@ describe("Smart Search Pipeline (Zero-AI, Zero-Hardcode)", () => {
         0,
         "Diacritic query 'mưa đỏ' must NOT match unaccented synopsis 'mua do'"
       );
+
+      const liveTypingCandidate = {
+        name: "Lời Nói Dối Hoàn Hảo",
+        origin_name: "The Perfect Lie",
+        slug: "loi-noi-doi-hoan-hao-2026",
+      };
+      assert.ok(
+        evaluateSearchRelevance(liveTypingCandidate, "lời nói dối h").score >= 80,
+        "Diacritic live-typing prefix 'lời nói dối h' must match 'Lời Nói Dối Hoàn Hảo'"
+      );
+      assert.ok(
+        evaluateSearchRelevance(
+          { name: "Hai Cặp Đôi Và Lời Nói Dối", slug: "hai-cap-doi-va-loi-noi-doi" },
+          "lời nói dối h"
+        ).score >= 70,
+        "Multi-word diacritic query with trailing 1-char prefix must match token prefix 'hai'"
+      );
+      assert.equal(
+        evaluateSearchRelevance(
+          { name: "Mùa Đông Lạnh", slug: "mua-dong-lanh" },
+          "mưa đỏ"
+        ).score,
+        0,
+        "Diacritic query 'mưa đỏ' must still reject 'Mùa Đông Lạnh'"
+      );
     });
   });
 

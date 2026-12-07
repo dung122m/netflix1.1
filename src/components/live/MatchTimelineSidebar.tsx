@@ -6,7 +6,7 @@ import {
   MatchCommentaryItem,
   MatchStatItem,
 } from "@/services/live/football/types";
-import { Activity, Clock, RotateCw } from "lucide-react";
+import { Activity, RotateCw } from "lucide-react";
 
 import {
   FotmobSoccerBallIcon,
@@ -837,13 +837,15 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setSortOrder((prev) => (prev === "newest" ? "oldest" : "newest"))}
-            className="text-[11px] font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer"
-          >
-            {sortOrder === "newest" ? "Mới nhất" : "Cũ nhất"}
-          </button>
+          {displayedList.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setSortOrder((prev) => (prev === "newest" ? "oldest" : "newest"))}
+              className="text-[11px] font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer"
+            >
+              {sortOrder === "newest" ? "Mới nhất" : "Cũ nhất"}
+            </button>
+          )}
 
           <button
             type="button"
@@ -864,14 +866,30 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
 
       {/* 3. DANH SÁCH DIỄN BIẾN PHẲNG */}
       {displayedList.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-zinc-500 space-y-2">
-          <Clock className="w-8 h-8 text-zinc-600 stroke-[1.5]" />
-          <p className="text-xs font-semibold text-zinc-300 font-sans">
-            Chưa có diễn biến
-          </p>
-          <p className="text-[11px] text-zinc-500 max-w-[200px] font-sans leading-relaxed">
-            Dữ liệu sẽ hiển thị khi trận đấu có diễn biến từ sân cỏ.
-          </p>
+        <div className="py-6 px-3 text-center space-y-2">
+          {viewMode === "events" && allStreamFeed.length > 0 ? (
+            <>
+              <p className="text-xs font-medium text-zinc-400 font-sans">
+                Chưa có bàn thắng, thẻ phạt hay thay người
+              </p>
+              <button
+                type="button"
+                onClick={() => setViewMode("all")}
+                className="inline-flex items-center justify-center rounded-full bg-white/[0.06] hover:bg-white/[0.12] px-3 py-1 text-[11px] font-medium text-zinc-200 transition-colors cursor-pointer"
+              >
+                Xem tất cả diễn biến ({allStreamFeed.length})
+              </button>
+            </>
+          ) : (
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-zinc-300 font-sans">
+                Chưa có diễn biến chính
+              </p>
+              <p className="text-[11px] text-zinc-500 font-sans leading-relaxed">
+                Bàn thắng, thẻ phạt và thay người sẽ tự cập nhật tại đây.
+              </p>
+            </div>
+          )}
         </div>
       ) : (
         <div

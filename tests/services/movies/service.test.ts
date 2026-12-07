@@ -2,7 +2,11 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { movieApi, deduplicateServerEpisodes, buildMovieCacheKey, MOVIE_CACHE_VERSION } from "@/services/movies/service";
 import { fetchSourceData, API_NGUONC } from "@/services/movies/catalogFederation";
-import { deduplicateMovieItems } from "@/lib/movieMedia";
+import {
+  deduplicateMovieItems,
+  parseQualifiedMovieSlug,
+  areMoviesCompatibleForSlugMerge,
+} from "@/lib/movieMedia";
 import { formatCountryName, extractMovieCountry, normalizeMovie } from "@/lib/movieMedia";
 
 describe("Nanaflix Movie Browse Pagination & Filter Service", () => {
@@ -725,6 +729,98 @@ describe("Nanaflix Movie Browse Pagination & Filter Service", () => {
       ["cho-san-cong-ly-phan-2", "cho-san-cong-ly-phan-1"]
     );
     assert.deepStrictEqual(deduped[1].sources.sort(), ["nguonc", "phimapi"]);
+  });
+
+  // Z6. Cross-source slug collision between distinct movies must preserve both without merging
+  it("Z6. deduplicateMovieItems separates distinct movies sharing the same slug across sources", () => {
+    const deduped = deduplicateMovieItems([
+      {
+        _id: "69aa01",
+        slug: "loi-noi-doi-hoan-hao-2026",
+        name: "Jasoos Ladki",
+        origin_name: "Jasoos Ladki",
+        year: 2026,
+        type: "series",
+        tmdb: { id: "307478", type: "movie", season: null },
+        source: "phimapi",
+      },
+      {
+        _id: "aa-bb-cc",
+        slug: "loi-noi-doi-hoan-hao-2026",
+        name: "Lời Nói Dối Hoàn Hảo",
+        origin_name: "The Perfect Lie",
+        year: 2026,
+        type: "series",
+        tmdb: { id: 307478, type: "tv", season: 1 },
+        source: "nguonc",
+      },
+      {
+        _id: "69aa02",
+        slug: "loi-noi-doi-hoan-hao",
+        name: "Lời Nói Dối Hoàn Hảo",
+        origin_name: "The Good Liar",
+        year: 2019,
+        type: "single",
+        source: "phimapi",
+      },
+      {
+        _id: "aa-bb-dd",
+        slug: "loi-noi-doi-hoan-hao",
+        name: "Lời Nói Dối Hoàn Hảo",
+        origin_name: "The Perfect Lie",
+        year: 2026,
+        type: "series",
+        source: "nguonc",
+      },
+    ]);
+
+    assert.equal(deduped.length, 4, "Distinct colliding movies must all be preserved");
+    assert.equal(
+      new Set(deduped.map((d) => d.slug)).size,
+      4,
+      "All disambiguated slugs must be unique"
+    );
+    const krSeries = deduped.find((d) => d.name === "Lời Nói Dối Hoàn Hảo" && d.origin_name === "The Perfect Lie" && d.source === "nguonc" && d.tmdb?.id === 307478);
+    const mislabeled = deduped.find((d) => d.name === "Jasoos Ladki");
+    assert.equal(krSeries?.slug, "loi-noi-doi-hoan-hao-2026", "Title-matching source retains clean canonical slug");
+    assert.equal(mislabeled?.slug, "loi-noi-doi-hoan-hao-2026--ophim", "Conflicting PhimAPI item receives --ophim suffix");
+  });
+
+  // Z7. Qualified slug parsing & semantic compatibility checks
+  it("Z7. parseQualifiedMovieSlug and areMoviesCompatibleForSlugMerge enforce type/year/title guards", () => {
+    assert.deepStrictEqual(parseQualifiedMovieSlug("loi-noi-doi-hoan-hao-2026--nguonc"), {
+      baseSlug: "loi-noi-doi-hoan-hao-2026",
+      forcedSource: "nguonc",
+    });
+    assert.deepStrictEqual(parseQualifiedMovieSlug("loi-noi-doi-hoan-hao-2026--ophim"), {
+      baseSlug: "loi-noi-doi-hoan-hao-2026",
+      forcedSource: "ophim",
+    });
+    assert.deepStrictEqual(parseQualifiedMovieSlug("loi-noi-doi-hoan-hao-2026"), {
+      baseSlug: "loi-noi-doi-hoan-hao-2026",
+    });
+
+    assert.equal(
+      areMoviesCompatibleForSlugMerge(
+        { name: "Jasoos Ladki", origin_name: "Jasoos Ladki", year: 2026, tmdb: { id: "307478", type: "movie" } },
+        { name: "Lời Nói Dối Hoàn Hảo", origin_name: "The Perfect Lie", year: 2026, tmdb: { id: 307478, type: "tv" } }
+      ),
+      false
+    );
+    assert.equal(
+      areMoviesCompatibleForSlugMerge(
+        { name: "Lời Nói Dối Hoàn Hảo", origin_name: "The Good Liar", year: 2019 },
+        { name: "Lời Nói Dối Hoàn Hảo", origin_name: "The Perfect Lie", year: 2026 }
+      ),
+      false
+    );
+    assert.equal(
+      areMoviesCompatibleForSlugMerge(
+        { name: "Hai Cặp Đôi Và Lời Nói Dối", origin_name: "A Couple Of Lies", year: 2026 },
+        { name: "Hai Cặp Đôi Và Lời Nói Dối", origin_name: "A Couple of Lies", year: 2026 }
+      ),
+      true
+    );
   });
 });
 

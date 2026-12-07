@@ -70,7 +70,7 @@ export async function GET(req: NextRequest) {
 
     // 1. Kiểm tra L1 In-memory & L2 Upstash Redis qua cacheService (tách key có dấu để tránh "mưa đỏ" và "mùa đông" dùng chung cache)
     const rawLowerKw = keyword.toLowerCase().replace(/\s+/g, " ");
-    const cacheKey = `search:suggest:v7:${rawLowerKw}`;
+    const cacheKey = `search:suggest:v8:${rawLowerKw}`;
     const cached = await cacheService.get<{ items: unknown[] }>(cacheKey);
     if (cached && Array.isArray(cached.items)) {
       return NextResponse.json(cached, {
@@ -188,25 +188,36 @@ export async function GET(req: NextRequest) {
       if (normTitle.startsWith(kw) || normOrig.startsWith(kw)) return 80;
       if (normTitle.includes(kw) || normOrig.includes(kw)) return 60;
 
-      // Khớp toàn bộ token nếu query nhiều từ
+      // Khớp toàn bộ token nếu query nhiều từ (hỗ trợ cả tiền tố từ cuối khi đang gõ dở)
       const kwTokens = kw.split(/\s+/).filter(Boolean);
       if (kwTokens.length > 1) {
-        const titleTokens = new Set((normTitle + " " + normOrig + " " + normSlug).split(/\s+/).filter(Boolean));
+        const titleTokenList = (normTitle + " " + normOrig + " " + normSlug).split(/\s+/).filter(Boolean);
+        const titleTokens = new Set(titleTokenList);
         const matched = kwTokens.filter((tok) => titleTokens.has(tok)).length;
         if (matched === kwTokens.length) return 50;
+
+        const leadingMatched = kwTokens.slice(0, -1).every((tok) => titleTokens.has(tok));
+        const lastTok = kwTokens[kwTokens.length - 1];
+        if (leadingMatched && titleTokenList.some((tok) => tok.startsWith(lastTok))) {
+          return 55;
+        }
       }
       return 20; // Phim do nguồn API tìm kiếm trả về
     };
 
-    let validMovieItems = rawItems
-      .filter((item) => getSuggestScore(item, normKw) >= 50)
-      .sort((a, b) => getSuggestScore(b, normKw) - getSuggestScore(a, normKw));
+    const sortedBySuggestScore = [...rawItems].sort(
+      (a, b) => getSuggestScore(b, normKw) - getSuggestScore(a, normKw)
+    );
+    const strongMovieItems = sortedBySuggestScore.filter((item) => getSuggestScore(item, normKw) >= 50);
 
-    // Fallback thông minh: nếu không có phim đạt điểm >= 50 nhưng nguồn API có kết quả,
-    // giữ lại tối đa 5 phim từ nguồn thay vì bỏ trắng
-    if (validMovieItems.length === 0 && rawItems.length > 0) {
-      validMovieItems = rawItems.slice(0, 5);
-    }
+    // Giữ ưu tiên tuyệt đối kết quả khớp >= 50, nhưng nếu vẫn còn chỗ (< 5) và nguồn trả về thêm phim phù hợp thì điền đủ tối đa 5 gợi ý
+    const validMovieItems =
+      strongMovieItems.length >= 5
+        ? strongMovieItems
+        : [
+            ...strongMovieItems,
+            ...sortedBySuggestScore.filter((item) => !strongMovieItems.includes(item)),
+          ].slice(0, 5);
 
     const topMovieItems = validMovieItems.slice(0, 5);
     // Chủ động nâng cấp sang TMDb CDN chính hãng siêu nhẹ (~35KB) thay vì để raw phimimg/nguonc

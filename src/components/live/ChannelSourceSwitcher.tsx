@@ -116,7 +116,7 @@ export const ChannelSourceSwitcher: React.FC<ChannelSourceSwitcherProps> = ({
         aria-label={listTitle}
         aria-expanded={isListOpen}
         aria-haspopup="listbox"
-        className={`h-8 sm:h-9 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium backdrop-blur-sm transition cursor-pointer shrink-0 select-none outline-none focus-visible:ring-2 touch-manipulation ${
+        className={`h-8 sm:h-9 px-2.5 sm:px-3 rounded-full inline-flex items-center gap-1 sm:gap-1.5 text-xs sm:text-[13px] font-medium leading-none backdrop-blur-sm transition cursor-pointer shrink-0 select-none outline-none focus-visible:ring-2 touch-manipulation ${
           isChannel ? "focus-visible:ring-netflix-red" : "focus-visible:ring-white/40"
         } ${
           isListOpen
@@ -126,10 +126,10 @@ export const ChannelSourceSwitcher: React.FC<ChannelSourceSwitcherProps> = ({
             : "bg-zinc-900/40 hover:bg-zinc-900/55 text-white"
         } ${disabled ? "opacity-50 cursor-not-allowed" : "active:scale-95"} ${className}`}
       >
-        <span className="whitespace-nowrap">{label}</span>
+        <span className="whitespace-nowrap leading-none">{label}</span>
 
         {totalCount > 1 && (
-          <span className="text-[11px] font-sans tabular-nums text-zinc-300 whitespace-nowrap">
+          <span className="font-sans tabular-nums text-zinc-300 whitespace-nowrap leading-none">
             {displayIndex}/{displayTotal}
           </span>
         )}

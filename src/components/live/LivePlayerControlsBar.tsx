@@ -255,7 +255,7 @@ export function LiveStatusPill({
           onGoToLiveEdge();
         }}
         aria-label={tooltipText}
-        className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-3 rounded-full bg-zinc-900/40 hover:bg-zinc-900/55 backdrop-blur-md active:scale-95 text-white text-xs sm:text-[13px] font-medium transition cursor-pointer shrink-0 select-none outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation ml-0.5 sm:ml-1"
+        className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-full bg-zinc-900/40 hover:bg-zinc-900/55 backdrop-blur-md active:scale-95 text-white text-xs sm:text-[13px] font-medium leading-none transition cursor-pointer shrink-0 select-none outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation sm:ml-1"
       >
         <span
           className={`inline-block w-2 h-2 rounded-full shrink-0 transition-colors ${
@@ -414,30 +414,26 @@ export function LivePlayerControlsBar({
         <div className="flex items-center justify-between gap-1 sm:gap-2 text-white">
           {/* CỤM TRÁI: PLAY/PAUSE + ÂM LƯỢNG + TRẠNG THÁI LIVE */}
           <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink-0">
-            {!hasTouch && (
-              <div className="hidden sm:flex items-center">
-                <Tooltip content={isPlaying ? "Tạm dừng" : "Phát"} shortcut="Space" side="top" offset="player">
-                  <button
-                    type="button"
-                    data-player-control="true"
-                    onClick={onTogglePlay}
-                    aria-label={isPlaying ? "Tạm dừng" : "Phát"}
-                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-white/15 active:scale-90 text-white flex items-center justify-center transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
-                  >
-                    <span
-                      key={isPlaying ? "bar-playing" : "bar-paused"}
-                      className="flex items-center justify-center animate-in zoom-in-75 fade-in duration-150"
-                    >
-                      {isPlaying ? (
-                        <YouTubePauseIcon className="w-5 h-5 sm:w-6 sm:h-6" />
-                      ) : (
-                        <YouTubePlayIcon className="w-5 h-5 sm:w-6 sm:h-6 ml-0.5" />
-                      )}
-                    </span>
-                  </button>
-                </Tooltip>
-              </div>
-            )}
+            <Tooltip content={isPlaying ? "Tạm dừng" : "Phát"} shortcut="Space" side="top" offset="player">
+              <button
+                type="button"
+                data-player-control="true"
+                onClick={onTogglePlay}
+                aria-label={isPlaying ? "Tạm dừng" : "Phát"}
+                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-zinc-900/40 sm:bg-transparent hover:bg-white/15 backdrop-blur-sm sm:backdrop-blur-none active:scale-90 text-white flex items-center justify-center transition cursor-pointer shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
+              >
+                <span
+                  key={isPlaying ? "bar-playing" : "bar-paused"}
+                  className="flex items-center justify-center animate-in zoom-in-75 fade-in duration-150"
+                >
+                  {isPlaying ? (
+                    <YouTubePauseIcon className="w-4 h-4 sm:w-6 sm:h-6" />
+                  ) : (
+                    <YouTubePlayIcon className="w-4 h-4 sm:w-6 sm:h-6 ml-0.5" />
+                  )}
+                </span>
+              </button>
+            </Tooltip>
 
             {/* CỤM ÂM LƯỢNG (Mobile: chỉ nút Mute gọn; Desktop: có thanh trượt hover) */}
             {hasTouch ? (
@@ -446,14 +442,14 @@ export function LivePlayerControlsBar({
                 data-player-control="true"
                 onClick={onToggleMute}
                 aria-label={isMuted ? "Bật âm thanh" : "Tắt âm thanh"}
-                className="w-9 h-9 rounded-full hover:bg-white/15 active:scale-90 flex items-center justify-center text-white transition cursor-pointer shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
+                className="w-8 h-8 rounded-full bg-zinc-900/40 hover:bg-white/15 backdrop-blur-sm active:scale-90 flex items-center justify-center text-white transition cursor-pointer shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
               >
                 {isMuted || volume === 0 ? (
-                  <YouTubeVolumeMuteIcon className="w-5 h-5 text-netflix-red" />
+                  <YouTubeVolumeMuteIcon className="w-4 h-4 text-netflix-red" />
                 ) : volume < 0.5 ? (
-                  <YouTubeVolumeLowIcon className="w-5 h-5 text-white" />
+                  <YouTubeVolumeLowIcon className="w-4 h-4 text-white" />
                 ) : (
-                  <YouTubeVolumeHighIcon className="w-5 h-5 text-white" />
+                  <YouTubeVolumeHighIcon className="w-4 h-4 text-white" />
                 )}
               </button>
             ) : (
@@ -464,14 +460,14 @@ export function LivePlayerControlsBar({
                     data-player-control="true"
                     onClick={onToggleMute}
                     aria-label={isMuted ? "Bật âm thanh" : "Tắt âm thanh"}
-                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-white/15 active:scale-90 text-white/90 hover:text-white flex items-center justify-center transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
+                    className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-zinc-900/40 sm:bg-transparent hover:bg-white/15 backdrop-blur-sm sm:backdrop-blur-none active:scale-90 text-white/90 hover:text-white flex items-center justify-center transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
                   >
                     {isMuted || volume === 0 ? (
-                      <YouTubeVolumeMuteIcon className="w-5 h-5 text-netflix-red" />
+                      <YouTubeVolumeMuteIcon className="w-4 h-4 sm:w-5 sm:h-5 text-netflix-red" />
                     ) : volume < 0.5 ? (
-                      <YouTubeVolumeLowIcon className="w-5 h-5 text-white" />
+                      <YouTubeVolumeLowIcon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                     ) : (
-                      <YouTubeVolumeHighIcon className="w-5 h-5 text-white" />
+                      <YouTubeVolumeHighIcon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                     )}
                   </button>
                 </Tooltip>
@@ -542,12 +538,12 @@ export function LivePlayerControlsBar({
                 data-player-control="true"
                 onClick={onToggleFullscreen}
                 aria-label={isFullscreen ? "Thu nhỏ" : "Toàn màn hình"}
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-white/15 active:scale-90 text-white flex items-center justify-center transition cursor-pointer shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
+                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-zinc-900/40 sm:bg-transparent hover:bg-white/15 backdrop-blur-sm sm:backdrop-blur-none active:scale-90 text-white flex items-center justify-center transition cursor-pointer shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
               >
                 {isFullscreen ? (
-                  <YouTubeExitFullscreenIcon className="w-5 h-5 sm:w-6 sm:h-6" />
+                  <YouTubeExitFullscreenIcon className="w-4 h-4 sm:w-6 sm:h-6" />
                 ) : (
-                  <YouTubeFullscreenIcon className="w-5 h-5 sm:w-6 sm:h-6" />
+                  <YouTubeFullscreenIcon className="w-4 h-4 sm:w-6 sm:h-6" />
                 )}
               </button>
             </Tooltip>

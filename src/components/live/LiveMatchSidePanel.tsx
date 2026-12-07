@@ -117,6 +117,7 @@ export function LiveMatchSidePanel({
       {hasTimelineEvents && sidePanelTab === "timeline" && (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           <MatchTimelineSidebar
+            key={selectedMatch.id}
             events={matchSummary?.events}
             commentary={matchSummary?.commentary}
             stats={matchSummary?.stats}

@@ -15,6 +15,7 @@ import {
   VERIFIED_SCOREBOARD_TOURNAMENT_NAMES,
 } from "@/services/live/football/canonicalLeagues";
 import { resolveMatchDisplayStatus, formatKickoffTime } from "@/services/live/football/liveStatus";
+import { extractActiveLeagueSlugs } from "@/services/live/football/espnDirectClient";
 import { normalizeAndMergeStreams, RawStreamItem } from "@/services/live/football/service";
 
 describe("LiveScore Football Matcher & Enrichment Test Suite", () => {
@@ -1131,6 +1132,31 @@ describe("LiveScore Football Matcher & Enrichment Test Suite", () => {
       score,
     });
     assert.strictEqual(canonicalLeague, "Concacaf Central American Cup");
+  });
+
+  it("49. extractActiveLeagueSlugs bao gồm cả leagueSlug đã ghép ngoài Top 16 như bol.1", () => {
+    const slugs = extractActiveLeagueSlugs(
+      [
+        {
+          id: "m_bol",
+          tournament: "Bolivian Liga Profesional",
+          sport: "football",
+          team1: "Independiente Petrolero",
+          team2: "The Strongest",
+        },
+        {
+          id: "m_bol_2",
+          tournament: "Bolivian Liga Profesional",
+          sport: "football",
+          score: { leagueSlug: "bol.1" },
+        },
+      ],
+      {
+        m_bol: { leagueSlug: "bol.1" },
+      },
+    );
+    assert.ok(slugs.includes("eng.1"));
+    assert.ok(slugs.includes("bol.1"));
   });
 });
 

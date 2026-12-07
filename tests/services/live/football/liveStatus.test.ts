@@ -6,6 +6,7 @@ import {
   resolveMatchDisplayStatus,
   formatMatchMinute,
   resolveMatchTimeInfo,
+  pickFresherMatchClock,
 } from "@/services/live/football/liveStatus";
 import { LiveMatchScore } from "@/services/live/football/types";
 
@@ -406,6 +407,35 @@ describe("Nanaflix /live - Kiểm soát nhãn 'Đang phát trực tiếp'", () =
       assert.equal(resCanceled.kickoffTime, "20:00");
       assert.equal(resCanceled.kickoffDisplay, "Giờ đá: 20:00");
       assert.equal(resCanceled.hasPulse, false);
+    });
+
+    it("8H. Ưu tiên summaryClock mới hơn khi score.displayClock bị giữ cũ (vd: 9' vs 25')", () => {
+      assert.equal(pickFresherMatchClock("9'", "25'"), "25'");
+      assert.equal(pickFresherMatchClock("45'+2'", "HT"), "HT");
+      assert.equal(pickFresherMatchClock("HT", "46'"), "46'");
+      assert.equal(pickFresherMatchClock("35'", "20'"), "35'");
+
+      const staleScore: LiveMatchScore = {
+        eventId: "bol_1",
+        leagueSlug: "bol.1",
+        team1Score: 0,
+        team2Score: 0,
+        homeScore: 0,
+        awayScore: 0,
+        isReversed: false,
+        status: "live",
+        displayClock: "9'",
+        kickoffTime: "06:00",
+        updatedAt: new Date().toISOString(),
+      };
+      const res = resolveMatchTimeInfo({
+        score: staleScore,
+        summaryClock: "25'",
+        isConfirmedLive: true,
+        kickoffTime: "06:00",
+      });
+      assert.equal(res.state, "live");
+      assert.equal(res.clockBadge, "25'");
     });
   });
 });

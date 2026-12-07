@@ -1582,15 +1582,15 @@ let memoryCache: {
   staleUntil: number;
 } | null = null;
 let inFlightFetch: Promise<LiveFootballData> | null = null;
-const FOOTBALL_REDIS_KEY = "live:football:matches:v10";
-const FOOTBALL_REDIS_TTL = 600; // 10 phút (giảm 70% tải CPU & Redis)
+const FOOTBALL_REDIS_KEY = "live:football:matches:v11";
+const FOOTBALL_REDIS_TTL = 300; // 5 phút: cân bằng giữa cập nhật trận/link mới và tiết kiệm CPU Vercel (tỷ số & phút chạy realtime trực tiếp qua ESPN CDN)
 
 function updateMemoryCacheFromSnapshot(snapshot: LiveFootballData, now: number): void {
   const hasMatches = Array.isArray(snapshot.matches) && snapshot.matches.length > 0;
   memoryCache = {
     data: snapshot,
-    expireAt: now + (hasMatches ? 10 * 60 * 1000 : 15 * 1000),
-    staleUntil: now + (hasMatches ? 15 * 60 * 1000 : 15 * 1000),
+    expireAt: now + (hasMatches ? 4 * 60 * 1000 : 15 * 1000),
+    staleUntil: now + (hasMatches ? 6 * 60 * 1000 : 15 * 1000),
   };
 }
 
@@ -1698,8 +1698,8 @@ export function filterLiveMatchesSnapshot(
   };
 }
 
-// Tầng cache dữ liệu Next.js (10 phút = 600s) cho Vercel Data Cache
-// Lưu ý: chỉ cache snapshot có >= 1 trận; nếu rỗng thì throw để unstable_cache không giữ 0 trận suốt 10 phút.
+// Tầng cache dữ liệu Next.js (5 phút = 300s) đồng bộ với Redis & RAM để tránh lệch pha nhiều tầng
+// Lưu ý: chỉ cache snapshot có >= 1 trận; nếu rỗng thì throw để unstable_cache không giữ 0 trận.
 let getCachedFootballDataWithNext: (() => Promise<LiveFootballData>) | null = null;
 try {
   getCachedFootballDataWithNext =
@@ -1712,8 +1712,8 @@ try {
             }
             return data;
           },
-          ["nanaflix-live-football-matches-v11"],
-          { revalidate: 600, tags: ["live-football"] }
+          ["nanaflix-live-football-matches-v12"],
+          { revalidate: 300, tags: ["live-football"] }
         )
       : null;
 } catch {

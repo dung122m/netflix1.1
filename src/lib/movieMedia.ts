@@ -1,5 +1,11 @@
-import { cleanHtmlText } from "@/lib/cleanHtml";
 import { normalizeForMatch } from "@/lib/stringUtils";
+import { cleanHtmlText } from "@/lib/cleanHtml";
+import {
+  cleanNormalizedForMatch,
+  getTitleEvidence,
+  evaluateSearchRelevance,
+} from "@/lib/searchRelevance";
+import type { TitleEvidence, SearchRelevanceResult } from "@/lib/searchRelevance";
 import { extractPartNumber } from "@/lib/movieTitle";
 import {
   KNOWN_COUNTRIES,
@@ -95,8 +101,154 @@ export {
   cleanNormalizedForMatch,
   getTitleEvidence,
   evaluateSearchRelevance,
-} from "@/lib/searchRelevance";
-export type { TitleEvidence, SearchRelevanceResult } from "@/lib/searchRelevance";
+};
+export type { TitleEvidence, SearchRelevanceResult };
+
+/**
+ * Tách suffix nguồn (`--nguonc` / `--ophim`) khỏi slug khi 2 nguồn có 2 phim khác nhau trùng slug.
+ */
+export function parseQualifiedMovieSlug(rawSlug: string): {
+  baseSlug: string;
+  forcedSource?: "nguonc" | "ophim";
+} {
+  const trimmed = (rawSlug || "").trim();
+  const match = trimmed.match(/^(.*)--(nguonc|ophim)$/i);
+  if (match && match[1]) {
+    return {
+      baseSlug: match[1],
+      forcedSource: match[2].toLowerCase() as "nguonc" | "ophim",
+    };
+  }
+  return { baseSlug: trimmed };
+}
+
+/**
+ * Chấm điểm mức độ khớp giữa tiêu đề phim và slug được yêu cầu (bỏ hậu tố năm/quốc gia).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function scoreSlugTitleAffinity(movie: any, slug: string): number {
+  if (!movie || !slug) return 0;
+  const { baseSlug } = parseQualifiedMovieSlug(slug);
+  const cleanedQuery = baseSlug
+    .replace(/-(?:kr|cn|us|uk|jp|th|vn|hk|tw|in|fr|de|es|ph|id)$/i, "")
+    .replace(/-(?:19|20)\d{2}$/, "")
+    .replace(/-/g, " ")
+    .trim();
+  return getTitleEvidence(movie, cleanedQuery || baseSlug.replace(/-/g, " ")).score;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function extractCleanTmdbNumericId(movie: any): string {
+  const raw = movie?.tmdb?.id;
+  if (raw === undefined || raw === null) return "";
+  const idStr = String(raw).trim();
+  return /^\d+$/.test(idStr) && Number(idStr) > 0 ? idStr : "";
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function extractCleanMovieYear(movie: any): number | null {
+  const raw = movie?.year;
+  if (raw === undefined || raw === null || raw === "") return null;
+  const parsed = typeof raw === "number" ? raw : parseInt(String(raw).trim(), 10);
+  const maxYear = new Date().getFullYear() + 2;
+  return Number.isFinite(parsed) && parsed >= 1920 && parsed <= maxYear ? parsed : null;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function collectNormalizedMovieTitles(movie: any): string[] {
+  const fields = [movie?.name, movie?.title, movie?.origin_name, movie?.original_name];
+  const titles = new Set<string>();
+  for (const field of fields) {
+    if (typeof field !== "string" || !field.trim()) continue;
+    const norm = cleanNormalizedForMatch(field);
+    if (norm) titles.add(norm);
+  }
+  return Array.from(titles);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function extractCleanTmdbMediaType(movie: any): "movie" | "tv" | "" {
+  const raw = String(movie?.tmdb?.type || "").trim().toLowerCase();
+  if (raw === "movie" || raw === "single") return "movie";
+  if (raw === "tv" || raw === "series" || raw === "hoathinh") return "tv";
+  return "";
+}
+
+/**
+ * Xác thực ngữ nghĩa xem 2 bản ghi phim (ví dụ cùng slug giữa PhimAPI và NguonC)
+ * có thực sự là cùng một bộ phim hay là 2 bộ phim khác nhau bị trùng slug.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function areMoviesCompatibleForSlugMerge(a: any, b: any): boolean {
+  if (!a || !b) return true;
+
+  const tmdbA = extractCleanTmdbNumericId(a);
+  const tmdbB = extractCleanTmdbNumericId(b);
+  const tmdbTypeA = extractCleanTmdbMediaType(a);
+  const tmdbTypeB = extractCleanTmdbMediaType(b);
+  if (tmdbA && tmdbB) {
+    if (tmdbA !== tmdbB) return false;
+    // Trên TMDb, movie/<id> và tv/<id> là 2 tác phẩm hoàn toàn khác nhau
+    if (tmdbTypeA && tmdbTypeB && tmdbTypeA !== tmdbTypeB) return false;
+  }
+
+  const imdbA = a?.imdb?.id ? String(a.imdb.id).trim().toLowerCase() : "";
+  const imdbB = b?.imdb?.id ? String(b.imdb.id).trim().toLowerCase() : "";
+  if (/^tt\d+$/.test(imdbA) && /^tt\d+$/.test(imdbB)) {
+    return imdbA === imdbB;
+  }
+
+  const yearA = extractCleanMovieYear(a);
+  const yearB = extractCleanMovieYear(b);
+  if (yearA !== null && yearB !== null && Math.abs(yearA - yearB) > 2) {
+    return false;
+  }
+
+  const titlesA = collectNormalizedMovieTitles(a);
+  const titlesB = collectNormalizedMovieTitles(b);
+  if (titlesA.length === 0 || titlesB.length === 0) return true;
+
+  for (const ta of titlesA) {
+    const tokensA = ta.split(/\s+/).filter((w) => w.length >= 2 || /^\d+$/.test(w));
+    for (const tb of titlesB) {
+      if (ta === tb) return true;
+      if (ta.length >= 4 && tb.length >= 4 && (ta.includes(tb) || tb.includes(ta))) {
+        return true;
+      }
+      const tokensB = tb.split(/\s+/).filter((w) => w.length >= 2 || /^\d+$/.test(w));
+      if (tokensA.length === 0 || tokensB.length === 0) continue;
+
+      const setB = new Set(tokensB);
+      const common = tokensA.filter((tok) => setB.has(tok)).length;
+      if (tokensA.length === 1 && tokensB.length === 1) {
+        if (common >= 1) return true;
+        continue;
+      }
+      const minLen = Math.min(tokensA.length, tokensB.length);
+      if (common >= 2 || (minLen > 0 && common / minLen >= 0.5)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function resolveSourceUrlTag(item: any): "nguonc" | "ophim" | "" {
+  const src = String(item?.source || "").toLowerCase();
+  if (src === "nguonc") return "nguonc";
+  if (src === "phimapi" || src === "ophim") return "ophim";
+  if (Array.isArray(item?.sources) && item.sources.length > 0) {
+    const first = String(item.sources[0] || "").toLowerCase();
+    if (first === "nguonc") return "nguonc";
+    if (first === "phimapi" || first === "ophim") return "ophim";
+  }
+  if (item?._id) {
+    return String(item._id).includes("-") ? "nguonc" : "ophim";
+  }
+  return "";
+}
 
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -187,11 +339,52 @@ export function deduplicateMovieItems(items: any[]): any[] {
     const tmdbKey = tmdbId ? `tmdb:${tmdbId}${seasonSuffix}` : "";
     const imdbKey = imdbId ? `imdb:${imdbId}${seasonSuffix}` : "";
 
+    let workingItem = item;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let existing: any = null;
     if (tmdbKey && seenMap.has(tmdbKey)) existing = seenMap.get(tmdbKey);
     else if (imdbKey && seenMap.has(imdbKey)) existing = seenMap.get(imdbKey);
-    else if (slug && seenMap.has(`slug:${slug}`)) existing = seenMap.get(`slug:${slug}`);
+    else if (slug && seenMap.has(`slug:${slug}`)) {
+      const slugCandidate = seenMap.get(`slug:${slug}`);
+      if (areMoviesCompatibleForSlugMerge(slugCandidate, workingItem)) {
+        existing = slugCandidate;
+      } else {
+        // Hai bộ phim hoàn toàn khác nhau giữa 2 nguồn vô tình trùng slug -> tách biệt thay vì gộp nuốt phim
+        const existingTag = resolveSourceUrlTag(slugCandidate);
+        const itemTag = resolveSourceUrlTag(workingItem);
+        const itemAffinity = scoreSlugTitleAffinity(workingItem, slug);
+        const existingAffinity = scoreSlugTitleAffinity(slugCandidate, slug);
+
+        if (itemAffinity > existingAffinity && existingTag) {
+          const qualifiedExistingSlug = `${slug}--${existingTag}`;
+          if (!seenMap.has(`slug:${qualifiedExistingSlug}`)) {
+            const reassigned = { ...slugCandidate, slug: qualifiedExistingSlug };
+            const existingIdx = uniqueItems.indexOf(slugCandidate);
+            if (existingIdx !== -1) {
+              uniqueItems[existingIdx] = reassigned;
+            }
+            for (const [k, v] of seenMap.entries()) {
+              if (v === slugCandidate) {
+                seenMap.set(k, reassigned);
+              }
+            }
+            seenMap.delete(`slug:${slug}`);
+            seenMap.set(`slug:${qualifiedExistingSlug}`, reassigned);
+          } else if (itemTag) {
+            const qualifiedItemSlug = `${slug}--${itemTag}`;
+            if (seenMap.has(`slug:${qualifiedItemSlug}`)) continue;
+            workingItem = { ...workingItem, slug: qualifiedItemSlug };
+          }
+        } else if (itemTag && itemTag !== existingTag) {
+          const qualifiedItemSlug = `${slug}--${itemTag}`;
+          if (seenMap.has(`slug:${qualifiedItemSlug}`)) continue;
+          workingItem = { ...workingItem, slug: qualifiedItemSlug };
+        } else {
+          // Cùng nguồn trùng slug bất thường: tránh tạo duplicate slug trong danh sách kết quả
+          continue;
+        }
+      }
+    }
     else if (titleYearKey && seenMap.has(`ty:${titleYearKey}`)) existing = seenMap.get(`ty:${titleYearKey}`);
     else if (originYearKey && seenMap.has(`oty:${originYearKey}`)) existing = seenMap.get(`oty:${originYearKey}`);
     else if (originYearKey && seenMap.has(`ty:${originYearKey}`)) existing = seenMap.get(`ty:${originYearKey}`);
@@ -305,20 +498,23 @@ export function deduplicateMovieItems(items: any[]): any[] {
       continue;
     }
 
-    // Đảm bảo item có sources
-    if (!item.sources) {
-      item.sources = item.source ? [item.source] : (item._id && !String(item._id).includes("-") ? ["phimapi"] : ["nguonc"]);
+    // Đảm bảo workingItem có sources và dùng slug mới (nếu đã disambiguate)
+    const effectiveSlug = workingItem.slug ? String(workingItem.slug).trim().toLowerCase() : "";
+    if (!workingItem.sources) {
+      workingItem.sources = workingItem.source
+        ? [workingItem.source]
+        : (workingItem._id && !String(workingItem._id).includes("-") ? ["phimapi"] : ["nguonc"]);
     }
 
-    if (tmdbKey) seenMap.set(tmdbKey, item);
-    if (imdbKey) seenMap.set(imdbKey, item);
-    if (slug) seenMap.set(`slug:${slug}`, item);
-    if (titleYearKey) seenMap.set(`ty:${titleYearKey}`, item);
-    if (originYearKey) seenMap.set(`oty:${originYearKey}`, item);
-    if (normName && !seenMap.has(`name:${normName}`)) seenMap.set(`name:${normName}`, item);
-    if (normOrigin && !seenMap.has(`oname:${normOrigin}`)) seenMap.set(`oname:${normOrigin}`, item);
+    if (tmdbKey) seenMap.set(tmdbKey, workingItem);
+    if (imdbKey) seenMap.set(imdbKey, workingItem);
+    if (effectiveSlug) seenMap.set(`slug:${effectiveSlug}`, workingItem);
+    if (titleYearKey) seenMap.set(`ty:${titleYearKey}`, workingItem);
+    if (originYearKey) seenMap.set(`oty:${originYearKey}`, workingItem);
+    if (normName && !seenMap.has(`name:${normName}`)) seenMap.set(`name:${normName}`, workingItem);
+    if (normOrigin && !seenMap.has(`oname:${normOrigin}`)) seenMap.set(`oname:${normOrigin}`, workingItem);
 
-    uniqueItems.push(item);
+    uniqueItems.push(workingItem);
   }
 
   return uniqueItems;
