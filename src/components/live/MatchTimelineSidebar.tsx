@@ -605,8 +605,15 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
           className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-0.5 scrollbar-thin"
         >
           {displayedList.map((item) => {
-            // A. SỰ KIỆN CHÍNH THỨC (Bàn thắng, Thẻ, Thay người)
+            // A. SỰ KIỆN CHÍNH THỨC (Bàn thắng, Thẻ, Thay người — chữ thẳng hàng tuyệt đối, icon neo bên phải)
             if (item.isKeyEvent) {
+              const hasEventIcon =
+                item.type === "goal" ||
+                item.type === "missed-penalty" ||
+                item.type === "yellow-card" ||
+                item.type === "red-card" ||
+                item.type === "substitution";
+
               return (
                 <div
                   key={item.id}
@@ -614,17 +621,9 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
                     item.type === "goal" ? "bg-white/[0.04]" : ""
                   }`}
                 >
-                  <span className="w-8 shrink-0 text-right font-sans font-semibold tabular-nums text-zinc-200 pt-0.5">
+                  <span className="w-11 shrink-0 text-right font-sans font-semibold tabular-nums text-zinc-200 pt-0.5 whitespace-nowrap">
                     {item.timeDisplay}
                   </span>
-
-                  <div className="w-4 h-4 shrink-0 flex items-center justify-center pt-0.5">
-                    {item.type === "goal" && <SoccerBallIcon className="w-4 h-4" />}
-                    {item.type === "missed-penalty" && <MissedPenaltyIcon className="w-4 h-4" />}
-                    {item.type === "yellow-card" && <FotmobYellowCardIcon className="w-3 h-4" />}
-                    {item.type === "red-card" && <FotmobRedCardIcon className="w-3 h-4" />}
-                    {item.type === "substitution" && <FotmobSubSwapIcon className="w-4 h-4" />}
-                  </div>
 
                   <div className="flex-1 min-w-0">
                     {item.title ? (
@@ -661,17 +660,27 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
                       </p>
                     )}
                   </div>
+
+                  {hasEventIcon && (
+                    <div className="w-4 h-4 shrink-0 flex items-center justify-center pt-0.5">
+                      {item.type === "goal" && <SoccerBallIcon className="w-4 h-4" />}
+                      {item.type === "missed-penalty" && <MissedPenaltyIcon className="w-4 h-4" />}
+                      {item.type === "yellow-card" && <FotmobYellowCardIcon className="w-3 h-4" />}
+                      {item.type === "red-card" && <FotmobRedCardIcon className="w-3 h-4" />}
+                      {item.type === "substitution" && <FotmobSubSwapIcon className="w-4 h-4" />}
+                    </div>
+                  )}
                 </div>
               );
             }
 
-            // B. DIỄN BIẾN BÌNH LUẬN THƯỜNG (Chữ nhẹ, phút trung tính để làm nổi bật sự kiện chính)
+            // B. DIỄN BIẾN BÌNH LUẬN THƯỜNG (Chữ thẳng hàng tuyệt đối cùng cột với sự kiện chính)
             return (
               <div
                 key={item.id}
                 className="flex items-start gap-2.5 py-1.5 px-1.5 rounded-lg hover:bg-white/[0.03] transition-colors text-xs"
               >
-                <span className="w-8 shrink-0 text-right font-sans font-medium tabular-nums text-zinc-500 pt-0.5">
+                <span className="w-11 shrink-0 text-right font-sans font-medium tabular-nums text-zinc-500 pt-0.5 whitespace-nowrap">
                   {item.timeDisplay}
                 </span>
                 <p className="text-zinc-300/90 leading-relaxed flex-1 font-sans">{item.text}</p>

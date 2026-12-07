@@ -4,6 +4,7 @@ import {
 } from "@/data/live/teamAssets";
 import { LiveMatchScore, LiveScoreboardEvent } from "./types";
 import { formatKickoffTime } from "./liveStatus";
+import { isSingleTeamMatching } from "./matchMatcher";
 
 /**
  * Làm sạch tên đội bóng thô:
@@ -93,7 +94,8 @@ export function isSameTeam(nameA: string, nameB: string): boolean {
     }
   }
 
-  return false;
+  // 5. So khớp ngữ nghĩa tổng quát (viết tắt đầu từ như SJ Earthquakes <-> San Jose Earthquakes, Ath Bilbao <-> Athletic Club)
+  return isSingleTeamMatching(cleanA, cleanB);
 }
 
 /**

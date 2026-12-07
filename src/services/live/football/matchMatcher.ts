@@ -210,6 +210,11 @@ function areClubTokensRoughlyAligned(tA: string, tB: string): boolean {
   return calculateStringSimilarity(tA, tB) >= 0.72;
 }
 
+function isInitialismOfWords(abbr: string, words: string[]): boolean {
+  if (abbr.length < 2 || words.length !== abbr.length) return false;
+  return words.every((w, i) => w.length > 0 && w[0] === abbr[i]);
+}
+
 function isTokenAndFuzzyPairMatch(rawA: string, rawB: string): boolean {
   const keyA = normalizeClubKey(rawA);
   const keyB = normalizeClubKey(rawB);
@@ -223,6 +228,19 @@ function isTokenAndFuzzyPairMatch(rawA: string, rawB: string): boolean {
     const sharedTokens = tokensA.filter((t) => tokensB.includes(t));
     const unmatchedA = tokensA.filter((t) => !tokensB.includes(t));
     const unmatchedB = tokensB.filter((t) => !tokensA.includes(t));
+
+    // Nhận diện viết tắt chữ cái đầu đa từ tổng quát (VD: "sj" <-> "san jose", "ny" <-> "new york", "la" <-> "los angeles", "nyrb" <-> "new york red bulls")
+    const isInitialismMatch =
+      (unmatchedA.length === 1 &&
+        isInitialismOfWords(unmatchedA[0], unmatchedB) &&
+        (sharedTokens.length > 0 || unmatchedA[0].length >= 3)) ||
+      (unmatchedB.length === 1 &&
+        isInitialismOfWords(unmatchedB[0], unmatchedA) &&
+        (sharedTokens.length > 0 || unmatchedB[0].length >= 3));
+
+    if (isInitialismMatch) {
+      return true;
+    }
 
     const hasOnlyGenericShared =
       sharedTokens.length > 0 &&

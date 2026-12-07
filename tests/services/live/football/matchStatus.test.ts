@@ -1807,6 +1807,40 @@ describe("Comprehensive National Team Canonical Alias & Fixture Deduplication Sy
     assert.equal(matches.length, 1, "Athletic Club, Athletic Bilbao, and Ath Bilbao must merge into 1 card");
     assert.equal(matches[0].servers.length, 3);
   });
+
+  it("19. Multi-word city/club initialism matching: SJ Earthquakes <-> San Jose Earthquakes merge cleanly across different group/tournament fallbacks", async () => {
+    const { isSameTeam } = await import("@/services/live/football/matcher");
+
+    assert.equal(isSingleTeamMatching("San Jose Earthquakes", "SJ Earthquakes"), true);
+    assert.equal(isSameTeam("San Jose Earthquakes", "SJ Earthquakes"), true);
+    assert.equal(isSingleTeamMatching("Los Angeles Galaxy", "LA Galaxy"), true);
+    assert.equal(isSingleTeamMatching("New York Red Bulls", "NY Red Bulls"), true);
+    assert.equal(isSingleTeamMatching("LA Galaxy", "Los Angeles FC"), false);
+    assert.equal(isSingleTeamMatching("Real Madrid", "Real Sociedad"), false);
+
+    const rawItems = [
+      {
+        rawTitle: "06:30 25/09 ⚽ Vancouver Whitecaps vs San Jose Earthquakes (BLV NGƯỜI SÓI)",
+        url: "https://cdn1.example.com/mls1.m3u8",
+        effectiveUrl: "https://cdn1.example.com/mls1.m3u8",
+        group: "Chuối Chiên TV",
+        rawLogo: "",
+        tournament: "MLS",
+      },
+      {
+        rawTitle: "06:30 25/09 ⚽ Vancouver Whitecaps vs SJ Earthquakes (BLV NEMO)",
+        url: "https://cdn2.example.com/mls2.m3u8",
+        effectiveUrl: "https://cdn2.example.com/mls2.m3u8",
+        group: "Về Bờ TV",
+        rawLogo: "",
+        tournament: "",
+      },
+    ];
+
+    const { matches } = normalizeAndMergeStreams(rawItems, kickoffTime - 15 * 60 * 1000);
+    assert.equal(matches.length, 1, "Vancouver Whitecaps vs San Jose Earthquakes and SJ Earthquakes must merge into 1 card");
+    assert.equal(matches[0].servers.length, 2);
+  });
 });
 
 describe("Generic Match Deduplication & Aggregation System", () => {

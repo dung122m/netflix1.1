@@ -932,6 +932,12 @@ export function normalizeAndMergeStreams(
         if (w.length >= 3) keys.push(`p:${w.slice(0, 3)}`);
       }
     }
+    const meaningfulWords = words.filter((w) => w.length >= 2);
+    if (meaningfulWords.length >= 3) {
+      keys.push(`acr:${meaningfulWords.map((w) => w[0]).join("")}`);
+    } else if (meaningfulWords.length === 1 && meaningfulWords[0].length >= 3 && meaningfulWords[0].length <= 6) {
+      keys.push(`acr:${meaningfulWords[0]}`);
+    }
     const esp = resolveEsportsTeam(teamName);
     if (esp?.canonicalKey) {
       keys.push(`esp:${esp.canonicalKey}`);
@@ -1576,7 +1582,7 @@ let memoryCache: {
   staleUntil: number;
 } | null = null;
 let inFlightFetch: Promise<LiveFootballData> | null = null;
-const FOOTBALL_REDIS_KEY = "live:football:matches:v8";
+const FOOTBALL_REDIS_KEY = "live:football:matches:v9";
 const FOOTBALL_REDIS_TTL = 600; // 10 phút (giảm 70% tải CPU & Redis)
 
 function updateMemoryCacheFromSnapshot(snapshot: LiveFootballData, now: number): void {
@@ -1706,7 +1712,7 @@ try {
             }
             return data;
           },
-          ["nanaflix-live-football-matches-v9"],
+          ["nanaflix-live-football-matches-v10"],
           { revalidate: 600, tags: ["live-football"] }
         )
       : null;
@@ -2136,6 +2142,13 @@ export const liveFootballService = {
         }
         if (!primary.homeLogo && m.homeLogo) primary.homeLogo = m.homeLogo;
         if (!primary.awayLogo && m.awayLogo) primary.awayLogo = m.awayLogo;
+        if (
+          (!primary.tournament || primary.tournament === "Giải Đấu Khác") &&
+          m.tournament &&
+          m.tournament !== "Giải Đấu Khác"
+        ) {
+          primary.tournament = m.tournament;
+        }
         if (m.quality === "FHD 1080p") primary.quality = "FHD 1080p";
         if (m.timeline === "live") primary.timeline = "live";
         if (
