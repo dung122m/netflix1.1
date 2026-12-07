@@ -106,7 +106,13 @@ describe("MatchTimelineSidebar Compact Key Event Formatting", () => {
       formatCommentaryText(
         "Attempt saved. Rodrigo Muniz (Fulham) right footed shot from the right side of the box is saved in the bottom right corner by Jordan Pickford (Everton). Assisted by David Affengruber with a through ball.",
       ),
-      "Rodrigo Muniz (Fulham) dứt điểm bị Jordan Pickford cản phá · Kiến tạo: David Affengruber.",
+      "Rodrigo Muniz (Fulham) dứt điểm bị Jordan Pickford cản phá từ đường chuyền của David Affengruber.",
+    );
+    assert.equal(
+      formatCommentaryText(
+        "Attempt missed. Milton Delgado (Boca Juniors) right footed shot from outside the box is too high. Assisted by Santiago Ascacíbar.",
+      ),
+      "Milton Delgado (Boca Juniors) dứt điểm chệch khung thành từ đường chuyền của Santiago Ascacíbar.",
     );
     assert.equal(
       formatCommentaryText("Fourth official has announced 3 minutes of added time."),

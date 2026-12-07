@@ -270,9 +270,9 @@ const FREE_KICK_ZONE_MAP: Array<[RegExp, string]> = [
   [/\bon the right wing\b/i, "ở cánh phải"],
 ];
 
-function extractAssistedSuffix(text: string): string {
-  const assist = extractAssistPlayer(text);
-  return assist ? ` · Kiến tạo: ${assist}` : "";
+function extractPassOriginSuffix(text: string): string {
+  const passer = extractAssistPlayer(text);
+  return passer ? ` từ đường chuyền của ${passer}` : "";
 }
 
 function extractScorePairSuffix(text: string): string {
@@ -328,32 +328,32 @@ export function formatCommentaryText(rawText: string): string {
   const penConceded = text.match(/^Penalty conceded by\s+([^(]+)\(([^)]+)\)/i);
   if (penConceded) return `${penConceded[1].trim()} (${penConceded[2].trim()}) phạm lỗi dẫn đến phạt đền.`;
 
-  const assistSuffix = extractAssistedSuffix(text);
+  const passSuffix = extractPassOriginSuffix(text);
 
   const attemptSaved = text.match(
     /^Attempt saved\.\s*([^(]+)\(([^)]+)\).*?\bis saved\b.*?\bby\s+([^(]+)\(/i
   );
   if (attemptSaved) {
     const action = /\bheader\b/i.test(text) ? "đánh đầu" : "dứt điểm";
-    return `${attemptSaved[1].trim()} (${attemptSaved[2].trim()}) ${action} bị ${attemptSaved[3].trim()} cản phá${assistSuffix}.`;
+    return `${attemptSaved[1].trim()} (${attemptSaved[2].trim()}) ${action} bị ${attemptSaved[3].trim()} cản phá${passSuffix}.`;
   }
 
   const attemptBlocked = text.match(/^Attempt blocked\.\s*([^(]+)\(([^)]+)\)/i);
   if (attemptBlocked) {
     const action = /\bheader\b/i.test(text) ? "đánh đầu" : "dứt điểm";
-    return `${attemptBlocked[1].trim()} (${attemptBlocked[2].trim()}) ${action} bị chặn${assistSuffix}.`;
+    return `${attemptBlocked[1].trim()} (${attemptBlocked[2].trim()}) ${action} bị chặn${passSuffix}.`;
   }
 
   const attemptMissed = text.match(/^Attempt missed\.\s*([^(]+)\(([^)]+)\)/i);
   if (attemptMissed) {
     const action = /\bheader\b/i.test(text) ? "đánh đầu" : "dứt điểm";
-    return `${attemptMissed[1].trim()} (${attemptMissed[2].trim()}) ${action} chệch khung thành${assistSuffix}.`;
+    return `${attemptMissed[1].trim()} (${attemptMissed[2].trim()}) ${action} chệch khung thành${passSuffix}.`;
   }
 
   const hitWoodwork = text.match(/^([^(]+)\(([^)]+)\)\s+hits the (bar|right post|left post|crossbar|woodwork)/i);
   if (hitWoodwork) {
     const target = /\b(?:bar|crossbar)\b/i.test(hitWoodwork[3]) ? "xà ngang" : "cột dọc";
-    return `${hitWoodwork[1].trim()} (${hitWoodwork[2].trim()}) dứt điểm trúng ${target}${assistSuffix}.`;
+    return `${hitWoodwork[1].trim()} (${hitWoodwork[2].trim()}) dứt điểm trúng ${target}${passSuffix}.`;
   }
 
   if (/^VAR Decision:/i.test(text)) {
