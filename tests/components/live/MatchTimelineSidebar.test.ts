@@ -1,6 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildCompactKeyEventDisplay } from "@/components/live/MatchTimelineSidebar";
+import {
+  buildCompactKeyEventDisplay,
+  formatCommentaryText,
+} from "@/components/live/MatchTimelineSidebar";
 
 describe("MatchTimelineSidebar Compact Key Event Formatting", () => {
   it("1. Rút gọn bàn thắng ESPN kèm tỷ số thời điểm ghi bàn và kiến tạo về 2 dòng gọn", () => {
@@ -84,5 +87,42 @@ describe("MatchTimelineSidebar Compact Key Event Formatting", () => {
     assert.equal(missedPen.title, "Thomas Müller");
     assert.equal(missedPen.teamLabel, "Vancouver Whitecaps");
     assert.equal(missedPen.subtitle, "Hỏng phạt đền · Thủ môn cản phá");
+  });
+
+  it("5. Việt hóa đồng bộ các dòng diễn biến thường (phạt góc, phạm lỗi, đá phạt, dứt điểm, bù giờ)", () => {
+    assert.equal(
+      formatCommentaryText("Corner, San Jose Earthquakes. Conceded by Tate Johnson."),
+      "Phạt góc cho San Jose Earthquakes (Tate Johnson phá bóng).",
+    );
+    assert.equal(
+      formatCommentaryText("Bruno Caicedo (Vancouver Whitecaps FC) wins a free kick on the left wing."),
+      "Bruno Caicedo (Vancouver Whitecaps FC) mang về quả đá phạt ở cánh trái.",
+    );
+    assert.equal(
+      formatCommentaryText("Foul by Eduard Löwen (San Jose Earthquakes)."),
+      "Eduard Löwen (San Jose Earthquakes) phạm lỗi.",
+    );
+    assert.equal(
+      formatCommentaryText(
+        "Attempt saved. Rodrigo Muniz (Fulham) right footed shot from the right side of the box is saved in the bottom right corner by Jordan Pickford (Everton). Assisted by David Affengruber with a through ball.",
+      ),
+      "Rodrigo Muniz (Fulham) dứt điểm bị Jordan Pickford cản phá · Kiến tạo: David Affengruber.",
+    );
+    assert.equal(
+      formatCommentaryText("Fourth official has announced 3 minutes of added time."),
+      "Hiệp đấu có 3 phút bù giờ.",
+    );
+    assert.equal(
+      formatCommentaryText("Second Half ends, Everton 2, Fulham 2."),
+      "Hết hiệp 2 (2 - 2).",
+    );
+    assert.equal(
+      formatCommentaryText("Corner, St. Louis City SC. Conceded by Ran Binyamin."),
+      "Phạt góc cho St. Louis City SC (Ran Binyamin phá bóng).",
+    );
+    assert.equal(
+      formatCommentaryText("Ryan Gauld (Vancouver Whitecaps FC) hits the bar with a right footed shot from the centre of the box."),
+      "Ryan Gauld (Vancouver Whitecaps FC) dứt điểm trúng xà ngang.",
+    );
   });
 });

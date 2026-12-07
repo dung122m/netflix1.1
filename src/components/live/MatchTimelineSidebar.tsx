@@ -132,7 +132,7 @@ function extractPlayerFromCommentary(text: string): string | undefined {
 }
 
 function extractSubPlayers(text: string): { subIn?: string; subOut?: string } {
-  const body = text.replace(/^Substitution,\s*[^.]+\.\s*/i, "").trim();
+  const body = text.replace(/^Substitution,\s*.+?\.\s+(?=[^.]*\breplaces\b)/i, "").trim();
   const m = body.match(/([^(.,]+?)\s+replaces\s+([^.()]+?)(?=\s+because|\.|,|$)/i);
   return {
     subIn: m?.[1]?.trim() || undefined,
@@ -146,7 +146,7 @@ function extractTeamFromCommentary(
   awayTeamName?: string
 ): { teamLabel?: string; isHome: boolean } {
   const norm = (s: string) => s.toLowerCase().replace(/\b(?:fc|cf|sc|ac)\b/g, "").trim();
-  const subTeam = text.match(/^Substitution,\s*([^.]+)\./i)?.[1]?.trim();
+  const subTeam = text.match(/^Substitution,\s*(.+?)\.\s+[^.]+\s+replaces\b/i)?.[1]?.trim();
   const parenTeam = text.match(/\(([^)]+)\)/)?.[1]?.trim();
   const candidate = subTeam || parenTeam || "";
   if (candidate && homeTeamName && awayTeamName) {
@@ -243,7 +243,7 @@ export function buildCompactKeyEventDisplay(params: {
     const player = event?.playerName?.trim() || extractPlayerFromCommentary(sourceText) || "Hỏng phạt đền";
     let missDetail = "Hỏng phạt đền";
     if (/\bsaved\b|cản phá/i.test(sourceText)) missDetail = "Hỏng phạt đền · Thủ môn cản phá";
-    else if (/\b(?:post|crossbar|woodwork)\b|xà|cột/i.test(sourceText)) {
+    else if (/\b(?:bar|post|crossbar|woodwork)\b|xà|cột/i.test(sourceText)) {
       missDetail = "Hỏng phạt đền · Trúng khung gỗ";
     }
 
@@ -261,6 +261,106 @@ export function buildCompactKeyEventDisplay(params: {
     teamLabel,
     isHome,
   };
+}
+
+const FREE_KICK_ZONE_MAP: Array<[RegExp, string]> = [
+  [/\bin the defensive half\b/i, "bên phần sân nhà"],
+  [/\bin the attacking half\b/i, "bên phần sân đối phương"],
+  [/\bon the left wing\b/i, "ở cánh trái"],
+  [/\bon the right wing\b/i, "ở cánh phải"],
+];
+
+function extractAssistedSuffix(text: string): string {
+  const assist = extractAssistPlayer(text);
+  return assist ? ` · Kiến tạo: ${assist}` : "";
+}
+
+function extractScorePairSuffix(text: string): string {
+  const m = text.match(/\s+.+?\s+(\d{1,2})\s*,\s+.+?\s+(\d{1,2})\.?$/);
+  return m ? ` (${m[1]} - ${m[2]})` : "";
+}
+
+/**
+ * Chuyển các mẫu câu bình luận Opta/ESPN tiếng Anh sang tiếng Việt ngắn gọn, đồng nhất toàn bộ timeline
+ */
+export function formatCommentaryText(rawText: string): string {
+  const text = (rawText || "").trim();
+  if (!text) return "";
+
+  if (/^Lineups are announced/i.test(text)) {
+    return "Đội hình ra sân đã được công bố, hai đội đang khởi động.";
+  }
+  if (/^First Half begins/i.test(text)) return "Hiệp 1 bắt đầu.";
+  if (/^Second Half begins/i.test(text)) return `Hiệp 2 bắt đầu${extractScorePairSuffix(text)}.`;
+  if (/^Extra Time First Half begins/i.test(text)) return "Hiệp phụ thứ nhất bắt đầu.";
+  if (/^Extra Time Second Half begins/i.test(text)) return "Hiệp phụ thứ hai bắt đầu.";
+  if (/^First Half ends/i.test(text)) return `Hết hiệp 1${extractScorePairSuffix(text)}.`;
+  if (/^Second Half ends/i.test(text)) return `Hết hiệp 2${extractScorePairSuffix(text)}.`;
+  if (/^Match ends/i.test(text)) return `Hết giờ${extractScorePairSuffix(text)}.`;
+
+  const addedTime = text.match(/announced\s+(\d+)\s+minutes?\s+of\s+added\s+time/i);
+  if (addedTime) return `Hiệp đấu có ${addedTime[1]} phút bù giờ.`;
+
+  if (/^Delay over\b/i.test(text)) return "Trận đấu tiếp tục trở lại.";
+  const delayInjury = text.match(/^Delay in match because of an injury\s+([^(]+)\(([^)]+)\)/i);
+  if (delayInjury) return `Tạm dừng trận đấu do ${delayInjury[1].trim()} (${delayInjury[2].trim()}) chấn thương.`;
+  if (/^Delay in match/i.test(text)) return "Trận đấu tạm dừng ít phút.";
+
+  const corner = text.match(/^Corner,\s*(.+?)\.\s*Conceded by\s+([^.]+)/i);
+  if (corner) return `Phạt góc cho ${corner[1].trim()} (${corner[2].trim()} phá bóng).`;
+
+  const foul = text.match(/^Foul by\s+([^(]+)\(([^)]+)\)/i);
+  if (foul) return `${foul[1].trim()} (${foul[2].trim()}) phạm lỗi.`;
+
+  const handball = text.match(/^Hand\s*ball by\s+([^(]+)\(([^)]+)\)/i);
+  if (handball) return `${handball[1].trim()} (${handball[2].trim()}) để bóng chạm tay.`;
+
+  const freeKick = text.match(/^([^(]+)\(([^)]+)\)\s+wins a free kick\s*([^.]*)/i);
+  if (freeKick) {
+    const zoneRaw = freeKick[3] || "";
+    const zone = FREE_KICK_ZONE_MAP.find(([p]) => p.test(zoneRaw))?.[1] || "";
+    return `${freeKick[1].trim()} (${freeKick[2].trim()}) mang về quả đá phạt${zone ? ` ${zone}` : ""}.`;
+  }
+
+  const offside = text.match(/^Offside,\s*(.+?)\.\s*(?:.*?,\s*but\s+)?([A-Za-zÀ-ỹ\s.'-]+?)\s+is caught offside/i);
+  if (offside) return `Việt vị (${offside[1].trim()}): ${offside[2].trim()}.`;
+
+  const penConceded = text.match(/^Penalty conceded by\s+([^(]+)\(([^)]+)\)/i);
+  if (penConceded) return `${penConceded[1].trim()} (${penConceded[2].trim()}) phạm lỗi dẫn đến phạt đền.`;
+
+  const assistSuffix = extractAssistedSuffix(text);
+
+  const attemptSaved = text.match(
+    /^Attempt saved\.\s*([^(]+)\(([^)]+)\).*?\bis saved\b.*?\bby\s+([^(]+)\(/i
+  );
+  if (attemptSaved) {
+    const action = /\bheader\b/i.test(text) ? "đánh đầu" : "dứt điểm";
+    return `${attemptSaved[1].trim()} (${attemptSaved[2].trim()}) ${action} bị ${attemptSaved[3].trim()} cản phá${assistSuffix}.`;
+  }
+
+  const attemptBlocked = text.match(/^Attempt blocked\.\s*([^(]+)\(([^)]+)\)/i);
+  if (attemptBlocked) {
+    const action = /\bheader\b/i.test(text) ? "đánh đầu" : "dứt điểm";
+    return `${attemptBlocked[1].trim()} (${attemptBlocked[2].trim()}) ${action} bị chặn${assistSuffix}.`;
+  }
+
+  const attemptMissed = text.match(/^Attempt missed\.\s*([^(]+)\(([^)]+)\)/i);
+  if (attemptMissed) {
+    const action = /\bheader\b/i.test(text) ? "đánh đầu" : "dứt điểm";
+    return `${attemptMissed[1].trim()} (${attemptMissed[2].trim()}) ${action} chệch khung thành${assistSuffix}.`;
+  }
+
+  const hitWoodwork = text.match(/^([^(]+)\(([^)]+)\)\s+hits the (bar|right post|left post|crossbar|woodwork)/i);
+  if (hitWoodwork) {
+    const target = /\b(?:bar|crossbar)\b/i.test(hitWoodwork[3]) ? "xà ngang" : "cột dọc";
+    return `${hitWoodwork[1].trim()} (${hitWoodwork[2].trim()}) dứt điểm trúng ${target}${assistSuffix}.`;
+  }
+
+  if (/^VAR Decision:/i.test(text)) {
+    return text.replace(/^VAR Decision:\s*/i, "VAR: ").replace(/No Goal/i, "Không công nhận bàn thắng").replace(/Goal confirmed/i, "Công nhận bàn thắng");
+  }
+
+  return text;
 }
 
 interface StreamItem {
@@ -528,7 +628,7 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
         timeDisplay: formatEventMinute(c.time),
         isKeyEvent: false,
         type: "commentary",
-        text: c.text || "",
+        text: formatCommentaryText(c.text || ""),
       };
     });
 
