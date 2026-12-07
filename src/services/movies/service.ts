@@ -97,6 +97,7 @@ interface CacheEntry<T> {
   data: T;
   expireAt: number;     // Hết hạn tươi (Fresh TTL)
   staleUntil: number;   // Vẫn dùng được tạm thời khi revalidate ngầm (Stale TTL)
+  lastFastEnrichAt?: number;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -748,10 +749,11 @@ async function executeGetMovies(params: MovieFilterParams, cacheKey: string) {
 
   // SERVER-SIDE POSTER ENRICHMENT (Mặc định 0ms đọc RAM, không block SSR để giảm thiểu Active CPU):
   const enrichBudgetMs = params.posterEnrichmentBudgetMs ?? 0;
+  const upgradeThumbUrls = params.upgradeThumbUrls ?? true;
   if (enrichBudgetMs > 0) {
-    await enrichMovieListPosters(finalItems, { budgetMs: enrichBudgetMs, stripProxyUrls: true });
+    await enrichMovieListPosters(finalItems, { budgetMs: enrichBudgetMs, stripProxyUrls: true, upgradeThumbUrls });
   } else {
-    await enrichMovieListPosters(finalItems, { budgetMs: 0, stripProxyUrls: true });
+    await enrichMovieListPosters(finalItems, { budgetMs: 0, stripProxyUrls: true, upgradeThumbUrls });
   }
 
   const payload = {
@@ -817,14 +819,15 @@ export const movieApi = {
     if (moviesMemoryCache.has(cacheKey)) {
       const entry = moviesMemoryCache.get(cacheKey)!;
       if (
-        params.posterEnrichmentBudgetMs &&
-        params.posterEnrichmentBudgetMs > 0 &&
+        (entry.lastFastEnrichAt || 0) + 30_000 < now &&
         Array.isArray(entry.data?.items) &&
         entry.data.items.some((it: { poster_url?: string }) => isSlowProviderSourceUrl(it?.poster_url))
       ) {
+        entry.lastFastEnrichAt = now;
         await enrichMovieListPosters(entry.data.items, {
-          budgetMs: Math.min(params.posterEnrichmentBudgetMs, 1500),
+          budgetMs: 0,
           stripProxyUrls: true,
+          upgradeThumbUrls: params.upgradeThumbUrls ?? true,
         }).catch(() => {});
       }
       // Trả về dữ liệu ngay lập tức nếu cache còn tươi
@@ -884,11 +887,11 @@ export const movieApi = {
 
         if (res) {
           if (Array.isArray(res.items) && res.items.length > 0) {
-            const hitBudget =
-              params.posterEnrichmentBudgetMs && params.posterEnrichmentBudgetMs > 0
-                ? Math.min(params.posterEnrichmentBudgetMs, 1500)
-                : 0;
-            await enrichMovieListPosters(res.items, { budgetMs: hitBudget, stripProxyUrls: true }).catch(() => {});
+            await enrichMovieListPosters(res.items, {
+              budgetMs: 0,
+              stripProxyUrls: true,
+              upgradeThumbUrls: params.upgradeThumbUrls ?? true,
+            }).catch(() => {});
           }
           // Nạp ngay vào L1 RAM cache để các request kế tiếp trên instance này lấy trong 0ms (0 Redis GETs)
           moviesMemoryCache.set(cacheKey, {

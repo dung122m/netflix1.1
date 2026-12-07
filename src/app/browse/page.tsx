@@ -473,7 +473,8 @@ export default async function BrowsePage({
         limit: PAGE_LIMIT,
         type,
         sort: effectiveSort,
-        posterEnrichmentBudgetMs: 1800,
+        posterEnrichmentBudgetMs: 650,
+        upgradeThumbUrls: false,
       });
 
       upstreamMovies = response?.items || [];

@@ -24,6 +24,7 @@ export interface MovieFilterParams {
   | string;
   skipKvCache?: boolean;
   posterEnrichmentBudgetMs?: number;
+  upgradeThumbUrls?: boolean;
 }
 
 export type NormalizedSortField = "modified.time" | "year" | "view" | "rating";

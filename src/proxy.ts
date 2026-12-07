@@ -336,6 +336,7 @@ export function proxy(req: NextRequest) {
       "genre",
       "actor",
       "director",
+      "page",
     ]);
     const hasFilterParams = Array.from(req.nextUrl.searchParams.keys()).some((k) =>
       BROWSE_FILTER_PARAMS.has(k.toLowerCase())

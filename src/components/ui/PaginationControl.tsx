@@ -2,8 +2,22 @@
 
 import React, { useState, useRef, useEffect, useTransition, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { ArrowRight, X } from "lucide-react";
+
+/**
+ * Xây dựng đường dẫn phân trang dựa trên pathname reactive của App Router và giữ nguyên search params
+ */
+export function buildPaginationPageUrl(
+  pathname: string | null | undefined,
+  searchParamsString: string,
+  pageNumber: number
+): string {
+  const safePathname = pathname && pathname.startsWith("/") ? pathname : "/browse";
+  const params = new URLSearchParams(searchParamsString || "");
+  params.set("page", pageNumber.toString());
+  return `${safePathname}?${params.toString()}`;
+}
 
 interface PaginationControlProps {
   currentPage: number;
@@ -19,6 +33,7 @@ const PaginationControlInner: React.FC<PaginationControlProps> = ({
   onPageChange,
 }) => {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [isJumpOpen, setIsJumpOpen] = useState(false);
@@ -33,13 +48,9 @@ const PaginationControlInner: React.FC<PaginationControlProps> = ({
       ? Math.floor(currentPage)
       : 1;
 
-  // Xây dựng URL giữ nguyên 100% search params hiện tại cho mode Link
-  const buildPageUrl = (pageNumber: number) => {
-    const pathname = typeof window !== "undefined" ? window.location.pathname : "/browse";
-    const params = new URLSearchParams(searchParams ? searchParams.toString() : "");
-    params.set("page", pageNumber.toString());
-    return `${pathname}?${params.toString()}`;
-  };
+  // Xây dựng URL giữ nguyên 100% search params hiện tại cho mode Link (dùng usePathname tránh lệch khi chuyển route)
+  const buildPageUrl = (pageNumber: number) =>
+    buildPaginationPageUrl(pathname, searchParams ? searchParams.toString() : "", pageNumber);
 
   const handlePageClick = (e: React.MouseEvent, pageNumber: number) => {
     // Nếu có modifier key (Ctrl, Cmd, Shift, Alt) hoặc click chuột giữa -> để browser mở tab mới theo href

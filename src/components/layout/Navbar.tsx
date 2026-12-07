@@ -173,7 +173,6 @@ const NavbarInner: React.FC = () => {
                 <Link
                   key={link.name}
                   href={link.href}
-                  prefetch={false}
                   aria-current={active ? "page" : undefined}
                   className={`transition-colors py-1 flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black rounded-md ${
                     active

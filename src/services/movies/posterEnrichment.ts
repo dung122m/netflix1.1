@@ -8,6 +8,8 @@ export interface PosterEnrichmentOptions {
   budgetMs?: number;
   /** Whether to clear legacy `/api/img-thumb` wrapper strings on fallback. */
   stripProxyUrls?: boolean;
+  /** Whether to search TMDB solely to upgrade `thumb_url` when `poster_url` is already TMDB. */
+  upgradeThumbUrls?: boolean;
 }
 
 
@@ -151,6 +153,7 @@ export async function enrichMovieListPosters(movieList: any[], options: PosterEn
 
   const budgetMs = options.budgetMs ?? 0;
   const stripProxyUrls = options.stripProxyUrls ?? false;
+  const upgradeThumbUrls = options.upgradeThumbUrls ?? true;
 
   // 1. Luôn thực hiện tra cứu siêu tốc từ cache Redis + RAM + Direct TMDB ID (chỉ mất ~20-50ms)
   // để SSR gắn thẳng link image.tmdb.org vào HTML ban đầu, tránh việc client phải thấy ảnh cũ rồi mới đổi sang TMDb!
@@ -187,7 +190,7 @@ export async function enrichMovieListPosters(movieList: any[], options: PosterEn
       if (
         item.poster_url &&
         String(item.poster_url).includes("image.tmdb.org") &&
-        !shouldUpgradeThumbUrl(item.thumb_url)
+        (!upgradeThumbUrls || !shouldUpgradeThumbUrl(item.thumb_url))
       ) {
         settledItems.add(item);
         return;
@@ -234,7 +237,10 @@ export async function enrichMovieListPosters(movieList: any[], options: PosterEn
         !String(item.poster_url).includes("image.tmdb.org") ||
         isSlowProviderSourceUrl(item.poster_url) ||
         isBrokenImageUrl(item.poster_url);
-      const thumbIsSlow = typeof item.thumb_url === "string" && isSlowProviderSourceUrl(item.thumb_url);
+      const thumbIsSlow =
+        upgradeThumbUrls &&
+        typeof item.thumb_url === "string" &&
+        isSlowProviderSourceUrl(item.thumb_url);
 
       if (!posterNonTmdb && !thumbIsSlow) {
         settledItems.add(item);
