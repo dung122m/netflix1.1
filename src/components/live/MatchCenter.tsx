@@ -722,9 +722,9 @@ export const MatchCenter: React.FC<MatchCenterProps> = ({
                 </div>
               )}
 
-              {/* TAB 2: THỐNG KÊ CHI TIẾT (CHUẨN PHONG CÁCH FPT PLAY / SOFASCORE PHẲNG TINH GỌN) */}
+              {/* TAB 2: THỐNG KÊ CHI TIẾT */}
               {activeTab === "stats" && (
-                <div className="space-y-4 max-w-2xl mx-auto pt-1">
+                <div className="space-y-5 max-w-3xl mx-auto pt-1">
                   {/* TIÊU ĐỀ 2 ĐỘI CÂN ĐỐI (TRÁNH CHÈN CHỮ VÀ LỆCH HÀNG TRÊN MOBILE) */}
                   <div className="flex items-center justify-between text-xs pb-2.5 border-b border-white/[0.06] px-1">
                     <div className="flex items-center gap-2 min-w-0 flex-1">

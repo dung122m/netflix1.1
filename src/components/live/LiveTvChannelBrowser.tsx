@@ -310,7 +310,7 @@ export function LiveTvChannelBrowser({
         {/* CONTAINER CHÍNH: DESKTOP SIDEBAR + LƯỚI KÊNH */}
         <div className="flex flex-col lg:flex-row items-start gap-6">
           {/* DESKTOP SIDEBAR (>= lg) */}
-          <aside className="hidden lg:flex flex-col w-64 xl:w-72 shrink-0 space-y-3 sticky top-20 rounded-2xl bg-zinc-950/90 p-3.5 backdrop-blur-xl shadow-2xl">
+          <aside className="hidden lg:flex flex-col w-64 xl:w-72 shrink-0 space-y-3 sticky top-20 rounded-2xl bg-zinc-950 p-3.5 shadow-2xl">
             <div className="flex items-center justify-between pb-2.5 px-1">
               <div className="flex items-center gap-2">
                 <h3 className="text-xs font-bold text-white">

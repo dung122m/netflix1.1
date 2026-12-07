@@ -229,7 +229,7 @@ export function HeroContentOverlay({
                 <button
                   type="button"
                   onClick={onToggleWatchlist}
-                  className="inline-flex items-center gap-2 rounded-lg bg-white/15 hover:bg-white/25 text-white px-5 py-2.5 sm:py-3 text-sm font-semibold backdrop-blur-md transition-all duration-200 active:scale-95 cursor-pointer shadow-md shadow-black/40"
+                  className="inline-flex items-center gap-2 rounded-lg bg-black/65 hover:bg-black/80 text-white px-5 py-2.5 sm:py-3 text-sm font-semibold transition-all duration-200 active:scale-95 cursor-pointer shadow-md shadow-black/40"
                 >
                   {inWatchlist ? (
                     <>
@@ -313,7 +313,7 @@ export function HeroContentOverlay({
               aria-label={
                 isHeroMuted ? "Bật âm thanh trailer" : "Tắt âm thanh trailer"
               }
-              className="absolute bottom-6 right-6 sm:bottom-8 sm:right-8 z-20 hidden lg:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/75 hover:bg-black text-white text-xs font-bold backdrop-blur-xl transition-all shadow-2xl hover:scale-105 active:scale-95 cursor-pointer"
+              className="absolute bottom-6 right-6 sm:bottom-8 sm:right-8 z-20 hidden lg:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/80 hover:bg-black text-white text-xs font-bold transition-all shadow-lg hover:scale-105 active:scale-95 cursor-pointer"
             >
               {isHeroMuted ? (
                 <>

@@ -180,7 +180,7 @@ export function LiveTvCinemaPlayer({
   return (
     <div ref={playerRef} className="scroll-mt-20 space-y-2 sm:space-y-2.5 w-full min-w-0">
       {/* HEADER KÊNH ĐANG PHÁT - SLIM CINEMA HEADER */}
-      <div className="keep-dark-cinema relative rounded-xl sm:rounded-2xl bg-gradient-to-r from-zinc-900/95 via-zinc-950/98 to-zinc-900/95 px-2.5 py-1.5 sm:px-4 sm:py-2 shadow-xl backdrop-blur-xl flex items-center justify-between gap-2 sm:gap-3">
+      <div className="keep-dark-cinema relative rounded-xl sm:rounded-2xl bg-gradient-to-r from-zinc-900 via-zinc-950 to-zinc-900 px-2.5 py-1.5 sm:px-4 sm:py-2 shadow-xl flex items-center justify-between gap-2 sm:gap-3">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           {/* LOGO KÊNH COMPACT */}
           <div className="w-8 h-6 sm:w-9 sm:h-7 rounded-lg bg-zinc-900/90 p-0.5 flex items-center justify-center shadow-md flex-shrink-0 overflow-hidden">

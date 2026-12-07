@@ -39,7 +39,7 @@ export function CarouselNavButton({
         isInteractive
           ? "opacity-0 group-hover/row:opacity-100 group-hover/hero:opacity-100 focus-visible:opacity-100 scale-95 group-hover/row:scale-100 group-hover/hero:scale-100 pointer-events-none group-hover/row:pointer-events-auto group-hover/hero:pointer-events-auto focus-visible:pointer-events-auto"
           : "opacity-0 pointer-events-none scale-75 invisible"
-      } bg-zinc-950/90 hover:bg-zinc-900 text-white backdrop-blur-xl shadow-[0_8px_24px_rgba(0,0,0,0.75)] hover:shadow-[0_12px_32px_rgba(0,0,0,0.9)] hover:scale-105 active:scale-95 transition-all duration-300 ease-out focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black motion-reduce:transform-none ${className}`}
+      } bg-zinc-950/90 hover:bg-zinc-900 text-white shadow-[0_8px_20px_rgba(0,0,0,0.75)] hover:shadow-[0_12px_28px_rgba(0,0,0,0.9)] hover:scale-105 active:scale-95 transition-all duration-300 ease-out focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black motion-reduce:transform-none ${className}`}
     >
       {/* Subtle radial sheen effect */}
       <span

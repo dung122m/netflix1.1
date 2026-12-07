@@ -74,7 +74,7 @@ function formatH2HSummary(summary?: string): string {
   if (!summary) return "";
   let s = summary.trim();
   s = s.replace(/leads series/i, "dẫn");
-  s = s.replace(/^series\s+tied/i, "Hòa đối đầu");
+  s = s.replace(/^series\s+tied/i, "Hòa");
   return s;
 }
 
@@ -196,19 +196,19 @@ function TeamRecentFormBlock({
   const teamLogo = team.logo ? toDarkModeLogoUrl(team.logo) : "";
 
   return (
-    <div className="rounded-xl bg-zinc-900/55 p-3 sm:p-3.5 space-y-2">
+    <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
         <div className="flex items-center gap-2 min-w-0">
           {teamLogo ? (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={teamLogo} alt="" loading="lazy" className="w-5 h-5 object-contain shrink-0" />
+            <img src={teamLogo} alt="" loading="lazy" className="w-4 h-4 object-contain shrink-0" />
           ) : (
-            <span className="w-5 h-5 rounded-full bg-zinc-800 shrink-0" />
+            <span className="w-4 h-4 rounded-full bg-zinc-800 shrink-0" />
           )}
-          <span className="text-xs sm:text-[13px] font-bold text-white truncate">
+          <span className="text-xs sm:text-[13px] font-semibold text-white truncate">
             {teamName}
           </span>
-          <span className="text-[10px] font-medium text-zinc-400 shrink-0">
+          <span className="text-[11px] text-zinc-500 shrink-0">
             · {roleLabel}
           </span>
         </div>
@@ -262,14 +262,14 @@ function HeadToHeadCard({
   const events = headToHead.events || [];
 
   return (
-    <div className="rounded-2xl bg-zinc-950/70 p-3.5 sm:p-5 shadow-sm space-y-3">
+    <div className="space-y-2">
       {/* HEADER: TỔNG QUAN TỶ SỐ ĐỐI ĐẦU */}
       <div className="flex items-center justify-between pb-2 border-b border-white/[0.06] gap-2 flex-wrap">
-        <h4 className="text-xs sm:text-sm font-bold text-white font-sans">
-          Lịch sử đối đầu trực tiếp
+        <h4 className="text-xs sm:text-sm font-semibold text-white font-sans">
+          Lịch sử đối đầu
         </h4>
         {headToHead.summary && (
-          <span className="text-[11px] font-bold text-amber-300 bg-amber-400/10 px-2.5 py-0.5 rounded-full font-sans tabular-nums">
+          <span className="text-xs font-medium text-zinc-400 font-sans tabular-nums">
             {formatH2HSummary(headToHead.summary)}
           </span>
         )}
@@ -281,7 +281,7 @@ function HeadToHeadCard({
           Chưa có dữ liệu đối đầu trước đây
         </p>
       ) : (
-        <div className="space-y-2 sm:space-y-0.5">
+        <div className="divide-y divide-white/[0.04]">
           {events.map((ev) => {
             const hTeam = ev.homeTeam;
             const aTeam = ev.awayTeam;
@@ -291,49 +291,46 @@ function HeadToHeadCard({
             return (
               <div
                 key={ev.id}
-                className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 py-2.5 sm:py-2 px-2.5 sm:px-3 bg-zinc-900/45 sm:bg-transparent sm:border-b sm:border-white/[0.04] sm:last:border-b-0 hover:bg-white/[0.03] transition rounded-xl sm:rounded-lg text-xs font-sans group"
+                className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4 py-2.5 px-1 hover:bg-white/[0.03] transition-colors rounded-lg text-xs font-sans group"
               >
-                {/* 1. NGÀY & GIẢI ĐẤU (Trên mobile xếp thành hàng meta phía trên để nhường tối đa chiều ngang cho tên 2 đội) */}
-                <div className="flex items-center justify-between sm:flex-col sm:items-start sm:min-w-[85px] text-zinc-400 shrink-0 gap-2 sm:gap-0">
-                  <span className="tabular-nums text-[11px] font-semibold text-zinc-400 sm:text-zinc-300">
+                {/* NGÀY & GIẢI ĐẤU */}
+                <div className="flex items-center justify-between sm:flex-col sm:items-start sm:w-[96px] text-zinc-500 shrink-0 gap-2 sm:gap-0.5">
+                  <span className="tabular-nums text-[11px] font-medium text-zinc-400">
                     {formatH2HDate(ev.date) || formatGameDate(ev.date)}
                   </span>
                   {ev.competitionName && (
-                    <span className="text-[10.5px] sm:text-[10px] text-zinc-500 font-medium truncate max-w-[150px] sm:max-w-[130px]">
+                    <span className="text-[10.5px] text-zinc-500 truncate max-w-[140px]">
                       {cleanCompetitionName(ev.competitionName)}
                     </span>
                   )}
                 </div>
 
-                {/* 2. CẶP ĐẤU & TỶ SỐ TRUNG TÂM */}
-                <div className="flex items-center justify-between gap-1.5 sm:gap-2 flex-1 min-w-0">
-                  {/* Đội nhà */}
-                  <div className="flex items-center justify-end gap-1.5 sm:gap-2 flex-1 min-w-0 text-right">
-                    <span className={`text-xs truncate ${hTeam.winner ? "font-bold text-white" : "font-medium text-zinc-300 group-hover:text-white"}`}>
+                {/* CẶP ĐẤU & TỶ SỐ PHẲNG */}
+                <div className="flex items-center justify-between gap-2 sm:gap-3 flex-1 min-w-0">
+                  <div className="flex items-center justify-end gap-2 flex-1 min-w-0 text-right">
+                    <span className={`text-xs sm:text-[13px] truncate ${hTeam.winner ? "font-semibold text-white" : "font-normal text-zinc-400 group-hover:text-zinc-200"}`}>
                       {hTeam.displayName || hTeam.name}
                     </span>
                     {hLogo ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img src={hLogo} alt="" loading="lazy" className="w-4 h-4 object-contain shrink-0" />
                     ) : (
-                      <span className="w-3.5 h-3.5 rounded-full bg-zinc-800 shrink-0" />
+                      <span className="w-4 h-4 rounded-full bg-zinc-800 shrink-0" />
                     )}
                   </div>
 
-                  {/* Tỷ số trung tâm */}
-                  <div className="shrink-0 font-sans tabular-nums font-black text-xs text-white bg-zinc-800/90 px-2 py-0.5 rounded shadow-sm min-w-[42px] text-center">
-                    {hTeam.score} - {aTeam.score}
+                  <div className="shrink-0 font-sans tabular-nums font-semibold text-xs sm:text-[13px] text-white min-w-[44px] text-center">
+                    {hTeam.score} – {aTeam.score}
                   </div>
 
-                  {/* Đội khách */}
-                  <div className="flex items-center justify-start gap-1.5 sm:gap-2 flex-1 min-w-0 text-left">
+                  <div className="flex items-center justify-start gap-2 flex-1 min-w-0 text-left">
                     {aLogo ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img src={aLogo} alt="" loading="lazy" className="w-4 h-4 object-contain shrink-0" />
                     ) : (
-                      <span className="w-3.5 h-3.5 rounded-full bg-zinc-800 shrink-0" />
+                      <span className="w-4 h-4 rounded-full bg-zinc-800 shrink-0" />
                     )}
-                    <span className={`text-xs truncate ${aTeam.winner ? "font-bold text-white" : "font-medium text-zinc-300 group-hover:text-white"}`}>
+                    <span className={`text-xs sm:text-[13px] truncate ${aTeam.winner ? "font-semibold text-white" : "font-normal text-zinc-400 group-hover:text-zinc-200"}`}>
                       {aTeam.displayName || aTeam.name}
                     </span>
                   </div>
@@ -410,7 +407,7 @@ export function MatchRecentForm({
   }
 
   return (
-    <div className="space-y-3.5 max-w-4xl mx-auto pt-1">
+    <div className="space-y-4 pt-1">
       {/* NÚT CHUYỂN ĐỔI TAB CON (CHỈ HIỂN THỊ KHI mode === "all") */}
       {mode === "all" && hasRecent && hasH2H && (
         <div className="flex items-center gap-5 pb-1 border-b border-white/[0.06]">
@@ -439,20 +436,17 @@ export function MatchRecentForm({
         </div>
       )}
 
-      {/* NỘI DUNG 1: 5 TRẬN GẦN NHẤT - CHUẨN FORM FOTMOB */}
+      {/* NỘI DUNG 1: 5 TRẬN GẦN NHẤT */}
       {effectiveView === "recent" && hasRecent && (
-        <div className="rounded-2xl bg-zinc-950/70 p-3 sm:p-5 shadow-sm space-y-3">
-          {/* TIÊU ĐỀ SECTION CHÍNH GIỮA */}
-          <h3 className="text-center font-sans font-bold text-sm sm:text-base text-white tracking-wide">
-            Phong độ gần đây
-          </h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 md:gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 md:divide-x md:divide-white/[0.06] gap-y-5 md:gap-x-6">
+          <div>
             <TeamRecentFormBlock
               team={homeTeam}
               games={homeGames}
               roleLabel="Đội nhà"
             />
+          </div>
+          <div className="md:pl-6">
             <TeamRecentFormBlock
               team={awayTeam}
               games={awayGames}

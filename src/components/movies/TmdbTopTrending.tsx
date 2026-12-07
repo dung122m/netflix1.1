@@ -100,24 +100,22 @@ function TmdbTopTrendingInner({
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
 
-  // 1. Đọc cache localStorage ngay khi mount (0ms) và bỏ qua fetch nếu đã có SSR initialItems hoặc cache tươi
+  // 1. Khi đã có SSR initialItems, bỏ qua đọc/parse localStorage nặng lúc mount (chỉ đọc lazy khi đổi tab)
   useEffect(() => {
+    if (hasInitialItems) {
+      return;
+    }
+
     let isMounted = true;
-    let shouldRevalidateWeek = !hasInitialItems;
+    let shouldRevalidateWeek = true;
 
     try {
-      // Dọn dẹp cache cũ để tránh hiển thị danh sách TMDB top_rated cũ
-      localStorage.removeItem("nanaflix_tmdb_ranking_cache_v3");
-      localStorage.removeItem("nanaflix_tmdb_ranking_cache_v4");
-      localStorage.removeItem("nanaflix_ranking_cache_v7");
-
       const raw = localStorage.getItem(TMDB_RANKING_CACHE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        // Cache hợp lệ trong 12 giờ
         const isValid = parsed.timestamp && Date.now() - parsed.timestamp < 12 * 60 * 60 * 1000;
         if (isValid) {
-          if (!hasInitialItems && Array.isArray(parsed.week) && parsed.week.length > 0) {
+          if (Array.isArray(parsed.week) && parsed.week.length > 0) {
             tabCacheRef.current["week"] = parsed.week;
           }
           if (Array.isArray(parsed.month) && parsed.month.length > 0) {
@@ -127,17 +125,14 @@ function TmdbTopTrendingInner({
             tabCacheRef.current["top_rated"] = parsed.top_rated;
           }
 
-          if (!hasInitialItems) {
-            const currentTab = activeTabRef.current;
-            const cachedForCurrent = tabCacheRef.current[currentTab];
-            if (cachedForCurrent && cachedForCurrent.length > 0) {
-              setItems(cachedForCurrent);
-              setLoading(false);
+          const currentTab = activeTabRef.current;
+          const cachedForCurrent = tabCacheRef.current[currentTab];
+          if (cachedForCurrent && cachedForCurrent.length > 0) {
+            setItems(cachedForCurrent);
+            setLoading(false);
 
-              // Chỉ bỏ qua fetch nếu ĐÃ CÓ dữ liệu thực sự trong cache và cache dưới 6 tiếng
-              if (Date.now() - parsed.timestamp < FRESH_REVALIDATE_TTL) {
-                shouldRevalidateWeek = false;
-              }
+            if (Date.now() - parsed.timestamp < FRESH_REVALIDATE_TTL) {
+              shouldRevalidateWeek = false;
             }
           }
         }
@@ -211,6 +206,20 @@ function TmdbTopTrendingInner({
       setTimeout(() => setIsFading(false), 100);
       return;
     }
+
+    try {
+      const raw = localStorage.getItem(TMDB_RANKING_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const isValid = parsed.timestamp && Date.now() - parsed.timestamp < 12 * 60 * 60 * 1000;
+        if (isValid && Array.isArray(parsed[nextTab]) && parsed[nextTab].length > 0) {
+          tabCacheRef.current[nextTab] = parsed[nextTab];
+          setItems(parsed[nextTab]);
+          setTimeout(() => setIsFading(false), 100);
+          return;
+        }
+      }
+    } catch {}
 
     setLoading(true);
     fetch(`/api/trending-tmdb?type=${nextTab}&limit=20`)

@@ -149,7 +149,7 @@ const NavbarInner: React.FC = () => {
         isMobileMenuOpen
           ? "bg-zinc-950 shadow-2xl border-b border-white/[0.06]"
           : isSolidBackground
-            ? "bg-zinc-950/92 backdrop-blur-md shadow-lg shadow-black/50 border-b border-white/[0.06]"
+            ? "bg-zinc-950/95 shadow-lg shadow-black/50 border-b border-white/[0.06]"
             : "bg-gradient-to-b from-black/75 via-black/35 to-transparent"
       }`}
     >

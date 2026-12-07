@@ -122,17 +122,24 @@ export function useHeroTrailerPlayer({
     return () => observer.disconnect();
   }, [heroRef]);
 
-  // Tạm dừng phát video ngay lập tức khi người dùng cuộn khỏi Hero hoặc ẩn tab để giải phóng GPU/CPU
+  // Tạm dừng phát video khi cuộn khỏi Hero hoặc ẩn tab, và phát lại mượt khi cuộn ngược lên Hero
   useEffect(() => {
-    if (!isHeroVisible || !isDocumentVisible) {
-      try {
-        heroIframeRef.current?.contentWindow?.postMessage(
+    const win = heroIframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      if (!isHeroVisible || !isDocumentVisible) {
+        win.postMessage(
           JSON.stringify({ event: "command", func: "pauseVideo", args: [] }),
           "*",
         );
-      } catch {}
-    }
-  }, [isHeroVisible, isDocumentVisible]);
+      } else if (isTrailerReady) {
+        win.postMessage(
+          JSON.stringify({ event: "command", func: "playVideo", args: [] }),
+          "*",
+        );
+      }
+    } catch {}
+  }, [isHeroVisible, isDocumentVisible, isTrailerReady]);
 
   const goPrev = useCallback(() => {
     isUserActionRef.current = true;
@@ -232,7 +239,14 @@ export function useHeroTrailerPlayer({
     };
   }, [currentSlug, index, slides]);
 
-  // Quản lý trailer nền desktop (800ms khi mở trang/tự chuyển slide, 1200ms khi người dùng vừa bấm chuyển slide)
+  // Quản lý trailer nền desktop (chỉ khởi tạo mới khi slide/visibility hợp lệ, KHÔNG unmount iframe giữa lúc đang cuộn)
+  const isHeroVisibleRef = useRef(isHeroVisible);
+  const isDocumentVisibleRef = useRef(isDocumentVisible);
+  useEffect(() => {
+    isHeroVisibleRef.current = isHeroVisible;
+    isDocumentVisibleRef.current = isDocumentVisible;
+  }, [isHeroVisible, isDocumentVisible]);
+
   useEffect(() => {
     slideEpochRef.current += 1;
     const currentEpoch = slideEpochRef.current;
@@ -255,7 +269,7 @@ export function useHeroTrailerPlayer({
     isIframeLoadedRef.current = false;
     isVideoPlayingRef.current = false;
 
-    if (!isDesktop || !isHeroVisible || !isDocumentVisible || !targetSlug) {
+    if (!isDesktop || !targetSlug) {
       return;
     }
     if (failedTrailerMapRef.current[targetSlug]) return;
@@ -263,6 +277,7 @@ export function useHeroTrailerPlayer({
 
     trailerTimerRef.current = setTimeout(async () => {
       if (slideEpochRef.current !== currentEpoch) return;
+      if (!isHeroVisibleRef.current || !isDocumentVisibleRef.current) return;
       if (failedTrailerMapRef.current[targetSlug]) return;
 
       const featured = slides[index];
@@ -273,6 +288,7 @@ export function useHeroTrailerPlayer({
         try {
           const data = await fetchMovieSynopsisShared(targetSlug);
           if (slideEpochRef.current !== currentEpoch) return;
+          if (!isHeroVisibleRef.current || !isDocumentVisibleRef.current) return;
           if (data?.trailer_url) {
             rawTrailer = data.trailer_url;
             trailerUrlMapRef.current[targetSlug] = data.trailer_url;
@@ -281,6 +297,7 @@ export function useHeroTrailerPlayer({
       }
 
       if (slideEpochRef.current !== currentEpoch) return;
+      if (!isHeroVisibleRef.current || !isDocumentVisibleRef.current) return;
 
       const ytId = rawTrailer ? extractYoutubeId(rawTrailer) : null;
       if (ytId && !failedTrailerMapRef.current[targetSlug]) {
@@ -302,7 +319,7 @@ export function useHeroTrailerPlayer({
         trailerWatchdogTimerRef.current = null;
       }
     };
-  }, [index, currentSlug, isDesktop, isHeroVisible, isDocumentVisible, slides]);
+  }, [index, currentSlug, isDesktop, slides]);
 
   // Lắng nghe postMessage từ YouTube iframe + watchdog 8s
   useEffect(() => {

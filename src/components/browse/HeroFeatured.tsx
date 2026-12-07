@@ -27,29 +27,35 @@ const HeroFeaturedInner: React.FC<{ movies?: HeroMovie[] }> = ({
     let isCancelled = false;
 
     let isFresh = false;
-    // 1. Thử đọc nhanh từ localStorage (0ms) nếu TmdbTopTrending hoặc phiên trước đã lưu
-    try {
-      const rawCache = localStorage.getItem("nanaflix_ranking_cache_v8");
-      if (rawCache) {
-        const parsed = JSON.parse(rawCache);
-        if (Array.isArray(parsed?.week) && parsed.week.length >= 3) {
-          const cachedTrending = parsed.week.slice(0, 8).map((m: HeroMovie) => ({
-            ...m,
-            isTrending: true,
-          }));
-          setHeroMovies((prev) => {
-            const currentIsTrending = prev.some((m) => m?.isTrending);
-            if (!currentIsTrending || cachedTrending[0]?.slug !== prev[0]?.slug) {
-              return cachedTrending;
+    // 1. Chỉ đọc nhanh từ localStorage khi SSR chưa cấp đủ Hero trending slides
+    const hasServerTrending =
+      initialMovies.length >= 3 && initialMovies.some((m) => Boolean(m?.isTrending));
+    if (hasServerTrending) {
+      isFresh = true;
+    } else {
+      try {
+        const rawCache = localStorage.getItem("nanaflix_ranking_cache_v8");
+        if (rawCache) {
+          const parsed = JSON.parse(rawCache);
+          if (Array.isArray(parsed?.week) && parsed.week.length >= 3) {
+            const cachedTrending = parsed.week.slice(0, 8).map((m: HeroMovie) => ({
+              ...m,
+              isTrending: true,
+            }));
+            setHeroMovies((prev) => {
+              const currentIsTrending = prev.some((m) => m?.isTrending);
+              if (!currentIsTrending || cachedTrending[0]?.slug !== prev[0]?.slug) {
+                return cachedTrending;
+              }
+              return prev;
+            });
+            if (parsed?.timestamp && Date.now() - parsed.timestamp < 30 * 60 * 1000) {
+              isFresh = true;
             }
-            return prev;
-          });
-          if (parsed?.timestamp && Date.now() - parsed.timestamp < 30 * 60 * 1000) {
-            isFresh = true;
           }
         }
-      }
-    } catch { }
+      } catch { }
+    }
 
     // 2. Fetch SWR /api/trending-tmdb?type=week&limit=20 (Chỉ cần thiết khi Server chưa có đủ 3 phim)
     if (!isFresh && initialMovies.length < 3) {
@@ -89,7 +95,7 @@ const HeroFeaturedInner: React.FC<{ movies?: HeroMovie[] }> = ({
       isCancelled = true;
       window.removeEventListener("nanaflix_tmdb_trending_updated", handleTrendingUpdated);
     };
-  }, [initialMovies.length]);
+  }, [initialMovies]);
 
   const slides = useMemo(() => (heroMovies || []).slice(0, 8), [heroMovies]);
   const [{ current: index, prev: prevIndex, hasSlid }, setSlideState] = useState({
@@ -354,16 +360,18 @@ const HeroFeaturedInner: React.FC<{ movies?: HeroMovie[] }> = ({
         </div>
       </div>
 
-      {/* 1.1 TRAILER CHẠY NỀN TRÊN DESKTOP (Chỉ nạp khi Hero đang hiển thị và tab đang active) */}
+      {/* 1.1 TRAILER CHẠY NỀN TRÊN DESKTOP (Giữ iframe ổn định khi cuộn qua Hero, chỉ pause & ẩn nhẹ để tránh khựng main-thread khi unmount) */}
       {isDesktop &&
-        isHeroVisible &&
-        isDocumentVisible &&
         activeTrailerEmbedUrl &&
         !failedTrailerMap[currentSlug || ""] && (
           <div
             translate="no"
-            className={`notranslate absolute inset-0 z-0 overflow-hidden pointer-events-none transition-opacity duration-1000 [container-type:size] ${isTrailerReady ? "opacity-100" : "opacity-0"
-              }`}
+            aria-hidden={!isHeroVisible || !isDocumentVisible}
+            className={`notranslate absolute inset-0 z-0 overflow-hidden pointer-events-none transition-opacity duration-500 ${
+              isTrailerReady && isHeroVisible && isDocumentVisible
+                ? "opacity-100"
+                : "opacity-0"
+            }`}
           >
             <iframe
               key={`hero-trailer-${activeTrailerId}`}
@@ -371,9 +379,8 @@ const HeroFeaturedInner: React.FC<{ movies?: HeroMovie[] }> = ({
               src={activeTrailerEmbedUrl}
               translate="no"
               style={{
-                width: "max(100cqw, 177.78cqh)",
-                height: "max(100cqh, 56.25cqw)",
-                minWidth: "100%",
+                width: "max(100%, 1512px)",
+                aspectRatio: "16 / 9",
                 minHeight: "100%",
                 transform: "translate3d(-50%, -50%, 0) scale(1.12)",
                 WebkitTransform: "translate3d(-50%, -50%, 0) scale(1.12)",

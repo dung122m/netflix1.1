@@ -30,7 +30,7 @@ export function WatchSidebarTabs({
   if (isSingleEpisode) {
     return (
       <div className="space-y-3.5">
-        <div className="rounded-2xl bg-zinc-950/70 p-3 sm:p-3.5 shadow-xl backdrop-blur-xl">
+        <div className="rounded-2xl bg-zinc-950 p-3 sm:p-3.5 shadow-xl">
           {serverSelector}
         </div>
         <div className="rounded-xl bg-zinc-900/60 p-3.5 sm:p-4 max-h-[calc(100svh-180px)] overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-zinc-700 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-zinc-500 [&::-webkit-scrollbar-corner]:bg-transparent pr-1">

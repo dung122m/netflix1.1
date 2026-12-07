@@ -230,7 +230,7 @@ export function LiveMatchScoreboard({
     ).length || 0;
 
   return (
-    <div className="relative rounded-2xl bg-zinc-950/90 backdrop-blur-xl shadow-2xl shadow-black/80 overflow-hidden w-full min-w-0">
+    <div className="relative rounded-2xl bg-zinc-950 shadow-2xl shadow-black/80 overflow-hidden w-full min-w-0">
       {isEvent ||
       !team1 ||
       !team2 ||
