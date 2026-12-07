@@ -15,7 +15,7 @@ import { getR2BannerUrl } from "@/lib/r2";
 import { pruneMovieForClient } from "@/lib/movieMedia";
 
 export const dynamic = "force-static";
-export const revalidate = 300; // ISR 5 phút (đảm bảo cập nhật nhanh và không kẹt cache cũ)
+export const revalidate = 900; // ISR 15 phút giữ CDN cache ấm lâu hơn trên Vercel/Cloudflare
 
 // ==========================================
 // METADATA
@@ -311,7 +311,8 @@ export default async function HomePage() {
       page: 1,
       limit: 24,
       sort: "views",
-      posterEnrichmentBudgetMs: 2500,
+      posterEnrichmentBudgetMs: 800,
+      upgradeThumbUrls: false,
     }),
     Promise.race([
       getTmdbRankedMovies("week", 20).catch(() => []),

@@ -31,13 +31,34 @@ const AUXILIARY_CLUB_WORDS = new Set([
   "bld", "belediye", "belediyespor", "spor", "sk", "bk", "vk", "kulubu", "dsk"
 ]);
 
+const CLUB_MATCHER_MEMO_LIMIT = 4000;
+const clubKeyMemo = new Map<string, string>();
+const comparableTokensMemo = new Map<string, string[]>();
+const clubAssetMemo = new Map<string, ReturnType<typeof getTeamAsset>>();
+
+function getCachedClubAsset(name: string): ReturnType<typeof getTeamAsset> {
+  if (clubAssetMemo.has(name)) return clubAssetMemo.get(name) ?? null;
+  const res = getTeamAsset(name);
+  if (clubAssetMemo.size >= CLUB_MATCHER_MEMO_LIMIT) clubAssetMemo.clear();
+  clubAssetMemo.set(name, res);
+  return res;
+}
+
 export function normalizeClubKey(name: string): string {
   if (!name) return "";
+  const memoized = clubKeyMemo.get(name);
+  if (memoized !== undefined) return memoized;
+
+  const finish = (val: string): string => {
+    if (clubKeyMemo.size >= CLUB_MATCHER_MEMO_LIMIT) clubKeyMemo.clear();
+    clubKeyMemo.set(name, val);
+    return val;
+  };
 
   // 0. Canonical Esports resolution (O(1))
   const esp = resolveEsportsTeam(name);
   if (esp) {
-    return esp.canonicalKey;
+    return finish(esp.canonicalKey);
   }
 
   const clean = name
@@ -64,10 +85,10 @@ export function normalizeClubKey(name: string): string {
   // 1. Direct canonical national-team & club lookup on compact alphanumeric string
   const noSpace = clean.replace(/\s+/g, "");
   if (NATIONAL_TEAM_CANONICAL_MAP[noSpace]) {
-    return NATIONAL_TEAM_CANONICAL_MAP[noSpace];
+    return finish(NATIONAL_TEAM_CANONICAL_MAP[noSpace]);
   }
   if (CLUB_ALIAS_MAP[noSpace]) {
-    return CLUB_ALIAS_MAP[noSpace];
+    return finish(CLUB_ALIAS_MAP[noSpace]);
   }
 
   // 2. Auxiliary words stripping & check
@@ -76,27 +97,27 @@ export function normalizeClubKey(name: string): string {
   const significant = coreWords.length > 0 ? coreWords.join("") : words.join("");
 
   if (NATIONAL_TEAM_CANONICAL_MAP[significant]) {
-    return NATIONAL_TEAM_CANONICAL_MAP[significant];
+    return finish(NATIONAL_TEAM_CANONICAL_MAP[significant]);
   }
 
   if (CLUB_ALIAS_MAP[significant]) {
-    return CLUB_ALIAS_MAP[significant];
+    return finish(CLUB_ALIAS_MAP[significant]);
   }
 
   // 3. Canonical TeamAsset lookup (>210 ĐTQG + CLB hàng đầu thế giới)
-  const asset = getTeamAsset(name);
+  const asset = getCachedClubAsset(name);
   if (asset && asset.name) {
     const assetClean = normalizeTeamKey(asset.name);
     if (NATIONAL_TEAM_CANONICAL_MAP[assetClean]) {
-      return NATIONAL_TEAM_CANONICAL_MAP[assetClean];
+      return finish(NATIONAL_TEAM_CANONICAL_MAP[assetClean]);
     }
     if (CLUB_ALIAS_MAP[assetClean]) {
-      return CLUB_ALIAS_MAP[assetClean];
+      return finish(CLUB_ALIAS_MAP[assetClean]);
     }
-    return assetClean;
+    return finish(assetClean);
   }
 
-  return significant;
+  return finish(significant);
 }
 
 export function extractTeamTokens(name: string): string[] {
@@ -187,6 +208,9 @@ const GENERIC_SHARED_CLUB_WORDS = new Set([
 
 function extractComparableClubTokens(name: string): string[] {
   if (!name) return [];
+  const memoized = comparableTokensMemo.get(name);
+  if (memoized !== undefined) return memoized;
+
   const clean = name
     .toLowerCase()
     .replace(/[đĐ]/g, "d")
@@ -202,13 +226,22 @@ function extractComparableClubTokens(name: string): string[] {
     .filter(Boolean)
     .map((t) => TOKEN_ABBREVIATION_EXPANSIONS[t] || t);
   const filtered = expanded.filter((t) => t.length >= 2 && !CLUB_LEGAL_WRAPPER_WORDS.has(t));
-  return filtered.length > 0 ? filtered : expanded;
+  const res = filtered.length > 0 ? filtered : expanded;
+
+  if (comparableTokensMemo.size >= CLUB_MATCHER_MEMO_LIMIT) comparableTokensMemo.clear();
+  comparableTokensMemo.set(name, res);
+  return res;
 }
 
 function areClubTokensRoughlyAligned(tA: string, tB: string): boolean {
   if (tA === tB) return true;
   if (tA.length >= 4 && tB.length >= 4 && tA.slice(0, 4) === tB.slice(0, 4)) {
     return true;
+  }
+  const minB = Math.min(tA.length, tB.length) - 1;
+  const totalB = tA.length + tB.length - 2;
+  if (totalB <= 0 || (2.0 * minB) / totalB < 0.72) {
+    return false;
   }
   return calculateStringSimilarity(tA, tB) >= 0.72;
 }
@@ -278,7 +311,11 @@ function isTokenAndFuzzyPairMatch(rawA: string, rawB: string): boolean {
   // Chuỗi con dài & độ tương đồng fuzzy cao
   if (keyA.length >= 5 && keyB.length >= 5) {
     if (keyA.includes(keyB) || keyB.includes(keyA)) return true;
-    if (calculateStringSimilarity(keyA, keyB) >= 0.85) return true;
+    const minB = Math.min(keyA.length, keyB.length) - 1;
+    const totalB = keyA.length + keyB.length - 2;
+    if (totalB > 0 && (2.0 * minB) / totalB >= 0.85) {
+      if (calculateStringSimilarity(keyA, keyB) >= 0.85) return true;
+    }
   }
 
   // Intelligent Algorithmic Matcher (Core tokens, stemming, acronyms)
@@ -311,8 +348,8 @@ export function isSingleTeamMatching(nameA: string, nameB: string): boolean {
   }
 
   // 3. Canonical Team Asset match (hỗ trợ toàn bộ CLB chuẩn hóa song ngữ Anh - Việt)
-  const assetA = getTeamAsset(nameA);
-  const assetB = getTeamAsset(nameB);
+  const assetA = getCachedClubAsset(nameA);
+  const assetB = getCachedClubAsset(nameB);
   if (assetA?.name && assetB?.name && assetA.name === assetB.name) {
     return true;
   }

@@ -6,6 +6,37 @@ import { LiveMatchScore, LiveScoreboardEvent } from "./types";
 import { formatKickoffTime } from "./liveStatus";
 import { isSingleTeamMatching } from "./matchMatcher";
 
+const MEMO_LIMIT = 4000;
+const assetMemo = new Map<string, ReturnType<typeof getTeamAsset>>();
+const teamKeyMemo = new Map<string, string>();
+const sameTeamPairMemo = new Map<string, boolean>();
+const eventTimestampCache = new WeakMap<LiveScoreboardEvent, number>();
+
+function getCachedTeamAsset(name: string): ReturnType<typeof getTeamAsset> {
+  if (assetMemo.has(name)) return assetMemo.get(name) ?? null;
+  const res = getTeamAsset(name);
+  if (assetMemo.size >= MEMO_LIMIT) assetMemo.clear();
+  assetMemo.set(name, res);
+  return res;
+}
+
+function getCachedTeamKey(name: string): string {
+  if (teamKeyMemo.has(name)) return teamKeyMemo.get(name)!;
+  const res = normalizeTeamKey(name);
+  if (teamKeyMemo.size >= MEMO_LIMIT) teamKeyMemo.clear();
+  teamKeyMemo.set(name, res);
+  return res;
+}
+
+function getEventTimestampMs(ev: LiveScoreboardEvent): number {
+  const cached = eventTimestampCache.get(ev);
+  if (cached !== undefined) return cached;
+  const parsed = ev.date ? Date.parse(ev.date) : NaN;
+  const ts = isNaN(parsed) ? 0 : parsed;
+  eventTimestampCache.set(ev, ts);
+  return ts;
+}
+
 /**
  * Làm sạch tên đội bóng thô:
  * - Loại bỏ dấu ba chấm cắt cụt ("...", "…")
@@ -28,14 +59,7 @@ function getTeamAgeCategory(name: string): string {
   return (m[1] || m[2] || m[3] || m[0]).toLowerCase();
 }
 
-/**
- * Kiểm tra xem hai tên đội bóng có đại diện cho cùng một đội hay không:
- * 1. Tra cứu qua từ điển tài sản đội bóng đã xác minh (teamAssets - ESPN canonical name)
- * 2. So khớp khóa chuẩn hóa (không dấu, viết thường, bỏ tiền tố CLB/FC)
- * 3. Chống hoàn toàn việc nhận nhầm các đội cùng thành phố/tên gần giống (vd: Man Utd vs Man City, Real Madrid vs Real Sociedad)
- */
-export function isSameTeam(nameA: string, nameB: string): boolean {
-  if (!nameA || !nameB) return false;
+function computeIsSameTeam(nameA: string, nameB: string): boolean {
   const cleanA = cleanRawTeamString(nameA);
   const cleanB = cleanRawTeamString(nameB);
   if (!cleanA || !cleanB) return false;
@@ -46,27 +70,27 @@ export function isSameTeam(nameA: string, nameB: string): boolean {
   }
 
   // 1. So khớp qua Canonical Asset trong teamAssets
-  const assetA = getTeamAsset(cleanA) || getTeamAsset(nameA);
-  const assetB = getTeamAsset(cleanB) || getTeamAsset(nameB);
+  const assetA = getCachedTeamAsset(cleanA) || (cleanA !== nameA ? getCachedTeamAsset(nameA) : null);
+  const assetB = getCachedTeamAsset(cleanB) || (cleanB !== nameB ? getCachedTeamAsset(nameB) : null);
 
   if (assetA && assetB && assetA.name.toLowerCase() === assetB.name.toLowerCase()) {
     return true;
   }
 
   // 2. So khớp theo Key chuẩn hóa (đã lọc tiền tố fc, ac, clb...)
-  const keyA = normalizeTeamKey(cleanA);
-  const keyB = normalizeTeamKey(cleanB);
+  const keyA = getCachedTeamKey(cleanA);
+  const keyB = getCachedTeamKey(cleanB);
   if (keyA && keyB && keyA === keyB) {
     return true;
   }
 
   // 3. Đối chiếu chéo giữa Canonical Asset và Key chuẩn hóa
   if (assetA && keyB) {
-    const assetCanonicalKey = normalizeTeamKey(assetA.name);
+    const assetCanonicalKey = getCachedTeamKey(assetA.name);
     if (assetCanonicalKey === keyB) return true;
   }
   if (assetB && keyA) {
-    const assetCanonicalKey = normalizeTeamKey(assetB.name);
+    const assetCanonicalKey = getCachedTeamKey(assetB.name);
     if (assetCanonicalKey === keyA) return true;
   }
 
@@ -99,6 +123,25 @@ export function isSameTeam(nameA: string, nameB: string): boolean {
 }
 
 /**
+ * Kiểm tra xem hai tên đội bóng có đại diện cho cùng một đội hay không:
+ * 1. Tra cứu qua từ điển tài sản đội bóng đã xác minh (teamAssets - ESPN canonical name)
+ * 2. So khớp khóa chuẩn hóa (không dấu, viết thường, bỏ tiền tố CLB/FC)
+ * 3. Chống hoàn toàn việc nhận nhầm các đội cùng thành phố/tên gần giống (vd: Man Utd vs Man City, Real Madrid vs Real Sociedad)
+ */
+export function isSameTeam(nameA: string, nameB: string): boolean {
+  if (!nameA || !nameB) return false;
+  if (nameA === nameB) return true;
+  const pairKey = nameA < nameB ? `${nameA}\0${nameB}` : `${nameB}\0${nameA}`;
+  const cached = sameTeamPairMemo.get(pairKey);
+  if (cached !== undefined) return cached;
+
+  const result = computeIsSameTeam(nameA, nameB);
+  if (sameTeamPairMemo.size >= MEMO_LIMIT * 2) sameTeamPairMemo.clear();
+  sameTeamPairMemo.set(pairKey, result);
+  return result;
+}
+
+/**
  * Ghép trận đấu từ nguồn M3U với sự kiện tương ứng từ livescore API
  */
 export function matchFixtureToScore(
@@ -125,9 +168,26 @@ export function matchFixtureToScore(
     timeDiffMs: number;
   }
 
+  const hasReliableFixtureTs = Boolean(
+    fixture.timestamp &&
+    fixture.timestamp > 0 &&
+    fixture.timestamp !== Number.MAX_SAFE_INTEGER
+  );
   const candidates: Candidate[] = [];
 
   for (const ev of events) {
+    let timeDiffMs = 0;
+    if (hasReliableFixtureTs) {
+      const evTime = getEventTimestampMs(ev);
+      if (evTime > 0) {
+        timeDiffMs = Math.abs(fixture.timestamp! - evTime);
+        // Lọc sớm ngay từ đầu nếu lệch > 36 giờ để tránh chạy so khớp chuỗi thừa thãi
+        if (timeDiffMs > 36 * 60 * 60 * 1000) {
+          continue;
+        }
+      }
+    }
+
     const homeName = ev.homeTeam.name || ev.homeTeam.displayName;
     const awayName = ev.awayTeam.name || ev.awayTeam.displayName;
 
@@ -142,21 +202,7 @@ export function matchFixtureToScore(
       isSameTeam(fixture.team1, awayName) &&
       isSameTeam(fixture.team2, homeName);
 
-    const hasReliableFixtureTs = Boolean(
-      fixture.timestamp &&
-      fixture.timestamp > 0 &&
-      fixture.timestamp !== Number.MAX_SAFE_INTEGER
-    );
-
     if (directMatch || reversedMatch) {
-      let timeDiffMs = 0;
-      if (hasReliableFixtureTs && ev.date) {
-        const evTime = Date.parse(ev.date);
-        if (!isNaN(evTime)) {
-          timeDiffMs = Math.abs(fixture.timestamp! - evTime);
-        }
-      }
-
       candidates.push({
         event: ev,
         isReversed: reversedMatch,
@@ -168,12 +214,6 @@ export function matchFixtureToScore(
   if (candidates.length === 0) {
     return null;
   }
-
-  const hasReliableFixtureTs = Boolean(
-    fixture.timestamp &&
-    fixture.timestamp > 0 &&
-    fixture.timestamp !== Number.MAX_SAFE_INTEGER
-  );
 
   // Nếu có nhiều hơn 1 ứng viên:
   if (candidates.length > 1) {

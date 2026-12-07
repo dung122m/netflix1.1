@@ -124,7 +124,7 @@ export async function executeTmdbRankingQuery(
       original_language: m.original_language || undefined,
     }));
 
-    const matchedMovies = await matchTmdbMoviesWithSources(credits, 40, concurrency);
+    const matchedMovies = await matchTmdbMoviesWithSources(credits, 24, concurrency);
 
     const now = Date.now();
     TMDB_TRENDING_MOVIES_CACHE.set(cacheKey, {

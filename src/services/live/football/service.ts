@@ -1805,7 +1805,16 @@ export const liveFootballService = {
     try {
       const channelsSet = new Set<string>();
 
-      // 1. LẤY TOÀN BỘ NGUỒN PHÁT TỪ TẤT CẢ DANH SÁCH PLAYLIST M3U
+      // 1. KHỞI CHẠY SONG SONG: LẤY M3U PLAYLIST + ESPN SCOREBOARD CÙNG LÚC (triệt tiêu waterfall 1.5s)
+      const existingCachedScores = footballScoreService.getCachedEventsSync();
+      const scoreboardPromise =
+        existingCachedScores && existingCachedScores.length > 0
+          ? Promise.resolve(existingCachedScores)
+          : footballScoreService
+              .getScoreboardEvents()
+              .then((sbRes) => sbRes?.events || [])
+              .catch(() => []);
+
       const sources = getFootballM3uSources();
       const m3uFetchPromises = sources.map(async (source) => {
         try {
@@ -1978,11 +1987,10 @@ export const liveFootballService = {
       // 5. LỌC VÀ SẮP XẾP CÁC MÁY CHỦ THEO HEALTH CACHE & GHÉP LIVESCORE TRƯỚC KHI ĐÁNH GIÁ VÒNG ĐỜI
       const availableMatches: FootballMatch[] = [];
 
-      // Lấy sự kiện livescore từ L1 RAM hoặc L2 Redis / upstream (nếu cold start chưa có RAM cache)
+      // Lấy sự kiện livescore từ prefetch song song (hoặc RAM cache nếu vừa cập nhật)
       let cachedScoreEvents = footballScoreService.getCachedEventsSync();
       if (!cachedScoreEvents || cachedScoreEvents.length === 0) {
-        const sbRes = await footballScoreService.getScoreboardEvents().catch(() => null);
-        cachedScoreEvents = sbRes?.events || [];
+        cachedScoreEvents = await scoreboardPromise;
       }
 
       for (const m of mergedMatches) {
@@ -2170,7 +2178,7 @@ export const liveFootballService = {
           !match.isEvent && Boolean(match.team1) && Boolean(match.team2),
       );
       if (process.env.NODE_ENV !== "test") {
-        await enrichMatchLogos(validLogoMatches, { budgetMs: 2500, concurrency: 8 });
+        await enrichMatchLogos(validLogoMatches, { budgetMs: 400, concurrency: 8 });
       }
       enrichMatchLogosSync(validLogoMatches);
       triggerBackgroundLogoEnrichment(validLogoMatches);

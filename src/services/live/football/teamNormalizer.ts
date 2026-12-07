@@ -195,9 +195,16 @@ const SPORTS_STOPWORDS = new Set([
  * - Khử số La Mã (II -> 2, III -> 3)
  * - Tách các từ dính liền giữa số và chữ
  */
+const TEAM_NORM_MEMO_LIMIT = 4000;
+const cleanSportsTextMemo = new Map<string, string>();
+const coreTokensMemo = new Map<string, string[]>();
+
 export function cleanSportsText(text?: string | null): string {
   if (!text) return "";
-  return text
+  const cached = cleanSportsTextMemo.get(text);
+  if (cached !== undefined) return cached;
+
+  const res = text
     .toLowerCase()
     .replace(/[đĐ]/g, "d")
     .normalize("NFD")
@@ -211,6 +218,10 @@ export function cleanSportsText(text?: string | null): string {
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+
+  if (cleanSportsTextMemo.size >= TEAM_NORM_MEMO_LIMIT) cleanSportsTextMemo.clear();
+  cleanSportsTextMemo.set(text, res);
+  return res;
 }
 
 /**
@@ -219,17 +230,25 @@ export function cleanSportsText(text?: string | null): string {
  */
 export function extractCoreTokens(teamName?: string | null): string[] {
   if (!teamName) return [];
+  const cached = coreTokensMemo.get(teamName);
+  if (cached !== undefined) return cached;
+
   const clean = cleanSportsText(teamName);
   const words = clean.split(/\s+/).filter(Boolean);
 
   // Nếu là từ viết tắt có trong SPORT_ACRONYMS, mở rộng thành các từ gốc
   const compact = words.join("");
+  let res: string[];
   if (SPORT_ACRONYMS[compact]) {
-    return cleanSportsText(SPORT_ACRONYMS[compact]).split(/\s+/).filter(Boolean);
+    res = cleanSportsText(SPORT_ACRONYMS[compact]).split(/\s+/).filter(Boolean);
+  } else {
+    const core = words.filter((w) => !SPORTS_STOPWORDS.has(w) && w.length >= 2);
+    res = core.length > 0 ? core : words;
   }
 
-  const core = words.filter((w) => !SPORTS_STOPWORDS.has(w) && w.length >= 2);
-  return core.length > 0 ? core : words;
+  if (coreTokensMemo.size >= TEAM_NORM_MEMO_LIMIT) coreTokensMemo.clear();
+  coreTokensMemo.set(teamName, res);
+  return res;
 }
 
 /**
@@ -329,10 +348,14 @@ export function areTeamNamesMatching(nameA?: string | null, nameB?: string | nul
     if (sharedCount >= Math.min(tokensA.length, tokensB.length) - 1) return true;
   }
 
-  // 5. Chuỗi con dài & Dice similarity >= 0.85
+  // 5. Chuỗi con dài & Dice similarity >= 0.85 (loại sớm khi chênh lệch độ dài không thể đạt ngưỡng 0.85)
   if (coreA.length >= 5 && coreB.length >= 5) {
     if (coreA.includes(coreB) || coreB.includes(coreA)) return true;
-    if (calculateDiceSimilarity(coreA, coreB) >= 0.85) return true;
+    const maxIntersection = Math.min(coreA.length - 1, coreB.length - 1);
+    const totalBigrams = coreA.length + coreB.length - 2;
+    if (totalBigrams > 0 && (2.0 * maxIntersection) / totalBigrams >= 0.85) {
+      if (calculateDiceSimilarity(coreA, coreB) >= 0.85) return true;
+    }
   }
 
   return false;
