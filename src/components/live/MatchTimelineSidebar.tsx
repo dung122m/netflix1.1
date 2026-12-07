@@ -81,14 +81,197 @@ function parseMinuteNumber(raw?: string): number {
   return base * 100 + extra;
 }
 
+export type KeyEventType =
+  | "goal"
+  | "yellow-card"
+  | "red-card"
+  | "substitution"
+  | "missed-penalty"
+  | "other";
+
+export interface CompactKeyEventDisplay {
+  title: string;
+  scoreTag?: string;
+  subtitle?: string;
+  teamLabel?: string;
+  isHome: boolean;
+}
+
+const CARD_REASON_MAP: Array<{ pattern: RegExp; label: string }> = [
+  { pattern: /\bsecond yellow\b/i, label: "Thẻ vàng thứ 2" },
+  { pattern: /\b(?:serious foul|bad foul|dangerous play|reckless)\b/i, label: "Lỗi nguy hiểm" },
+  { pattern: /\bhand\s*ball\b/i, label: "Chạm tay" },
+  { pattern: /\b(?:time\s*wasting|delaying)\b/i, label: "Câu giờ" },
+  { pattern: /\b(?:dissent|argument|protest|unsporting)\b/i, label: "Phản ứng / Phi thể thao" },
+  { pattern: /\b(?:violent|fighting|elbow|spitting|headbutt)\b/i, label: "Hành vi bạo lực" },
+  { pattern: /\b(?:simulation|diving)\b/i, label: "Ngã vờ" },
+  { pattern: /\bfoul\b/i, label: "Phạm lỗi" },
+];
+
+function extractGoalScoreTag(text: string): string | undefined {
+  const m = text.match(/^(?:Goal!|Own Goal[^.]*\.)\s+.+?\s+(\d{1,2})\s*,\s+.+?\s+(\d{1,2})\./i);
+  return m ? `${m[1]} - ${m[2]}` : undefined;
+}
+
+function extractAssistPlayer(text: string): string | undefined {
+  const m = text.match(
+    /\bAssisted by\s+([^.(,]+?)(?=\s+(?:with|following|from)\b|\.|,|$)/i
+  );
+  const name = m?.[1]?.trim();
+  return name && name.length >= 2 ? name : undefined;
+}
+
+function extractPlayerFromCommentary(text: string): string | undefined {
+  const withoutPrefix = text
+    .replace(/^(?:Goal!|Own Goal[^.]*\.)\s*(?:.+?\s+\d{1,2}\s*,\s*.+?\s+\d{1,2}\.)?\s*/i, "")
+    .replace(/^(?:Penalty saved\.|Penalty missed!?|Second yellow[^:]*:)\s*/i, "")
+    .trim();
+  const m = withoutPrefix.match(/^([^(.,]+?)\s*\(/);
+  const name = m?.[1]?.trim();
+  return name && name.length >= 2 && name.length <= 45 ? name : undefined;
+}
+
+function extractSubPlayers(text: string): { subIn?: string; subOut?: string } {
+  const body = text.replace(/^Substitution,\s*[^.]+\.\s*/i, "").trim();
+  const m = body.match(/([^(.,]+?)\s+replaces\s+([^.()]+?)(?=\s+because|\.|,|$)/i);
+  return {
+    subIn: m?.[1]?.trim() || undefined,
+    subOut: m?.[2]?.trim() || undefined,
+  };
+}
+
+function extractTeamFromCommentary(
+  text: string,
+  homeTeamName?: string,
+  awayTeamName?: string
+): { teamLabel?: string; isHome: boolean } {
+  const norm = (s: string) => s.toLowerCase().replace(/\b(?:fc|cf|sc|ac)\b/g, "").trim();
+  const subTeam = text.match(/^Substitution,\s*([^.]+)\./i)?.[1]?.trim();
+  const parenTeam = text.match(/\(([^)]+)\)/)?.[1]?.trim();
+  const candidate = subTeam || parenTeam || "";
+  if (candidate && homeTeamName && awayTeamName) {
+    const cNorm = norm(candidate);
+    const hNorm = norm(homeTeamName);
+    const aNorm = norm(awayTeamName);
+    if (cNorm && hNorm && (cNorm.includes(hNorm) || hNorm.includes(cNorm))) {
+      return { teamLabel: homeTeamName, isHome: true };
+    }
+    if (cNorm && aNorm && (cNorm.includes(aNorm) || aNorm.includes(cNorm))) {
+      return { teamLabel: awayTeamName, isHome: false };
+    }
+  }
+  return { teamLabel: candidate || undefined, isHome: false };
+}
+
+/**
+ * Rút gọn dữ liệu sự kiện chính thức (bàn thắng, thẻ, thay người, hỏng pen) về chuẩn tối đa 2 dòng kiểu FotMob/SofaScore
+ */
+export function buildCompactKeyEventDisplay(params: {
+  type: KeyEventType;
+  event?: Partial<MatchKeyEvent>;
+  rawText?: string;
+  homeTeamName?: string;
+  awayTeamName?: string;
+}): CompactKeyEventDisplay {
+  const { type, event, rawText = "", homeTeamName, awayTeamName } = params;
+  const sourceText = rawText || event?.text || "";
+
+  let isHome = event?.homeAway === "home";
+  let teamLabel =
+    event?.homeAway === "home"
+      ? homeTeamName
+      : event?.homeAway === "away"
+        ? awayTeamName
+        : undefined;
+
+  if (!teamLabel && sourceText) {
+    const parsedTeam = extractTeamFromCommentary(sourceText, homeTeamName, awayTeamName);
+    teamLabel = parsedTeam.teamLabel;
+    isHome = parsedTeam.isHome;
+  }
+
+  if (type === "goal") {
+    const player = event?.playerName?.trim() || extractPlayerFromCommentary(sourceText) || "Bàn thắng";
+    const scoreTag = extractGoalScoreTag(sourceText);
+    const isOwnGoal = Boolean(event?.isOwnGoal) || /\bown goal\b/i.test(sourceText);
+    const isPenalty =
+      Boolean(event?.isPenalty) || /\b(?:converts the penalty|penalty goal)\b/i.test(sourceText);
+    const assist = !isOwnGoal ? extractAssistPlayer(sourceText) : undefined;
+
+    const detailParts: string[] = [];
+    if (isOwnGoal) detailParts.push("Phản lưới");
+    else if (isPenalty) detailParts.push("Phạt đền");
+    if (assist) detailParts.push(`Kiến tạo: ${assist}`);
+
+    return {
+      title: player,
+      scoreTag,
+      subtitle: detailParts.join(" · ") || undefined,
+      teamLabel,
+      isHome,
+    };
+  }
+
+  if (type === "yellow-card" || type === "red-card") {
+    const fallbackLabel = type === "red-card" ? "Thẻ đỏ" : "Thẻ vàng";
+    const player = event?.playerName?.trim() || extractPlayerFromCommentary(sourceText) || fallbackLabel;
+    const reason =
+      CARD_REASON_MAP.find((r) => r.pattern.test(sourceText))?.label || fallbackLabel;
+
+    return {
+      title: player,
+      subtitle: reason,
+      teamLabel,
+      isHome,
+    };
+  }
+
+  if (type === "substitution") {
+    const fromText = sourceText ? extractSubPlayers(sourceText) : {};
+    const subIn = event?.subInPlayer?.trim() || fromText.subIn;
+    const subOut = event?.subOutPlayer?.trim() || fromText.subOut;
+
+    return {
+      title: subIn ? `Vào: ${subIn}` : "Thay người",
+      subtitle: subOut ? `Ra: ${subOut}` : undefined,
+      teamLabel,
+      isHome,
+    };
+  }
+
+  if (type === "missed-penalty") {
+    const player = event?.playerName?.trim() || extractPlayerFromCommentary(sourceText) || "Hỏng phạt đền";
+    let missDetail = "Hỏng phạt đền";
+    if (/\bsaved\b|cản phá/i.test(sourceText)) missDetail = "Hỏng phạt đền · Thủ môn cản phá";
+    else if (/\b(?:post|crossbar|woodwork)\b|xà|cột/i.test(sourceText)) {
+      missDetail = "Hỏng phạt đền · Trúng khung gỗ";
+    }
+
+    return {
+      title: player,
+      subtitle: missDetail,
+      teamLabel,
+      isHome,
+    };
+  }
+
+  return {
+    title: event?.playerName?.trim() || event?.typeText?.trim() || sourceText || "Sự kiện",
+    subtitle: event?.playerName?.trim() ? event?.typeText?.trim() : undefined,
+    teamLabel,
+    isHome,
+  };
+}
+
 interface StreamItem {
   id: string;
   minuteNum: number;
   orderIndex: number;
   timeDisplay: string;
   isKeyEvent: boolean;
-  type?: "goal" | "yellow-card" | "red-card" | "substitution" | "missed-penalty" | "commentary" | "other";
+  type?: KeyEventType | "commentary" | "other";
   title?: string;
+  scoreTag?: string;
   subtitle?: string;
   text: string;
   isHome?: boolean;
@@ -181,28 +364,13 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
   // 2. DANH SÁCH SỰ KIỆN CHÍNH THỨC (CHÍNH XÁC 100% TỪ summary.events - KHÔNG ĐOÁN TỰ BỊA)
   const pureKeyEvents = useMemo(() => {
     const list: StreamItem[] = events.map((ev, idx) => {
-      const isHome = ev.homeAway === "home";
-      const isAway = ev.homeAway === "away";
-      const teamLabel = isHome ? homeTeamName : isAway ? awayTeamName : undefined;
-
-      let title = ev.playerName || "";
-      let subtitle = "";
-
-      if (ev.type === "goal") {
-        title = ev.playerName ? `Bàn thắng: ${ev.playerName}` : "BÀN THẮNG";
-      } else if (ev.type === "missed-penalty") {
-        title = ev.playerName ? `Hỏng phạt đền: ${ev.playerName}` : "HỎNG PHẠT ĐỀN";
-        subtitle = "Penalty Missed";
-      } else if (ev.type === "yellow-card") {
-        title = ev.playerName ? `${ev.playerName}` : "Thẻ vàng";
-        subtitle = "Thẻ vàng";
-      } else if (ev.type === "red-card") {
-        title = ev.playerName ? `${ev.playerName}` : "Thẻ đỏ";
-        subtitle = "Thẻ đỏ";
-      } else if (ev.type === "substitution") {
-        title = ev.subInPlayer ? `Vào: ${ev.subInPlayer}` : "Thay người";
-        subtitle = ev.subOutPlayer ? `Ra: ${ev.subOutPlayer}` : "";
-      }
+      const compact = buildCompactKeyEventDisplay({
+        type: ev.type,
+        event: ev,
+        rawText: ev.text,
+        homeTeamName,
+        awayTeamName,
+      });
 
       return {
         id: ev.id || `ev-${idx}`,
@@ -211,11 +379,12 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
         timeDisplay: formatEventMinute(ev.clock),
         isKeyEvent: true,
         type: ev.type,
-        title,
-        subtitle,
-        text: ev.text || title,
-        isHome,
-        teamLabel,
+        title: compact.title,
+        scoreTag: compact.scoreTag,
+        subtitle: compact.subtitle,
+        text: ev.text || compact.title,
+        isHome: compact.isHome,
+        teamLabel: compact.teamLabel,
       };
     });
 
@@ -285,8 +454,8 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
       return undefined;
     };
 
-    // A. Duyệt qua từng dòng bình luận: Nếu là dòng mô tả sự kiện chính thức thì gắn icon sự kiện trực tiếp
-    // và giữ NGUYÊN VẸN câu bình luận gốc (đầy đủ ai vào, ai ra, ai bị thẻ, ai ghi bàn)
+    // A. Duyệt qua từng dòng bình luận: Nếu là dòng mô tả sự kiện chính thức thì rút gọn về chuẩn 2 dòng FotMob/SofaScore
+    // kết hợp dữ liệu từ sự kiện chính thức và chi tiết (tỷ số, kiến tạo, lý do thẻ) trong câu bình luận
     const list: StreamItem[] = commentary.map((c, idx) => {
       const cTimeNum = parseMinuteNumber(c.time);
       const matchedEv = findMatchingEvent(cTimeNum, c.text || "");
@@ -294,8 +463,13 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
       if (matchedEv) {
         const evKey = matchedEv.id || `${matchedEv.type}-${matchedEv.clock}-${matchedEv.playerName || ""}`;
         matchedEventKeys.add(evKey);
-        const isHome = matchedEv.homeAway === "home";
-        const teamLabel = isHome ? homeTeamName : awayTeamName;
+        const compact = buildCompactKeyEventDisplay({
+          type: matchedEv.type,
+          event: matchedEv,
+          rawText: c.text || matchedEv.text,
+          homeTeamName,
+          awayTeamName,
+        });
 
         return {
           id: `c-${idx}`,
@@ -304,10 +478,12 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
           timeDisplay: formatEventMinute(c.time),
           isKeyEvent: true,
           type: matchedEv.type,
-          // Để nguyên câu text bình luận đầy đủ (ví dụ: "Substitution, Tottenham Hotspur. Conor Gallagher replaces Pedro Porro.")
+          title: compact.title,
+          scoreTag: compact.scoreTag,
+          subtitle: compact.subtitle,
           text: c.text || "",
-          isHome,
-          teamLabel,
+          isHome: compact.isHome,
+          teamLabel: compact.teamLabel,
         };
       }
 
@@ -324,6 +500,12 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
             }
           }
         }
+        const compact = buildCompactKeyEventDisplay({
+          type: "missed-penalty",
+          rawText: c.text || "",
+          homeTeamName,
+          awayTeamName,
+        });
         return {
           id: `c-${idx}`,
           minuteNum: cTimeNum,
@@ -331,6 +513,10 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
           timeDisplay: formatEventMinute(c.time),
           isKeyEvent: true,
           type: "missed-penalty",
+          title: compact.title,
+          subtitle: compact.subtitle,
+          teamLabel: compact.teamLabel,
+          isHome: compact.isHome,
           text: c.text || "",
         };
       }
@@ -351,26 +537,13 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
     events.forEach((ev, idx) => {
       const evKey = ev.id || `${ev.type}-${ev.clock}-${ev.playerName || ""}`;
       if (!matchedEventKeys.has(evKey)) {
-        const isHome = ev.homeAway === "home";
-        const teamLabel = isHome ? homeTeamName : awayTeamName;
-
-        let title = ev.playerName || "";
-        let subtitle = "";
-        if (ev.type === "goal") {
-          title = ev.playerName ? `Bàn thắng: ${ev.playerName}` : "BÀN THẮNG";
-        } else if (ev.type === "missed-penalty") {
-          title = ev.playerName ? `Hỏng phạt đền: ${ev.playerName}` : "HỎNG PHẠT ĐỀN";
-          subtitle = "Penalty Missed";
-        } else if (ev.type === "yellow-card") {
-          title = `${ev.playerName || "Cầu thủ"}`;
-          subtitle = "Thẻ vàng";
-        } else if (ev.type === "red-card") {
-          title = `${ev.playerName || "Cầu thủ"}`;
-          subtitle = "Thẻ đỏ";
-        } else if (ev.type === "substitution") {
-          title = ev.subInPlayer ? `Vào: ${ev.subInPlayer}` : "Thay người";
-          subtitle = ev.subOutPlayer ? `Ra: ${ev.subOutPlayer}` : "";
-        }
+        const compact = buildCompactKeyEventDisplay({
+          type: ev.type,
+          event: ev,
+          rawText: ev.text,
+          homeTeamName,
+          awayTeamName,
+        });
 
         list.push({
           id: `fallback-ev-${idx}-${evKey}`,
@@ -379,11 +552,12 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
           timeDisplay: formatEventMinute(ev.clock),
           isKeyEvent: true,
           type: ev.type,
-          title,
-          subtitle,
-          text: ev.text || title,
-          isHome,
-          teamLabel,
+          title: compact.title,
+          scoreTag: compact.scoreTag,
+          subtitle: compact.subtitle,
+          text: ev.text || compact.title,
+          isHome: compact.isHome,
+          teamLabel: compact.teamLabel,
         });
       }
     });
@@ -628,21 +802,33 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
                   <div className="flex-1 min-w-0">
                     {item.title ? (
                       <>
-                        <p className="text-xs font-semibold text-white font-sans leading-snug">
-                          {item.title}
-                        </p>
-                        {item.subtitle && (
-                          <p className="text-[11px] text-zinc-400 font-sans leading-snug mt-0.5">
-                            {item.subtitle}
+                        <div className="flex items-baseline gap-2 min-w-0">
+                          <p className="text-xs font-semibold text-white font-sans leading-snug truncate">
+                            {item.title}
                           </p>
-                        )}
-                        {item.teamLabel && (
-                          <p
-                            className={`text-[10px] font-medium truncate font-sans mt-0.5 leading-none ${
-                              item.isHome ? "text-rose-400/90" : "text-sky-400/90"
-                            }`}
-                          >
-                            {item.teamLabel}
+                          {item.scoreTag && (
+                            <span className="shrink-0 text-[11px] font-semibold font-sans tabular-nums text-zinc-300">
+                              {item.scoreTag}
+                            </span>
+                          )}
+                        </div>
+                        {(item.teamLabel || item.subtitle) && (
+                          <p className="text-[11px] font-sans leading-snug mt-0.5 truncate">
+                            {item.teamLabel && (
+                              <span
+                                className={`font-medium ${
+                                  item.isHome ? "text-rose-400/90" : "text-sky-400/90"
+                                }`}
+                              >
+                                {item.teamLabel}
+                              </span>
+                            )}
+                            {item.teamLabel && item.subtitle && (
+                              <span className="text-zinc-600 mx-1.5">·</span>
+                            )}
+                            {item.subtitle && (
+                              <span className="text-zinc-400">{item.subtitle}</span>
+                            )}
                           </p>
                         )}
                       </>

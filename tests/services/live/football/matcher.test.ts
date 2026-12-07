@@ -1081,5 +1081,56 @@ describe("LiveScore Football Matcher & Enrichment Test Suite", () => {
     assert.strictEqual(reversedScore.team1Logo, "https://a.espncdn.com/i/teamlogos/soccer/500/3751.png");
     assert.strictEqual(reversedScore.team2Logo, "https://a.espncdn.com/i/teamlogos/soccer/500/97.png");
   });
+
+  it("26. matchFixtureToScore & resolveCanonicalTournament sử dụng leagueName chính thức từ ESPN scorepanel", () => {
+    const scorepanelEvent: LiveScoreboardEvent = {
+      id: "401932614",
+      leagueSlug: "concacaf.central.american.cup",
+      leagueName: "Concacaf Central American Cup",
+      name: "Cartaginés at Alajuelense",
+      date: new Date().toISOString(),
+      homeTeam: {
+        id: "2057",
+        name: "Alajuelense",
+        displayName: "Alajuelense",
+        logo: "https://a.espncdn.com/i/teamlogos/soccer/500/2057.png",
+      },
+      awayTeam: {
+        id: "7239",
+        name: "Cartaginés",
+        displayName: "Cartaginés",
+        logo: "https://a.espncdn.com/i/teamlogos/soccer/500/7239.png",
+      },
+      homeScore: 0,
+      awayScore: 1,
+      status: "live",
+      statusText: "STATUS_HALFTIME",
+      statusDetail: "HT",
+      displayClock: "45'+4'",
+    };
+
+    const score = matchFixtureToScore(
+      {
+        team1: "LD Alajuelense",
+        team2: "Cartagines Deportiva SA",
+        sport: "football",
+      },
+      [scorepanelEvent],
+    );
+    assert.ok(score, "Phải ghép chuẩn tên có wrapper LD / Deportiva SA với sự kiện ESPN");
+    assert.strictEqual(score.leagueName, "Concacaf Central American Cup");
+    assert.strictEqual(score.team1Score, 0);
+    assert.strictEqual(score.team2Score, 1);
+
+    const canonicalLeague = resolveCanonicalTournament({
+      tournament: "Giải Đấu Khác",
+      title: "LD Alajuelense vs Cartagines Deportiva SA",
+      sport: "football",
+      team1: "LD Alajuelense",
+      team2: "Cartagines Deportiva SA",
+      score,
+    });
+    assert.strictEqual(canonicalLeague, "Concacaf Central American Cup");
+  });
 });
 

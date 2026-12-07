@@ -176,8 +176,9 @@ export const SPORT_ACRONYMS: Record<string, string> = {
 const SPORTS_STOPWORDS = new Set([
   // Tiền tố / Hậu tố thể thao
   "clb", "fc", "sc", "ssc", "vfb", "ac", "as", "rc", "cf", "cd", "ca", "afc", "ogc", "fk", "sk", "sv",
-  "tsv", "fsv", "spvg", "vfl", "ksv", "bsc", "bk", "vk", "csd", "ud", "sd", "ad", "deportes", "deportivo",
-  "deportiva", "dep", "municipal", "muni", "club", "clube", "societa", "asociacion", "asoc", "agrupacion",
+  "tsv", "fsv", "spvg", "vfl", "ksv", "bsc", "bk", "vk", "ld", "lda", "cs", "csd", "sa", "sad", "saf", "srl",
+  "ud", "sd", "ad", "deportes", "deportivo", "deportiva", "dep", "sportivo", "sportiva",
+  "municipal", "muni", "club", "clube", "societa", "asociacion", "asoc", "agrupacion",
   "united", "utd", "city", "town", "athletic", "albion", "rovers", "wanderers", "county", "sports", "sport",
   "bld", "belediye", "belediyespor", "spor", "kulubu", "dsk", "calcio", "football", "basketball",
   // Giới tính, lứa tuổi, hạng đấu

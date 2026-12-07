@@ -2784,5 +2784,38 @@ describe("Nanaflix Hotfix: Live Event Lifecycle & Ballon d'Or Regression Tests",
     );
     assert.equal(vbMatches[0].awayLogo, "", "awayLogo của bóng chuyền không được điền logo Hà Nội FC");
   });
+
+  // 15. Word-boundary giải đấu & gộp trận có tiền tố/hậu tố CLB Latinh (LD, CS, SA, Deportiva)
+  it("15. Không nhận nhầm substring 'uel'/'acl' thành C2/ACL và gộp chuẩn LD Alajuelense vs CS Cartagines", () => {
+    const rawStreams = [
+      {
+        rawTitle: "🟢 07:00 07/12 ⚽ Alajuelense vs Cartagines Deportiva SA (Hấu) [hls]",
+        url: "https://cdn.example.com/cala1.m3u8",
+        effectiveUrl: "https://cdn.example.com/cala1.m3u8",
+        group: "Giờ Vàng TV",
+        rawLogo: "https://media.example.com/ala.png",
+      },
+      {
+        rawTitle: "🟢 07:00 07/12 ⚽ LD Alajuelense vs Cartagines Deportiva (RAVEN)",
+        url: "https://cdn.example.com/cala2.m3u8",
+        effectiveUrl: "https://cdn.example.com/cala2.m3u8",
+        group: "Xôi Lạc Z TV",
+        rawLogo: "",
+      },
+      {
+        rawTitle: "🟢 07:00 07/12 ⚽ LD Alajuelense vs CS Cartagines (Gà Siêu Tốc) [hls]",
+        url: "https://cdn.example.com/cala3.m3u8",
+        effectiveUrl: "https://cdn.example.com/cala3.m3u8",
+        group: "Gà Vàng 33 TV",
+        rawLogo: "",
+      },
+    ];
+
+    const decNow = new Date("2026-12-07T07:10:00+07:00").getTime();
+    const { matches } = normalizeAndMergeStreams(rawStreams, decNow);
+    assert.equal(matches.length, 1, "Các luồng LD Alajuelense vs CS Cartagines / Cartagines Deportiva SA phải gộp thành 1 thẻ");
+    assert.equal(matches[0].servers.length, 3);
+    assert.notEqual(matches[0].tournament, "UEFA Europa League", "Alajuelense chứa chuỗi 'uel' tuyệt đối không được gắn nhầm UEFA Europa League");
+  });
 });
 

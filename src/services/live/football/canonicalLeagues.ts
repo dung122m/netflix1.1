@@ -110,7 +110,7 @@ export function isVerifiedScoreboardMatch(match: {
 /**
  * Danh sách các pattern từ khóa giải đấu trong tiêu đề trận đấu hoặc tên giải thô
  */
-const TITLE_TOURNAMENT_PATTERNS: Array<{ regex: RegExp; name: string; sport?: "football" | "basketball" }> = [
+const TITLE_TOURNAMENT_PATTERNS: Array<{ regex: RegExp; name: string; sport?: "football" | "basketball" | "tennis" | "esports" }> = [
   { regex: /\b(?:uefa\s*youth\s*league|youth\s*league|c1\s*u\s*19|ucl\s*u\s*19)\b/i, name: "UEFA Youth League", sport: "football" },
   { regex: /\b(?:champions\s*league|cúp\s*c1|cup\s*c1|\bucl\b)\b/i, name: "UEFA Champions League", sport: "football" },
   { regex: /\b(?:europa\s*league|cúp\s*c2|cup\s*c2|\buel\b)\b/i, name: "UEFA Europa League", sport: "football" },
@@ -141,19 +141,19 @@ const TITLE_TOURNAMENT_PATTERNS: Array<{ regex: RegExp; name: string; sport?: "f
   { regex: /\b(?:cba|chinese\s*basketball)\b/i, name: "Giải Bóng Rổ CBA", sport: "basketball" },
 
   // --- QUẦN VỢT (TENNIS) ---
-  { regex: /\b(?:australian\s*open|úc\s*mở\s*rộng|\bao\b)\b/i, name: "Australian Open" },
-  { regex: /\b(?:roland[- ]?garros|french\s*open|pháp\s*mở\s*rộng)\b/i, name: "Roland-Garros" },
-  { regex: /\b(?:wimbledon)\b/i, name: "Wimbledon" },
-  { regex: /\b(?:us\s*open|mỹ\s*mở\s*rộng)\b/i, name: "US Open" },
-  { regex: /\b(?:atp\s*(?:finals|masters|1000|500|250)?|atp)\b/i, name: "ATP Tour" },
-  { regex: /\b(?:wta\s*(?:finals|1000|500|250)?|wta)\b/i, name: "WTA Tour" },
+  { regex: /\b(?:australian\s*open|úc\s*mở\s*rộng)\b/i, name: "Australian Open", sport: "tennis" },
+  { regex: /\b(?:roland[- ]?garros|french\s*open|pháp\s*mở\s*rộng)\b/i, name: "Roland-Garros", sport: "tennis" },
+  { regex: /\b(?:wimbledon)\b/i, name: "Wimbledon", sport: "tennis" },
+  { regex: /\b(?:us\s*open|mỹ\s*mở\s*rộng)\b/i, name: "US Open", sport: "tennis" },
+  { regex: /\b(?:atp\s*(?:finals|masters|1000|500|250)?|atp)\b/i, name: "ATP Tour", sport: "tennis" },
+  { regex: /\b(?:wta\s*(?:finals|1000|500|250)?|wta)\b/i, name: "WTA Tour", sport: "tennis" },
 
   // --- ESPORTS (THỂ THAO ĐIỆN TỬ) ---
-  { regex: /\b(?:lck)\b/i, name: "LCK" },
-  { regex: /\b(?:lpl)\b/i, name: "LPL" },
-  { regex: /\b(?:vcs)\b/i, name: "VCS" },
-  { regex: /\b(?:worlds|chung\s*kết\s*thế\s*giới|\bcktg\b)\b/i, name: "Chung Kết Thế Giới" },
-  { regex: /\b(?:msi|mid[- ]?season\s*invitational)\b/i, name: "MSI" },
+  { regex: /\b(?:lck)\b/i, name: "LCK", sport: "esports" },
+  { regex: /\b(?:lpl)\b/i, name: "LPL", sport: "esports" },
+  { regex: /\b(?:vcs)\b/i, name: "VCS", sport: "esports" },
+  { regex: /\b(?:worlds|chung\s*kết\s*thế\s*giới|\bcktg\b)\b/i, name: "Chung Kết Thế Giới", sport: "esports" },
+  { regex: /\b(?:msi|mid[- ]?season\s*invitational)\b/i, name: "MSI", sport: "esports" },
 ];
 
 /**
@@ -306,7 +306,8 @@ export function resolveCanonicalTournament(params: {
   score?: LiveMatchScore | null;
 }): string {
   const { tournament, title, sport, category, gender, score } = params;
-  const searchCorpus = `${title || ""} ${tournament || ""}`;
+  const sanitizedTitleForMatch = (title || "").replace(/\(\s*(?:blv|hlv)\b[^)]*\)/gi, " ");
+  const searchCorpus = `${sanitizedTitleForMatch} ${tournament || ""}`;
   const teamsCorpus = `${params.team1 || ""} ${params.team2 || ""}`;
   const fullCorpus = `${searchCorpus} ${teamsCorpus}`.trim();
   const isFootballOrUnspecified = !sport || sport === "football" || sport === "soccer";
@@ -358,9 +359,19 @@ export function resolveCanonicalTournament(params: {
     return "UEFA Youth League";
   }
 
-  // 1. TẦNG 1: Ưu tiên số 1 - Metadata đã xác minh từ Scoreboard event (leagueSlug)
+  // 1. TẦNG 1: Ưu tiên số 1 - Metadata đã xác minh từ Scoreboard / Scorepanel event (leagueSlug & leagueName)
   if (score?.leagueSlug && LEAGUE_CANONICAL_MAP[score.leagueSlug]) {
     return LEAGUE_CANONICAL_MAP[score.leagueSlug];
+  }
+  if (score?.leagueName) {
+    const cleanEspnLeague = sanitizeRawTournamentName(score.leagueName);
+    if (
+      cleanEspnLeague &&
+      !isNonLeagueLabel(cleanEspnLeague) &&
+      !isGenericSportTournament(cleanEspnLeague)
+    ) {
+      return cleanEspnLeague;
+    }
   }
 
   const isLikelyFootball =

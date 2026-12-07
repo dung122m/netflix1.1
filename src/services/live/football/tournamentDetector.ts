@@ -203,7 +203,7 @@ export function detectTournament(
     normTitle.includes("champions league") ||
     normTitle.includes("cup c1") ||
     normTitle.includes("cúp c1") ||
-    normTitle.includes("ucl") ||
+    /\bucl\b/.test(normTitle) ||
     /\bc1\b/.test(normTitle)
   ) {
     return "UEFA Champions League";
@@ -212,7 +212,7 @@ export function detectTournament(
     normTitle.includes("europa league") ||
     normTitle.includes("cup c2") ||
     normTitle.includes("cúp c2") ||
-    normTitle.includes("uel") ||
+    /\buel\b/.test(normTitle) ||
     /\bc2\b/.test(normTitle)
   ) {
     return "UEFA Europa League";
@@ -221,7 +221,7 @@ export function detectTournament(
     normTitle.includes("conference league") ||
     normTitle.includes("cup c3") ||
     normTitle.includes("cúp c3") ||
-    normTitle.includes("uecl") ||
+    /\buecl\b/.test(normTitle) ||
     /\bc3\b/.test(normTitle)
   ) {
     return "UEFA Conference League";
@@ -234,7 +234,7 @@ export function detectTournament(
   if (
     normTitle.includes("premier league") ||
     normTitle.includes("ngoai hang anh") ||
-    normTitle.includes("epl") ||
+    /\bepl\b/.test(normTitle) ||
     (matchTeamInList(team1, EPL_TEAMS) && matchTeamInList(team2, EPL_TEAMS))
   ) {
     return "Ngoại Hạng Anh (Premier League)";
@@ -278,12 +278,12 @@ export function detectTournament(
   }
   if (
     normTitle.includes("saudi") ||
-    normTitle.includes("spl") ||
+    /\bspl\b/.test(normTitle) ||
     (matchTeamInList(team1, SAUDI_TEAMS) && matchTeamInList(team2, SAUDI_TEAMS))
   ) {
     return "Saudi Pro League";
   }
-  if (normTitle.includes("afc champions league") || normTitle.includes("acl")) {
+  if (normTitle.includes("afc champions league") || /\bacl\b/.test(normTitle)) {
     return "AFC Champions League";
   }
 
@@ -296,16 +296,17 @@ export function detectTournament(
   if (normTitle.includes("coupe de france")) return "Coupe de France";
 
   // 6. ĐTQG
-  if (normTitle.includes("world cup") || normTitle.includes("fifa")) return "FIFA World Cup";
-  if (normTitle.includes("euro")) return "UEFA EURO";
+  if (normTitle.includes("world cup") || /\bfifa\b/.test(normTitle)) return "FIFA World Cup";
+  if (/\b(?:uefa\s*)?euro(?:\s*\d{4})?\b/.test(normTitle)) return "UEFA EURO";
   if (normTitle.includes("copa america")) return "Copa América";
   if (normTitle.includes("asian cup")) return "AFC Asian Cup";
-  if (normTitle.includes("aff cup") || normTitle.includes("asean")) return "AFF Mitsubishi Electric Cup";
+  if (normTitle.includes("aff cup") || /\basean\b/.test(normTitle)) return "AFF Mitsubishi Electric Cup";
 
   // 7. Giải đấu khác & Giao hữu
   if (normTitle.includes("championship")) return "Championship (Anh)";
   if (
-    normTitle.includes("mls") ||
+    /\bmls\b/.test(normTitle) ||
+    normTitle.includes("major league soccer") ||
     (matchTeamInList(team1, MLS_TEAMS) && matchTeamInList(team2, MLS_TEAMS))
   ) {
     return "Major League Soccer (MLS)";

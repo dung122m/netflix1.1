@@ -23,7 +23,8 @@ export const MAX_MATCH_DURATION_MS = 140 * 60 * 1000; // 140 phút
 // Danh sách các từ định danh phụ trợ (phổ biến trong tên các CLB bóng đá trên thế giới)
 const AUXILIARY_CLUB_WORDS = new Set([
   "clb", "fc", "ssc", "vfb", "ac", "as", "rc", "sc", "sl", "afc", "ogc", "fk", "sk", "cf", "cd", "ca",
-  "csd", "deportes", "deportivo", "deportiva", "dep", "municipal", "muni", "club", "clube", "societa",
+  "ld", "lda", "cs", "csd", "sa", "sad", "saf", "srl", "deportes", "deportivo", "deportiva", "dep",
+  "sportivo", "sportiva", "municipal", "muni", "club", "clube", "societa",
   "asociacion", "asoc", "agrupacion", "ud", "sd", "ad", "sv", "tsv", "fsv", "spvg", "vfl", "ksv", "bsc",
   "united", "utd", "city", "town", "athletic", "albion", "rovers", "wanderers", "county", "sports",
   "dtqg", "dt", "doituyen", "tuyen", "quocgia",
@@ -143,6 +144,8 @@ const CLUB_LEGAL_WRAPPER_WORDS = new Set([
   "clb", "fc", "cf", "sc", "ac", "as", "rc", "ss", "ssc", "sl", "afc", "ogc",
   "fk", "sk", "bk", "cd", "ca", "ud", "sd", "ad", "sv", "tsv", "fsv", "vfb",
   "vfl", "ksv", "bsc", "club", "clube", "dtqg", "dt",
+  "ld", "lda", "cs", "csd", "sa", "sad", "saf", "srl",
+  "deportivo", "deportiva", "deportes", "dep", "sportivo", "sportiva",
 ]);
 
 const TOKEN_ABBREVIATION_EXPANSIONS: Record<string, string> = {

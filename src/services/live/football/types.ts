@@ -1,6 +1,7 @@
 export interface LiveScoreboardEvent {
   id: string;
   leagueSlug: string;
+  leagueName?: string;
   name: string;
   shortName?: string;
   date: string;
@@ -32,6 +33,7 @@ export interface LiveScoreboardEvent {
 export interface LiveMatchScore {
   eventId: string;
   leagueSlug: string;
+  leagueName?: string;
   team1Score: number;
   team2Score: number;
   homeScore: number;

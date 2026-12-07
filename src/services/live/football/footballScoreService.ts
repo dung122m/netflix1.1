@@ -53,7 +53,7 @@ const ESPN_CDN_API_URL = "https://site.web.api.espn.com";
 const BASE_API_URL = process.env.LIVESCORE_API_URL || "https://worldcup26.ir";
 const CACHE_TTL_LIVE_MS = 25 * 1000; // 25s cache TTL khi có trận đang live (khớp hoàn hảo với Edge CDN s-maxage=25)
 const CACHE_TTL_DEFAULT_MS = 120 * 1000; // 120s cache TTL khi không có trận live (giảm tối đa serverless CPU)
-const SCOREBOARD_REDIS_KEY = "live:scoreboard:events:v2";
+const SCOREBOARD_REDIS_KEY = "live:scoreboard:events:v3";
 const STALE_TTL_MS = 45 * 1000; // 45s stale grace period
 const REQUEST_TIMEOUT_MS = 4000; // 4s timeout an toàn chống nghẽn mạng quốc tế từ local/server
 
@@ -164,6 +164,75 @@ function parseStatus(
 }
 
 /**
+ * Chuẩn hóa 1 raw event từ ESPN Scoreboard / Scorepanel thành LiveScoreboardEvent
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function normalizeRawScoreboardEvent(rawEvent: any, leagueSlug: string, leagueName?: string): LiveScoreboardEvent | null {
+  if (!rawEvent || !rawEvent.id) return null;
+  const comp = rawEvent.competitions?.[0];
+  if (!comp || !Array.isArray(comp.competitors) || comp.competitors.length < 2) {
+    return null;
+  }
+
+  const homeComp = comp.competitors.find(
+    (c: { homeAway?: string }) => c.homeAway === "home",
+  );
+  const awayComp = comp.competitors.find(
+    (c: { homeAway?: string }) => c.homeAway === "away",
+  );
+
+  if (!homeComp?.team || !awayComp?.team) return null;
+
+  const homeScore = parseInt(homeComp.score || "0", 10) || 0;
+  const awayScore = parseInt(awayComp.score || "0", 10) || 0;
+
+  const { status, statusText, statusDetail, displayClock } = parseStatus(
+    rawEvent.status,
+  );
+
+  const homeRawLogo =
+    (typeof homeComp.team.logo === "string" && homeComp.team.logo.trim()) ||
+    (Array.isArray(homeComp.team.logos) && homeComp.team.logos[0]?.href?.trim()) ||
+    "";
+  const awayRawLogo =
+    (typeof awayComp.team.logo === "string" && awayComp.team.logo.trim()) ||
+    (Array.isArray(awayComp.team.logos) && awayComp.team.logos[0]?.href?.trim()) ||
+    "";
+
+  return {
+    id: String(rawEvent.id),
+    leagueSlug,
+    leagueName: leagueName ? leagueName.trim() : undefined,
+    name: rawEvent.name || `${homeComp.team.name} vs ${awayComp.team.name}`,
+    shortName: rawEvent.shortName,
+    date: rawEvent.date || "",
+    homeTeam: {
+      id: String(homeComp.team.id || ""),
+      name: homeComp.team.name || "",
+      displayName: homeComp.team.displayName || homeComp.team.name || "",
+      shortDisplayName: homeComp.team.shortDisplayName,
+      abbreviation: homeComp.team.abbreviation,
+      logo: homeRawLogo ? toDarkModeLogoUrl(homeRawLogo) : undefined,
+    },
+    awayTeam: {
+      id: String(awayComp.team.id || ""),
+      name: awayComp.team.name || "",
+      displayName: awayComp.team.displayName || awayComp.team.name || "",
+      shortDisplayName: awayComp.team.shortDisplayName,
+      abbreviation: awayComp.team.abbreviation,
+      logo: awayRawLogo ? toDarkModeLogoUrl(awayRawLogo) : undefined,
+    },
+    homeScore,
+    awayScore,
+    status,
+    statusText,
+    statusDetail,
+    displayClock,
+    period: rawEvent.status?.period,
+  };
+}
+
+/**
  * Lấy dữ liệu scoreboard cho 1 giải đấu cụ thể
  */
 async function fetchLeagueScoreboard(
@@ -190,70 +259,17 @@ async function fetchLeagueScoreboard(
       const data = await res.json();
       if (!data || !Array.isArray(data.events)) continue;
 
+      const leagueName =
+        typeof data.leagues?.[0]?.name === "string"
+          ? data.leagues[0].name.trim()
+          : undefined;
       const events: LiveScoreboardEvent[] = [];
 
       for (const rawEvent of data.events) {
-        if (!rawEvent || !rawEvent.id) continue;
-        const comp = rawEvent.competitions?.[0];
-        if (!comp || !Array.isArray(comp.competitors) || comp.competitors.length < 2) {
-          continue;
+        const normalized = normalizeRawScoreboardEvent(rawEvent, leagueSlug, leagueName);
+        if (normalized) {
+          events.push(normalized);
         }
-
-        const homeComp = comp.competitors.find(
-          (c: { homeAway?: string }) => c.homeAway === "home",
-        );
-        const awayComp = comp.competitors.find(
-          (c: { homeAway?: string }) => c.homeAway === "away",
-        );
-
-        if (!homeComp?.team || !awayComp?.team) continue;
-
-        const homeScore = parseInt(homeComp.score || "0", 10) || 0;
-        const awayScore = parseInt(awayComp.score || "0", 10) || 0;
-
-        const { status, statusText, statusDetail, displayClock } = parseStatus(
-          rawEvent.status,
-        );
-
-        const homeRawLogo =
-          (typeof homeComp.team.logo === "string" && homeComp.team.logo.trim()) ||
-          (Array.isArray(homeComp.team.logos) && homeComp.team.logos[0]?.href?.trim()) ||
-          "";
-        const awayRawLogo =
-          (typeof awayComp.team.logo === "string" && awayComp.team.logo.trim()) ||
-          (Array.isArray(awayComp.team.logos) && awayComp.team.logos[0]?.href?.trim()) ||
-          "";
-
-        events.push({
-          id: String(rawEvent.id),
-          leagueSlug,
-          name: rawEvent.name || `${homeComp.team.name} vs ${awayComp.team.name}`,
-          shortName: rawEvent.shortName,
-          date: rawEvent.date || "",
-          homeTeam: {
-            id: String(homeComp.team.id || ""),
-            name: homeComp.team.name || "",
-            displayName: homeComp.team.displayName || homeComp.team.name || "",
-            shortDisplayName: homeComp.team.shortDisplayName,
-            abbreviation: homeComp.team.abbreviation,
-            logo: homeRawLogo ? toDarkModeLogoUrl(homeRawLogo) : undefined,
-          },
-          awayTeam: {
-            id: String(awayComp.team.id || ""),
-            name: awayComp.team.name || "",
-            displayName: awayComp.team.displayName || awayComp.team.name || "",
-            shortDisplayName: awayComp.team.shortDisplayName,
-            abbreviation: awayComp.team.abbreviation,
-            logo: awayRawLogo ? toDarkModeLogoUrl(awayRawLogo) : undefined,
-          },
-          homeScore,
-          awayScore,
-          status,
-          statusText,
-          statusDetail,
-          displayClock,
-          period: rawEvent.status?.period,
-        });
       }
 
       return events;
@@ -266,21 +282,79 @@ async function fetchLeagueScoreboard(
 }
 
 /**
- * Lấy toàn bộ sự kiện tỷ số từ tất cả các giải đấu đã xác minh
+ * Lấy bảng tổng hợp toàn cầu (40+ giải VĐQG & Cúp châu lục từ ESPN scorepanel trong 1 request duy nhất)
+ * giúp đối chiếu giải đấu chính xác cho các trận ngoài Top 16 (CONCACAF, Costa Rica, Argentina, Japan...)
+ */
+async function fetchGlobalScorepanelEvents(): Promise<LiveScoreboardEvent[]> {
+  try {
+    const res = await fetch(
+      `${ESPN_CDN_API_URL}/apis/site/v2/sports/soccer/scorepanel?_cb=${Date.now()}`,
+      {
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "Nanaflix/1.0 (LiveScore Enrichment)",
+        },
+        next: { revalidate: 25 },
+      },
+    );
+
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (!data || !Array.isArray(data.scores)) return [];
+
+    const events: LiveScoreboardEvent[] = [];
+    for (const block of data.scores) {
+      const league = Array.isArray(block?.leagues) ? block.leagues[0] : undefined;
+      const leagueSlug = typeof league?.slug === "string" ? league.slug.trim() : "";
+      const leagueName = typeof league?.name === "string" ? league.name.trim() : undefined;
+      if (!leagueSlug || !Array.isArray(block?.events)) continue;
+
+      for (const rawEvent of block.events) {
+        const normalized = normalizeRawScoreboardEvent(rawEvent, leagueSlug, leagueName);
+        if (normalized) {
+          events.push(normalized);
+        }
+      }
+    }
+
+    return events;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Lấy toàn bộ sự kiện tỷ số từ các giải đấu đã xác minh + scorepanel toàn cầu của ESPN
  */
 async function fetchAllScoreboards(): Promise<ScoreboardCache> {
-  const fetchPromises = VERIFIED_SCOREBOARD_LEAGUES.map((slug) =>
-    fetchLeagueScoreboard(slug),
-  );
+  const [leagueResults, scorepanelEvents] = await Promise.all([
+    Promise.allSettled(VERIFIED_SCOREBOARD_LEAGUES.map((slug) => fetchLeagueScoreboard(slug))),
+    fetchGlobalScorepanelEvents(),
+  ]);
 
-  const results = await Promise.allSettled(fetchPromises);
-  const allEvents: LiveScoreboardEvent[] = [];
+  const eventsById = new Map<string, LiveScoreboardEvent>();
 
-  for (const r of results) {
+  // Ưu tiên dữ liệu chi tiết từ các giải đấu chính trước
+  for (const r of leagueResults) {
     if (r.status === "fulfilled" && Array.isArray(r.value)) {
-      allEvents.push(...r.value);
+      for (const ev of r.value) {
+        eventsById.set(ev.id, ev);
+      }
     }
   }
+
+  // Bổ sung các trận từ global scorepanel (bao phủ CONCACAF, Nam Mỹ, Châu Á, hạng 2 Châu Âu...)
+  for (const ev of scorepanelEvents) {
+    const existing = eventsById.get(ev.id);
+    if (!existing) {
+      eventsById.set(ev.id, ev);
+    } else if (!existing.leagueName && ev.leagueName) {
+      existing.leagueName = ev.leagueName;
+    }
+  }
+
+  const allEvents = Array.from(eventsById.values());
 
   // Nếu toàn bộ mạng lỗi/timeout nhưng memoryCache cũ có danh sách sự kiện -> bảo vệ UI không bị giật mất điểm
   if (allEvents.length === 0 && memoryCache?.events && memoryCache.events.length > 0) {
@@ -458,7 +532,8 @@ export const footballScoreService = {
     if (
       !cleanLeague ||
       !cleanEventId ||
-      !VERIFIED_SCOREBOARD_LEAGUES.includes(cleanLeague as LeagueSlug) ||
+      (!VERIFIED_SCOREBOARD_LEAGUES.includes(cleanLeague as LeagueSlug) &&
+        !/^[a-z0-9]+(?:[._-][a-z0-9]+){0,6}$/.test(cleanLeague)) ||
       !/^[a-zA-Z0-9_-]{1,128}$/.test(cleanEventId)
     ) {
       return { data: null, cached: false };

@@ -210,6 +210,7 @@ export function matchFixtureToScore(
   return {
     eventId: ev.id,
     leagueSlug: ev.leagueSlug,
+    leagueName: ev.leagueName,
     team1Score,
     team2Score,
     homeScore: ev.homeScore,
