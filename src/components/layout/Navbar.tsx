@@ -166,7 +166,7 @@ const NavbarInner: React.FC = () => {
           </Link>
 
           {/* DESKTOP NAV LINKS */}
-          <div className="hidden lg:flex items-center gap-5 xl:gap-6 text-[13px] xl:text-sm flex-shrink-0">
+          <div className="hidden lg:flex items-center gap-5 xl:gap-6 text-xs xl:text-sm font-sans flex-shrink-0">
             {NAV_LINKS.filter((link) => !link.hideOnLg).map((link) => {
               const active = isLinkActive(link.type);
               return (
@@ -177,8 +177,8 @@ const NavbarInner: React.FC = () => {
                   aria-current={active ? "page" : undefined}
                   className={`transition-colors py-1 flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black rounded-md ${
                     active
-                      ? "text-white font-semibold light-nav-active"
-                      : "text-zinc-300/85 hover:text-white font-normal"
+                      ? "text-white font-bold light-nav-active"
+                      : "text-zinc-300 hover:text-white font-semibold"
                   }`}
                 >
                   <span className="whitespace-nowrap">{link.name}</span>
