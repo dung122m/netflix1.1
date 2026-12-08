@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState, useRef } from "react";
-import Image from "next/image";
 import { isInWatchlist, toggleWatchlist } from "@/lib/watchlist";
 import { toast } from "@/components/ui/Toast";
 import { computeHeroMovieMeta, type HeroMovie } from "./heroMovieHelpers";
@@ -9,6 +8,34 @@ import { useHeroTrailerPlayer } from "./hooks/useHeroTrailerPlayer";
 import { HeroContentOverlay } from "./HeroContentOverlay";
 
 export type { HeroMovie };
+
+function HeroResponsivePicture({
+  desktopSrc,
+  mobileSrc,
+  alt,
+  priority = false,
+  onError,
+}: {
+  desktopSrc: string;
+  mobileSrc: string;
+  alt: string;
+  priority?: boolean;
+  onError?: () => void;
+}) {
+  return (
+    <picture className="block w-full h-full">
+      <source media="(min-width: 640px)" srcSet={desktopSrc} />
+      <img
+        src={mobileSrc}
+        alt={alt}
+        fetchPriority={priority ? "high" : "auto"}
+        decoding="async"
+        className="w-full h-full object-cover object-[center_20%] sm:object-[center_25%]"
+        onError={onError}
+      />
+    </picture>
+  );
+}
 
 const HeroFeaturedInner: React.FC<{ movies?: HeroMovie[] }> = ({
   movies: initialMovies = [],
@@ -134,9 +161,15 @@ const HeroFeaturedInner: React.FC<{ movies?: HeroMovie[] }> = ({
     const nextSlide = slides[nextIdx];
     if (!nextSlide) return;
     const slideMeta = computeHeroMovieMeta(nextSlide, nextSlide.slug, {}, {});
-    if (slideMeta.heroImageSrc && slideMeta.heroImageSrc !== "/default-hero.jpg") {
+    const isWideViewport =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(min-width: 640px)").matches;
+    const preloadTargetSrc = isWideViewport
+      ? slideMeta.heroImageSrc
+      : slideMeta.mobileHeroImageSrc;
+    if (preloadTargetSrc && preloadTargetSrc !== "/default-hero.jpg") {
       const img = new window.Image();
-      img.src = slideMeta.heroImageSrc;
+      img.src = preloadTargetSrc;
     }
   }, [slides, index]);
 
@@ -308,15 +341,10 @@ const HeroFeaturedInner: React.FC<{ movies?: HeroMovie[] }> = ({
               direction > 0 ? "hero-slide-exit-next" : "hero-slide-exit-prev"
             }`}
           >
-            <Image
-              src={prevMeta.heroImageSrc}
+            <HeroResponsivePicture
+              desktopSrc={prevMeta.heroImageSrc}
+              mobileSrc={prevMeta.mobileHeroImageSrc}
               alt=""
-              fill
-              decoding="async"
-              quality={80}
-              unoptimized
-              sizes="100vw"
-              className="object-cover object-[center_25%]"
             />
           </div>
         )}
@@ -337,17 +365,11 @@ const HeroFeaturedInner: React.FC<{ movies?: HeroMovie[] }> = ({
               : ""
           }`}
         >
-          <Image
-            src={meta.heroImageSrc}
+          <HeroResponsivePicture
+            desktopSrc={meta.heroImageSrc}
+            mobileSrc={meta.mobileHeroImageSrc}
             alt={meta.title}
-            fill
             priority={index === 0}
-            fetchPriority={index === 0 ? "high" : "auto"}
-            decoding="async"
-            quality={80}
-            unoptimized
-            sizes="100vw"
-            className="object-cover object-[center_25%]"
             onError={() => {
               if (currentSlug && !failedHeroImages[currentSlug]) {
                 setFailedHeroImages((prev) => ({
@@ -398,7 +420,7 @@ const HeroFeaturedInner: React.FC<{ movies?: HeroMovie[] }> = ({
 
       {/* 2. CÁC LỚP MÀNG GRADIENT ĐIỆN ẢNH */}
       <div className="hidden sm:block absolute inset-y-0 left-0 w-[62%] lg:w-[54%] bg-gradient-to-r from-black/85 via-black/45 to-transparent pointer-events-none z-[1]" />
-      <div className="absolute inset-x-0 bottom-0 h-72 sm:h-80 bg-gradient-to-t from-black via-black/65 via-35% to-transparent pointer-events-none z-[1]" />
+      <div className="absolute inset-x-0 bottom-0 h-72 sm:h-80 bg-gradient-to-t from-black via-black/75 sm:via-black/65 via-35% to-transparent pointer-events-none z-[1]" />
       <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/75 via-black/30 to-transparent pointer-events-none z-[1]" />
 
       {/* 3 & 4. NỘI DUNG & ĐIỀU HƯỚNG SLIDE */}

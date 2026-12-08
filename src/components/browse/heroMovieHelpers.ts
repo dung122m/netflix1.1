@@ -1,6 +1,8 @@
 import {
   pickHeroBackdropImage,
+  pickBestMoviePoster,
   toHighResBackdropUrl,
+  isClientSafeCdnImageUrl,
   formatCountryName,
 } from "@/lib/movieMedia";
 import { cleanHtmlText } from "@/lib/cleanHtml";
@@ -17,6 +19,7 @@ export type HeroMovie = {
   description?: string;
   thumb_url?: string;
   poster_url?: string;
+  poster_path?: string;
   imageUrl?: string;
   backdrop_url?: string;
   backdropUrl?: string;
@@ -38,6 +41,7 @@ export type HeroMovie = {
   tmdb?: {
     id?: string | number;
     type?: string;
+    poster_path?: string;
     vote_average?: string | number;
     vote_count?: number;
   };
@@ -55,6 +59,7 @@ export interface HeroMovieMeta {
   heroCountry: string;
   voteText: string | null;
   heroImageSrc: string;
+  mobileHeroImageSrc: string;
 }
 
 const USELESS_EPISODE_TAGS = new Set([
@@ -194,6 +199,28 @@ export function computeHeroMovieMeta(
         );
   const heroImageSrc = resolvedHeroSrc || "/default-hero.jpg";
 
+  // Mobile (<640px) có khung Hero tỉ lệ dọc (~2:3): ưu tiên poster dọc TMDb w500/CDN nhẹ (~40-65KB)
+  // thay vì crop từ backdrop ngang w1280; chỉ dùng khi URL thuộc CDN an toàn, ngược lại fallback về heroImageSrc.
+  const rawMobilePoster =
+    !featuredMovie || (currentSlug && failedHeroImages[currentSlug])
+      ? ""
+      : pickBestMoviePoster(featuredMovie, "");
+  const normalizedMobilePoster = rawMobilePoster.includes("image.tmdb.org/t/p/")
+    ? rawMobilePoster.replace(
+        /\/t\/p\/(w185|w300|w342|w780|w1280|w1920|original)\//,
+        "/t/p/w500/",
+      )
+    : rawMobilePoster;
+  const isDistinctVerticalCdnPoster =
+    Boolean(normalizedMobilePoster) &&
+    isClientSafeCdnImageUrl(normalizedMobilePoster) &&
+    !normalizedMobilePoster.toLowerCase().includes("backdrop") &&
+    !normalizedMobilePoster.toLowerCase().includes("banner") &&
+    !normalizedMobilePoster.toLowerCase().includes("-thumb.");
+  const mobileHeroImageSrc = isDistinctVerticalCdnPoster
+    ? normalizedMobilePoster
+    : heroImageSrc;
+
   return {
     title,
     isTrailerOnly,
@@ -205,5 +232,6 @@ export function computeHeroMovieMeta(
     heroCountry,
     voteText,
     heroImageSrc,
+    mobileHeroImageSrc,
   };
 }

@@ -118,7 +118,7 @@ function ContinueWatchingCard({ item, index = 0, onRemove }: ContinueWatchingCar
 }
 
 const emptyArray: WatchHistoryItem[] = [];
-let cachedSnapshot: WatchHistoryItem[] = [];
+let cachedSnapshot: WatchHistoryItem[] = emptyArray;
 let cachedRawHistory: WatchHistoryItem[] | null = null;
 let cachedVersion = -1;
 let currentVersion = 0;
@@ -159,7 +159,8 @@ function getWatchHistorySnapshot(): WatchHistoryItem[] {
   const latestHistory = getWatchHistory();
   if (currentVersion !== cachedVersion || latestHistory !== cachedRawHistory) {
     cachedRawHistory = latestHistory;
-    cachedSnapshot = latestHistory.filter(isContinueWatchingItem);
+    const filtered = latestHistory.filter(isContinueWatchingItem);
+    cachedSnapshot = filtered.length > 0 ? filtered : emptyArray;
     cachedVersion = currentVersion;
   }
   return cachedSnapshot;

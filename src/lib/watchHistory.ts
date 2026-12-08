@@ -174,15 +174,17 @@ export function getGuestOwnedWatchHistoryItems(): WatchHistoryItem[] {
 const clientViewThrottleMap = new Map<string, number>();
 
 // Module-level in-memory cache tránh parse JSON lặp lại mỗi khi đọc lịch sử xem
+const EMPTY_WATCH_HISTORY: WatchHistoryItem[] = [];
 let memoryWatchHistory: WatchHistoryItem[] | null = null;
 
 export function sortWatchHistory(items: WatchHistoryItem[]): WatchHistoryItem[] {
-  if (!Array.isArray(items)) return [];
+  if (!Array.isArray(items) || items.length === 0) return EMPTY_WATCH_HISTORY;
   return [...items].sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
 }
 
-function updateMemoryWatchHistory(list: WatchHistoryItem[]): void {
-  memoryWatchHistory = sortWatchHistory(list);
+function updateMemoryWatchHistory(list: WatchHistoryItem[]): WatchHistoryItem[] {
+  memoryWatchHistory = list.length === 0 ? EMPTY_WATCH_HISTORY : sortWatchHistory(list);
+  return memoryWatchHistory;
 }
 
 export function invalidateMemoryWatchHistory(): void {
@@ -552,17 +554,13 @@ export const getWatchHistory = (): WatchHistoryItem[] => {
   try {
     const raw = localStorage.getItem(HISTORY_KEY);
     if (!raw) {
-      updateMemoryWatchHistory([]);
-      return [];
+      return updateMemoryWatchHistory([]);
     }
     const parsed = JSON.parse(raw);
-    const list = Array.isArray(parsed) ? sortWatchHistory(parsed) : [];
-    updateMemoryWatchHistory(list);
-    return list;
+    return updateMemoryWatchHistory(Array.isArray(parsed) ? parsed : []);
   } catch (error) {
     console.error("Lỗi đọc lịch sử xem:", error);
-    updateMemoryWatchHistory([]);
-    return [];
+    return updateMemoryWatchHistory([]);
   }
 };
 

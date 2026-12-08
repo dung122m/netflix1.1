@@ -589,4 +589,23 @@ describe("Nanaflix Watch History — Regression & Invariant Tests", () => {
     ]);
     assert.equal(getAllEpisodeProgress()[slug]["tap-77"]?.isCompleted, true);
   });
+
+  it("19. getWatchHistory trả về cùng tham chiếu ổn định giữa các lần gọi liên tiếp cho useSyncExternalStore", () => {
+    invalidateMemoryWatchHistory();
+    const emptyA = getWatchHistory();
+    const emptyB = getWatchHistory();
+    assert.strictEqual(emptyA, emptyB, "Empty history calls must share stable reference");
+
+    saveWatchHistory({
+      slug: "phim-on-dinh",
+      title: "Phim Ổn Định",
+      poster: "/poster.jpg",
+      progressSeconds: 120,
+      durationSeconds: 3600,
+    });
+    invalidateMemoryWatchHistory();
+    const filledA = getWatchHistory();
+    const filledB = getWatchHistory();
+    assert.strictEqual(filledA, filledB, "Cold-read followed by warm-read must return identical array reference");
+  });
 });
