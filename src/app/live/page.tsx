@@ -1,8 +1,6 @@
 import React, { Suspense } from "react";
 import { Metadata } from "next";
 import { liveFootballService, LiveMatchScore } from "@/services/live/football/service";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 import { LiveHubClient } from "@/components/live/LiveHubClient";
 import { LiveHubSkeleton } from "@/components/live/LiveHubSkeleton";
 
@@ -41,17 +39,15 @@ export const metadata: Metadata = {
 export const revalidate = 120;
 export const runtime = "nodejs";
 
-// Server streaming component: Shell (Navbar, Skeleton, Footer) được flush ngay lập tức về browser
+// Server streaming component: Shell được flush ngay lập tức về browser
 export default function LivePage() {
   return (
-    <div className="page-cinema-container min-h-svh w-full max-w-full overflow-x-clip">
-      <Navbar />
+    <div className="page-cinema-container w-full max-w-full overflow-x-clip">
       <main className="w-full">
         <Suspense fallback={<LiveHubSkeleton />}>
           <LiveContent />
         </Suspense>
       </main>
-      <Footer />
     </div>
   );
 }

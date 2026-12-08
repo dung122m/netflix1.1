@@ -382,14 +382,14 @@ const HeroFeaturedInner: React.FC<{ movies?: HeroMovie[] }> = ({
         </div>
       </div>
 
-      {/* 1.1 TRAILER CHẠY NỀN TRÊN DESKTOP (Giữ iframe ổn định khi cuộn qua Hero, chỉ pause & ẩn nhẹ để tránh khựng main-thread khi unmount) */}
+      {/* 1.1 TRAILER CHẠY NỀN TRÊN DESKTOP (Căn giữa bằng Flex ở tỷ lệ 1:1 để tránh đường kẻ ngang 50% khi scale GPU trên iframe) */}
       {isDesktop &&
         activeTrailerEmbedUrl &&
         !failedTrailerMap[currentSlug || ""] && (
           <div
             translate="no"
             aria-hidden={!isHeroVisible || !isDocumentVisible}
-            className={`notranslate absolute inset-0 z-0 overflow-hidden pointer-events-none transition-opacity duration-500 ${
+            className={`notranslate absolute inset-0 z-0 overflow-hidden pointer-events-none flex items-center justify-center transition-opacity duration-500 ${
               isTrailerReady && isHeroVisible && isDocumentVisible
                 ? "opacity-100"
                 : "opacity-0"
@@ -401,16 +401,12 @@ const HeroFeaturedInner: React.FC<{ movies?: HeroMovie[] }> = ({
               src={activeTrailerEmbedUrl}
               translate="no"
               style={{
-                width: "max(100%, 1512px)",
+                width: "max(112%, 1728px)",
                 aspectRatio: "16 / 9",
-                minHeight: "100%",
-                transform: "translate3d(-50%, -50%, 0) scale(1.12)",
-                WebkitTransform: "translate3d(-50%, -50%, 0) scale(1.12)",
-                backfaceVisibility: "hidden",
-                WebkitBackfaceVisibility: "hidden",
+                minHeight: "112%",
                 outline: "none",
               }}
-              className="notranslate absolute top-1/2 left-1/2 max-w-none border-0 object-cover pointer-events-none select-none"
+              className="notranslate flex-none max-w-none border-0 pointer-events-none select-none"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               title={`Trailer ${meta.title}`}
               onLoad={handleTrailerIframeLoad}

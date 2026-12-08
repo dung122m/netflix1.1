@@ -923,17 +923,7 @@
 }
 
 .page-cinema-container {
-  animation: cinemaPageEnter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes cinemaPageEnter {
-  0% {
-    opacity: 0.85;
-  }
-
-  100% {
-    opacity: 1;
-  }
+  contain: layout style;
 }
 
 /* Điều chỉnh vị trí sticky của CinemaPlayer và MobileMovieNav trên mobile */
@@ -1023,10 +1013,6 @@
     filter: none !important;
     transition: none !important;
     outline: none !important;
-  }
-
-  .page-cinema-container {
-    animation: none !important;
   }
 
   .group\/brand [class*="cinematic-shimmer"] {

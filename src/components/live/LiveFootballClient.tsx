@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { Radio } from "lucide-react";
 import type {
@@ -19,7 +20,26 @@ import { useLiveScoresRealtime } from "./hooks/useLiveScoresRealtime";
 import { useLiveFootballFilters } from "./hooks/useLiveFootballFilters";
 import { LiveFilterCommandBar } from "./LiveFilterCommandBar";
 import { LiveMatchGroupsList } from "./LiveMatchGroupsList";
-import { LiveTheaterWatchView } from "./LiveTheaterWatchView";
+import type { LiveTheaterWatchViewProps } from "./LiveTheaterWatchView";
+
+const LiveTheaterWatchView = dynamic<LiveTheaterWatchViewProps>(
+  () => import("./LiveTheaterWatchView").then((mod) => mod.LiveTheaterWatchView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="space-y-4 animate-pulse" aria-label="Đang tải khu vực xem trực tiếp">
+        <div className="h-8 w-44 rounded-full bg-zinc-900/80" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-8 space-y-4">
+            <div className="w-full aspect-video bg-zinc-950 rounded-2xl sm:rounded-3xl" />
+            <div className="h-44 bg-zinc-900/60 rounded-2xl" />
+          </div>
+          <div className="lg:col-span-4 h-[420px] bg-zinc-900/60 rounded-2xl hidden lg:block" />
+        </div>
+      </div>
+    ),
+  },
+);
 
 export interface LiveFootballClientProps {
   initialData: LiveFootballData;

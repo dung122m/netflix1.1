@@ -1,9 +1,9 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { MovieGrid } from "@/components/movies/MovieGrid";
 import { FilterBarClient } from "@/components/browse/FilterBarClient";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
+import { GridSkeleton } from "@/components/ui/GridSkeleton";
 import { Film, ChevronRight } from "lucide-react";
 import { searchTmdbPerson } from "@/services/tmdb/personService";
 import { movieApi, parseSortMode } from "@/services/movies/service";
@@ -335,21 +335,67 @@ async function runActorSearch(options: ActorSearchOptions) {
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 // ==========================================
+interface BrowseSearchParams {
+  category?: string;
+  country?: string;
+  year?: string;
+  keyword?: string;
+  actor?: string;
+  page?: string;
+  type?: string;
+  sort?: string;
+}
+
+function BrowseResultsFallback() {
+  return (
+    <div className="relative z-10 pt-2 sm:pt-4">
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-3 mt-4 animate-pulse">
+        <div className="space-y-2">
+          <div className="h-8 w-52 max-w-full bg-white/15 rounded-lg" />
+          <div className="h-4 w-72 max-w-full bg-white/10 rounded-lg" />
+        </div>
+        <div className="h-5 w-28 bg-white/10 rounded-lg" />
+      </div>
+      <GridSkeleton count={24} />
+    </div>
+  );
+}
+
 export default async function BrowsePage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    category?: string;
-    country?: string;
-    year?: string;
-    keyword?: string;
-    actor?: string;
-    page?: string;
-    type?: string;
-    sort?: string;
-  }>;
+  searchParams: Promise<BrowseSearchParams>;
 }) {
   const params = await searchParams;
+  const suspenseKey = [
+    params.type || "",
+    params.category || "",
+    params.country || "",
+    params.year || "",
+    params.keyword || "",
+    params.actor || "",
+    params.sort || "",
+    params.page || "1",
+  ].join("|");
+
+  return (
+    <div className="page-cinema-container pb-0 w-full max-w-full overflow-x-clip">
+      {/* TRỤC CĂN CHỈNH NỘI DUNG CHÍNH (MAX-WIDTH 1440PX ĐỒNG BỘ THẲNG HÀNG 100%) */}
+      <main className="w-full max-w-[1440px] mx-auto px-4 md:px-8">
+        {/* BỘ LỌC PHIM CHI TIẾT */}
+        <div className="pt-16 sm:pt-24">
+          <FilterBarClient />
+        </div>
+
+        <Suspense key={suspenseKey} fallback={<BrowseResultsFallback />}>
+          <BrowseResultsContent params={params} />
+        </Suspense>
+      </main>
+    </div>
+  );
+}
+
+async function BrowseResultsContent({ params }: { params: BrowseSearchParams }) {
 
   const rawCategory = params.category?.trim() || undefined;
   const rawCountry = params.country?.trim() || undefined;
@@ -630,16 +676,6 @@ export default async function BrowsePage({
   }
 
   return (
-    <div className="page-cinema-container min-h-svh pb-0 w-full max-w-full overflow-x-clip">
-      <Navbar />
-
-      {/* TRỤC CĂN CHỈNH NỘI DUNG CHÍNH (MAX-WIDTH 1440PX ĐỒNG BỘ THẲNG HÀNG 100%) */}
-      <main className="w-full max-w-[1440px] mx-auto px-4 md:px-8">
-        {/* BỘ LỌC PHIM CHI TIẾT */}
-        <div className="pt-16 sm:pt-24">
-          <FilterBarClient />
-        </div>
-
         <div className="relative z-10 pt-2 sm:pt-4">
           {detectedActor ? (
             /* KHỐI HỒ SƠ NGHỆ SĨ DUY NHẤT (GỘP TIÊU ĐỀ + PROFILE CARD CHUẨN APPLE TV+, TRIỆT TIÊU 100% TRÙNG LẶP TEXT) */
@@ -788,8 +824,5 @@ export default async function BrowsePage({
           </div>
         )}
         </div>
-      </main>
-      <Footer />
-    </div>
   );
 }

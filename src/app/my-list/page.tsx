@@ -6,10 +6,8 @@ import {
   Trash2,
   Plus,
 } from "lucide-react";
-import { Navbar } from "@/components/layout/Navbar";
 import { useAuth } from "@/context/AuthContext";
 import { AuthModal } from "@/components/modals/AuthModal";
-import { Footer } from "@/components/layout/Footer";
 import {
   getWatchlist,
   autoHydrateWatchlist,
@@ -510,18 +508,12 @@ function MyListContent() {
 
 export default function MyListPage() {
   return (
-    <div className="page-cinema-container min-h-svh flex flex-col justify-between pb-0 lg:pb-0 w-full max-w-full overflow-x-clip">
+    <div className="page-cinema-container flex-1 flex flex-col justify-between pb-0 lg:pb-0 w-full max-w-full overflow-x-clip">
       <div>
-        <Suspense fallback={<div className="h-16 bg-black" />}>
-          <Navbar />
-        </Suspense>
-
         <Suspense fallback={<div className="min-h-[400px] flex items-center justify-center text-zinc-400">Đang tải...</div>}>
           <MyListContent />
         </Suspense>
       </div>
-
-      <Footer />
     </div>
   );
 }

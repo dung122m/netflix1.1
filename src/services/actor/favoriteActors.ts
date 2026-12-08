@@ -5,7 +5,11 @@
  * - Custom Event "favorite-actors-updated" đồng bộ real-time giữa các tab & components
  */
 
-import { auth } from "@/lib/firebase";
+import {
+  getCurrentAuthUserSync,
+  getSyncedAuthInstance,
+  getOrLoadAuthInstance,
+} from "@/lib/authSessionState";
 
 export interface FavoriteActorItem {
   id: string | number;
@@ -39,7 +43,7 @@ export function setFavoriteActorsAuthUserProviderForTest(
 
 function getCurrentAuthUser(): { uid: string } | null {
   if (customAuthUserProvider) return customAuthUserProvider();
-  return auth?.currentUser || null;
+  return getCurrentAuthUserSync();
 }
 
 const STORAGE_KEY = "nanaflix_favorite_actors_v1";
@@ -144,13 +148,14 @@ async function resolveAuthenticatedUser(): Promise<{ uid: string } | null> {
   if (syncUser) return syncUser;
   if (customAuthUserProvider) return null;
   if (!getCachedAuthUid()) return null;
-  if (auth && typeof auth.authStateReady === "function") {
+  const authInst = getSyncedAuthInstance() || (await getOrLoadAuthInstance());
+  if (authInst && typeof authInst.authStateReady === "function") {
     await Promise.race([
-      auth.authStateReady(),
+      authInst.authStateReady(),
       new Promise((resolve) => setTimeout(resolve, 2500)),
     ]).catch(() => {});
   }
-  return auth?.currentUser || null;
+  return authInst?.currentUser || getCurrentAuthUserSync();
 }
 
 let memoryFavoriteActors: FavoriteActorItem[] | null = null;

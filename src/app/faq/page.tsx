@@ -19,8 +19,6 @@ import {
   AlertOctagon,
   MessageSquare,
 } from "lucide-react";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -334,8 +332,7 @@ export default function FAQPage() {
   }, [selectedCategory, searchQuery]);
 
   return (
-    <div className="min-h-svh bg-[#050505] text-zinc-100 flex flex-col selection:bg-netflix-red selection:text-white font-sans antialiased overflow-x-clip">
-      <Navbar />
+    <div className="flex-1 bg-[#050505] text-zinc-100 flex flex-col selection:bg-netflix-red selection:text-white font-sans antialiased overflow-x-clip">
 
       <main className="flex-1 pt-24 sm:pt-32 pb-24 px-4 sm:px-8 md:px-12 max-w-6xl mx-auto w-full space-y-14 sm:space-y-20">
 
@@ -599,8 +596,6 @@ export default function FAQPage() {
         </section>
 
       </main>
-
-      <Footer />
     </div>
   );
 }

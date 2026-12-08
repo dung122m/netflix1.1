@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ProfileClient } from "@/components/profile/ProfileClient";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 
 export const metadata: Metadata = {
   title: "Hồ Sơ & Cài Đặt Trình Phát Cloud - Nanaflix",
@@ -12,8 +10,7 @@ export const metadata: Metadata = {
 
 export default function ProfilePage() {
   return (
-    <div className="min-h-svh bg-black text-white flex flex-col selection:bg-netflix-red selection:text-white">
-      <Navbar />
+    <div className="flex-1 bg-black text-white flex flex-col selection:bg-netflix-red selection:text-white">
       <main className="flex-1 w-full pt-20 sm:pt-24 pb-24 sm:pb-16">
         <Suspense
           fallback={
@@ -26,7 +23,6 @@ export default function ProfilePage() {
           <ProfileClient />
         </Suspense>
       </main>
-      <Footer />
     </div>
   );
 }

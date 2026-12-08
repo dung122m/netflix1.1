@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -19,8 +19,6 @@ export async function generateStaticParams() {
   return [];
 }
 
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 import { WatchPlayerHost } from "@/components/cinema/WatchPlayerHost";
 import { EpisodeList } from "@/components/movies/EpisodeList";
 import { ResumeEpisodeBanner } from "@/components/movies/ResumeEpisodeBanner";
@@ -30,7 +28,10 @@ import { WatchSidebarTabs } from "@/components/cinema/WatchSidebarTabs";
 import { ServerSelector } from "@/components/cinema/ServerSelector";
 import { EpisodeCountBadge } from "@/components/movies/ActiveEpisodeBadge";
 import { MovieReviewsHost } from "@/components/MovieReviews/MovieReviewsHost";
-import { MovieRecommendationsClient } from "@/components/movies/MovieRecommendationsClient";
+import {
+  MovieRecommendationsClient,
+  RecommendationSkeleton,
+} from "@/components/movies/MovieRecommendationsClient";
 import { MovieCastGallery } from "@/components/movies/MovieCastGallery";
 import { MobileMovieNav } from "@/components/movies/MobileMovieNav";
 import { getTmdbMovieCredits } from "@/services/tmdbService";
@@ -64,6 +65,40 @@ async function MovieCastSectionAsync({
     ? await getTmdbMovieCredits(tmdbId, tmdbType, movie).catch(() => [])
     : [];
   return <MovieCastGallery cast={cast} fallbackActors={actorList} />;
+}
+
+const getMovieRecommendationsForPage = cache(async (payloadJson: string) => {
+  const payload = JSON.parse(payloadJson) as RecommendationsRequestPayload;
+  return getCachedMovieRecommendationsFast(payload, 120).catch(() => null);
+});
+
+async function MovieRecommendationsAsync({
+  payloadJson,
+  payload,
+  variant,
+}: {
+  payloadJson: string;
+  payload: RecommendationsRequestPayload;
+  variant: "grid" | "sidebar";
+}) {
+  const initialData = await getMovieRecommendationsForPage(payloadJson);
+  return (
+    <MovieRecommendationsClient
+      currentMovieSlug={payload.currentMovieSlug}
+      currentMovieTitle={payload.currentMovieTitle ?? ""}
+      categories={payload.categories}
+      countries={payload.countries}
+      primaryActor={payload.primaryActor}
+      primaryDirector={payload.primaryDirector}
+      year={payload.year}
+      type={payload.type}
+      tmdbId={payload.tmdbId ?? undefined}
+      tmdbType={payload.tmdbType}
+      hasMartialArts={payload.hasMartialArts}
+      initialData={initialData}
+      variant={variant}
+    />
+  );
 }
 
 export async function generateMetadata({
@@ -161,15 +196,14 @@ export default async function MovieDetail({
     tmdbType,
     hasMartialArts,
   };
-  const initialRecommendations = await getCachedMovieRecommendationsFast(recPayload, 120);
+  const recPayloadJson = JSON.stringify(recPayload);
 
   return (
-    <div className="page-cinema-container min-h-svh pb-0 lg:pb-0 w-full max-w-full overflow-x-clip">
+    <div className="page-cinema-container pb-0 lg:pb-0 w-full max-w-full overflow-x-clip">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <Navbar />
 
       <WatchController
         movieSlug={movie.slug}
@@ -370,21 +404,13 @@ export default async function MovieDetail({
                     id="section-recommendations"
                     className="scroll-mt-[116px] sm:scroll-mt-[124px] lg:hidden mt-6"
                   >
-                    <MovieRecommendationsClient
-                      currentMovieSlug={movie.slug}
-                      currentMovieTitle={title}
-                      categories={categoryList}
-                      countries={countryList}
-                      primaryActor={actorList[0]}
-                      primaryDirector={directorList[0]}
-                      year={movie.year}
-                      type={movie.type}
-                      tmdbId={tmdbId ?? undefined}
-                      tmdbType={tmdbType}
-                      hasMartialArts={hasMartialArts}
-                      initialData={initialRecommendations}
-                      variant="grid"
-                    />
+                    <Suspense fallback={<RecommendationSkeleton variant="grid" />}>
+                      <MovieRecommendationsAsync
+                        payloadJson={recPayloadJson}
+                        payload={recPayload}
+                        variant="grid"
+                      />
+                    </Suspense>
                   </div>
                 </>
               }
@@ -415,21 +441,13 @@ export default async function MovieDetail({
                     />
                   }
                   recommendations={
-                    <MovieRecommendationsClient
-                      currentMovieSlug={movie.slug}
-                      currentMovieTitle={title}
-                      categories={categoryList}
-                      countries={countryList}
-                      primaryActor={actorList[0]}
-                      primaryDirector={directorList[0]}
-                      year={movie.year}
-                      type={movie.type}
-                      tmdbId={tmdbId ?? undefined}
-                      tmdbType={tmdbType}
-                      hasMartialArts={hasMartialArts}
-                      initialData={initialRecommendations}
-                      variant="sidebar"
-                    />
+                    <Suspense fallback={<RecommendationSkeleton variant="sidebar" />}>
+                      <MovieRecommendationsAsync
+                        payloadJson={recPayloadJson}
+                        payload={recPayload}
+                        variant="sidebar"
+                      />
+                    </Suspense>
                   }
                 />
               }
@@ -437,8 +455,6 @@ export default async function MovieDetail({
           </div>
         </main>
       </WatchController>
-
-      <Footer />
     </div>
   );
 }

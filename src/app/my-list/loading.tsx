@@ -1,12 +1,9 @@
 import React from "react";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 import { GridSkeleton } from "@/components/ui/GridSkeleton";
 
 export default function MyListLoading() {
   return (
     <div className="bg-black min-h-svh text-white">
-      <Navbar />
       <main className="max-w-[1800px] mx-auto px-4 md:px-8 pt-24 sm:pt-28 pb-16 animate-pulse">
         {/* HEADER SKELETON */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6 border-b border-white/[0.08] pb-5">
@@ -31,7 +28,6 @@ export default function MyListLoading() {
           rounded="2xl"
         />
       </main>
-      <Footer />
     </div>
   );
 }

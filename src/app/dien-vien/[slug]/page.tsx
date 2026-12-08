@@ -79,8 +79,6 @@ import {
   Calendar,
   MapPin,
 } from "lucide-react";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 import {
   queryMoviesByActor,
   toVietnameseTitleCase,
@@ -392,8 +390,7 @@ export default async function ActorDetailPage({ params }: PageProps) {
   })();
 
   return (
-    <div className="min-h-svh bg-[#050505] text-zinc-100 flex flex-col selection:bg-netflix-red selection:text-white font-sans antialiased overflow-x-clip">
-      <Navbar />
+    <div className="flex-1 bg-[#050505] text-zinc-100 flex flex-col selection:bg-netflix-red selection:text-white font-sans antialiased overflow-x-clip">
 
       {/* AMBIENT GLOW */}
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-[1800px] h-[550px] bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(var(--accent-rgb),0.15),rgba(0,0,0,0))] pointer-events-none -z-10" />
@@ -546,8 +543,6 @@ export default async function ActorDetailPage({ params }: PageProps) {
         />
 
       </main>
-
-      <Footer />
     </div>
   );
 }

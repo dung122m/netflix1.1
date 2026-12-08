@@ -1,6 +1,4 @@
 import React, { cache } from "react";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 import { CollectionClientView } from "@/components/Collections/CollectionClientView";
 import { getPublicCollection } from "@/services/collectionService";
 
@@ -65,9 +63,8 @@ export default async function CollectionDetailPage({
   const collection = await getCachedPublicCollection(id, userId);
 
   return (
-    <div className="page-cinema-container min-h-svh flex flex-col justify-between bg-black text-white w-full max-w-full overflow-x-clip">
+    <div className="page-cinema-container flex-1 flex flex-col justify-between bg-black text-white w-full max-w-full overflow-x-clip">
       <div>
-        <Navbar />
         <main className="w-full">
           <CollectionClientView
             id={id}
@@ -76,7 +73,6 @@ export default async function CollectionDetailPage({
           />
         </main>
       </div>
-      <Footer />
     </div>
   );
 }

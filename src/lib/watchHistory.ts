@@ -1,4 +1,8 @@
-import { auth } from "./firebase";
+import {
+  getCurrentAuthUserSync,
+  getSyncedAuthInstance,
+  getOrLoadAuthInstance,
+} from "./authSessionState";
 import { getOrCreateAnonymousId } from "./analyticsClient";
 import { markEpisodeAsWatched, getWatchedEpisodes, extractEpisodeNumber } from "./episodeTracker";
 import { isFullEpisodeLabel } from "./formatEpisode";
@@ -124,7 +128,7 @@ export function getPendingHistoryItemsForUser(uid: string): WatchHistoryItem[] {
 
 function isPureGuestSession(): boolean {
   if (typeof window === "undefined") return false;
-  if (auth?.currentUser) return false;
+  if (getCurrentAuthUserSync()) return false;
   try {
     return !localStorage.getItem(CACHED_AUTH_USER_KEY);
   } catch {
@@ -399,7 +403,8 @@ export const saveEpisodeProgress = (
       markEpisodeAsWatched(movieSlug, episodeSlug);
 
       // Đẩy cập nhật tập đã xem lên Supabase ngay lập tức nếu user đã đăng nhập
-      if (auth?.currentUser && syncHandler) {
+      const activeUser = getCurrentAuthUserSync();
+      if (activeUser && syncHandler) {
         const currentList = getWatchHistory();
         const currentItem = currentList.find((i) => i.slug === movieSlug);
         if (currentItem) {
@@ -412,7 +417,7 @@ export const saveEpisodeProgress = (
             updatedAt: now,
             watchedEpisodes: getWatchedEpisodes(movieSlug),
           };
-          syncHandler.saveItem(auth.currentUser.uid, updatedItem, 30000);
+          syncHandler.saveItem(activeUser.uid, updatedItem, 30000);
         }
       }
     }
@@ -660,15 +665,16 @@ export const saveWatchHistory = (
     updateMemoryWatchHistory(updated);
     localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
     markSlugAsGuestOwned(newItem.slug);
+    const activeUser = getCurrentAuthUserSync();
     markHistorySlugPendingForUser(
-      auth?.currentUser?.uid || getCachedAuthUidForHistory(),
+      activeUser?.uid || getCachedAuthUidForHistory(),
       newItem.slug,
     );
     window.dispatchEvent(new CustomEvent("watch-history-updated"));
 
     // Tự động đẩy lên Cloud nếu người dùng đã đăng nhập Google (đã lưu trực tiếp vào watch_history)
-    if (auth?.currentUser) {
-      syncHandler?.saveItem(auth.currentUser.uid, newItem, 30000);
+    if (activeUser) {
+      syncHandler?.saveItem(activeUser.uid, newItem, 30000);
     } else {
       // Dành riêng cho khách vãng lai (Guest): Ghi nhận lượt xem qua anonymousId để phục vụ Trending cộng đồng
       try {
@@ -679,15 +685,18 @@ export const saveWatchHistory = (
           (async () => {
             const headers: Record<string, string> = { "Content-Type": "application/json" };
             let userId: string | undefined = undefined;
-            if (auth) {
-              if (!auth.currentUser && typeof auth.authStateReady === "function") {
+            const authInst =
+              getSyncedAuthInstance() ||
+              (getCachedAuthUidForHistory() ? await getOrLoadAuthInstance() : null);
+            if (authInst) {
+              if (!authInst.currentUser && typeof authInst.authStateReady === "function") {
                 await Promise.race([
-                  auth.authStateReady(),
+                  authInst.authStateReady(),
                   new Promise((resolve) => setTimeout(resolve, 2000)),
                 ]).catch(() => {});
               }
-              if (auth.currentUser) {
-                userId = auth.currentUser.uid;
+              if (authInst.currentUser) {
+                userId = authInst.currentUser.uid;
               }
             }
             // Nếu sau khi chờ authStateReady phát hiện đã đăng nhập -> chuyển sang syncHandler, không gọi record-view
@@ -864,8 +873,9 @@ export const saveWatchProgress = (
     updateMemoryWatchHistory(updated);
     localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
     markSlugAsGuestOwned(slug);
+    const progressAuthUser = getCurrentAuthUserSync();
     markHistorySlugPendingForUser(
-      auth?.currentUser?.uid || getCachedAuthUidForHistory(),
+      progressAuthUser?.uid || getCachedAuthUidForHistory(),
       slug,
     );
 
@@ -878,8 +888,8 @@ export const saveWatchProgress = (
     window.dispatchEvent(new CustomEvent("watch-history-updated"));
 
     // Tự động đồng bộ số phút lên Cloud nếu đã đăng nhập Google (debounce 150s + dirty check khi đang xem liên tục, gửi ngay khi pause/ended)
-    if (auth?.currentUser) {
-      syncHandler?.saveItem(auth.currentUser.uid, targetItem, 150000, { force: forceSync, isEnded });
+    if (progressAuthUser) {
+      syncHandler?.saveItem(progressAuthUser.uid, targetItem, 150000, { force: forceSync, isEnded });
     }
   } catch (error) {
     console.error("Lỗi lưu tiến trình xem:", error);
@@ -1001,8 +1011,9 @@ export async function autoHydrateWatchHistory(): Promise<void> {
       window.dispatchEvent(new CustomEvent("watch-history-updated"));
 
       // Đẩy metadata cập nhật lên Cloud trong 1 batch duy nhất nếu có auth
-      if (auth?.currentUser && changedItems.length > 0) {
-        syncHandler?.saveItemsBatch(auth.currentUser.uid, changedItems);
+      const hydrateAuthUser = getCurrentAuthUserSync();
+      if (hydrateAuthUser && changedItems.length > 0) {
+        syncHandler?.saveItemsBatch(hydrateAuthUser.uid, changedItems);
       }
     }
   } catch (err) {
@@ -1062,12 +1073,13 @@ export const removeWatchHistoryItem = (slug: string): void => {
     } catch {}
     window.dispatchEvent(new CustomEvent("watch-history-updated"));
 
-    const activeUid = auth?.currentUser?.uid || getCachedAuthUidForHistory();
+    const removeAuthUser = getCurrentAuthUserSync();
+    const activeUid = removeAuthUser?.uid || getCachedAuthUidForHistory();
     if (activeUid) {
       clearHistoryPendingSlugs(activeUid, [slug]);
     }
-    if (auth?.currentUser) {
-      syncHandler?.removeItem(auth.currentUser.uid, slug);
+    if (removeAuthUser) {
+      syncHandler?.removeItem(removeAuthUser.uid, slug);
     }
   } catch (error) {
     console.error("Lỗi xoá mục lịch sử:", error);
@@ -1113,8 +1125,9 @@ export const clearWatchHistory = (): void => {
     }
     window.dispatchEvent(new CustomEvent("watch-history-updated"));
 
-    if (auth?.currentUser) {
-      syncHandler?.clearAll(auth.currentUser.uid);
+    const clearAuthUser = getCurrentAuthUserSync();
+    if (clearAuthUser) {
+      syncHandler?.clearAll(clearAuthUser.uid);
     }
   } catch (error) {
     console.error("Lỗi xoá toàn bộ lịch sử:", error);

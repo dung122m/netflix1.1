@@ -173,12 +173,12 @@ function NavigationProgressBarInner() {
 
   return (
     <div
-      className="fixed top-0 left-0 right-0 z-[999999] pointer-events-none transition-opacity duration-300"
+      className="fixed top-[env(safe-area-inset-top,0px)] left-0 right-0 z-[999999] pointer-events-none transition-opacity duration-200"
       style={{ opacity: loading ? 1 : 0 }}
     >
       <div
-        className="h-[1.5px] sm:h-[2px] w-full bg-netflix-red transition-all duration-200 ease-out will-change-[width]"
-        style={{ width: `${progress}%` }}
+        className="h-[3px] sm:h-[2.5px] w-full origin-left bg-netflix-red shadow-[0_1px_4px_rgba(229,9,20,0.45)] transition-transform duration-200 ease-out will-change-transform"
+        style={{ transform: `scaleX(${Math.max(0, Math.min(1, progress / 100))})` }}
       />
     </div>
   );

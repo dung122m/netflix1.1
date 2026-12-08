@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { NotificationsClient } from "@/components/Notifications/NotificationsClient";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 
 export const metadata: Metadata = {
   title: "Thông Báo - Nanaflix",
@@ -11,8 +9,7 @@ export const metadata: Metadata = {
 
 export default function NotificationsPage() {
   return (
-    <div className="min-h-svh bg-black text-white flex flex-col selection:bg-netflix-red selection:text-white">
-      <Navbar />
+    <div className="flex-1 bg-black text-white flex flex-col selection:bg-netflix-red selection:text-white">
       <main className="flex-1 w-full pt-20 sm:pt-24 pb-16">
         <Suspense
           fallback={
@@ -25,7 +22,6 @@ export default function NotificationsPage() {
           <NotificationsClient />
         </Suspense>
       </main>
-      <Footer />
     </div>
   );
 }

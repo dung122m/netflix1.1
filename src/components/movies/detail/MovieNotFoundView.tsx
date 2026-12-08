@@ -1,12 +1,9 @@
 import Link from "next/link";
 import { Film, Home, Compass, AlertCircle } from "lucide-react";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 
 export function MovieNotFoundView() {
   return (
-    <div className="min-h-svh bg-black text-white flex flex-col justify-between selection:bg-netflix-red selection:text-white">
-      <Navbar />
+    <div className="flex-1 bg-black text-white flex flex-col justify-between selection:bg-netflix-red selection:text-white">
       <main className="flex-1 flex items-center justify-center px-4 py-20">
         <div className="max-w-md w-full text-center space-y-6 animate-in fade-in zoom-in-95 duration-300">
           {/* Glow Icon */}
@@ -46,7 +43,6 @@ export function MovieNotFoundView() {
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

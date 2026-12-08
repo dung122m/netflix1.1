@@ -29,7 +29,7 @@ const NavNotifications = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="h-8 w-8 sm:h-9 sm:w-9 min-h-[32px] min-w-[32px] sm:min-h-[36px] sm:min-w-[36px] rounded-full bg-white/[0.06] animate-pulse flex-shrink-0"
+        className="h-8 w-8 sm:h-9 sm:w-9 min-h-[32px] min-w-[32px] sm:min-h-[36px] sm:min-w-[36px] rounded-full bg-white/[0.06] flex-shrink-0"
         aria-hidden="true"
       />
     ),
@@ -143,6 +143,10 @@ const NavbarInner: React.FC = () => {
 
   const isSolidBackground = isMobileMenuOpen || showBackground || pathname !== "/";
 
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   return (
     <nav
       className={`nanaflix-navbar fixed top-0 left-0 right-0 w-full z-50 pt-[env(safe-area-inset-top,0px)] transition-[background-color,box-shadow] duration-300 ${
@@ -158,7 +162,6 @@ const NavbarInner: React.FC = () => {
         <div className="flex items-center gap-4 sm:gap-7 lg:gap-8 flex-shrink-0 min-w-0">
           <Link
             href="/"
-            prefetch={false}
             className="flex items-center group flex-shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black rounded-lg"
             aria-label="Nanaflix - Trang Chủ"
           >

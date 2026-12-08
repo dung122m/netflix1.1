@@ -1,7 +1,5 @@
 import { unstable_cache } from "next/cache";
 import { HeroFeatured } from "@/components/browse/HeroFeatured";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 import { ContinueWatchingRow } from "@/components/movies/ContinueWatchingRow";
 import { movieApi } from "@/services/movies/service";
 import { getTmdbRankedMovies, getTmdbBackdropUrl } from "@/services/tmdbService";
@@ -399,9 +397,7 @@ export default async function HomePage() {
       : undefined;
 
   return (
-    <div className="page-cinema-container min-h-svh pb-0 w-full max-w-full overflow-x-clip">
-      <Navbar />
-
+    <div className="page-cinema-container pb-0 w-full max-w-full overflow-x-clip">
       <main className="w-full">
         {/* 1. HERO SPOTLIGHT BANNER */}
         <HeroFeatured movies={compactHeroMovies} />
@@ -435,7 +431,6 @@ export default async function HomePage() {
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

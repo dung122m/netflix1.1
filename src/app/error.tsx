@@ -3,8 +3,6 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 
 export default function GlobalError({
   error,
@@ -18,8 +16,7 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <div className="min-h-svh bg-black text-white flex flex-col justify-between selection:bg-netflix-red selection:text-white">
-      <Navbar />
+    <div className="flex-1 bg-black text-white flex flex-col justify-between selection:bg-netflix-red selection:text-white">
       <main className="flex-1 flex items-center justify-center px-4 py-24">
         <div className="max-w-md w-full text-center space-y-6 animate-in fade-in zoom-in-95 duration-300">
           <div className="relative mx-auto w-24 h-24 rounded-3xl bg-amber-500/10 flex items-center justify-center text-amber-500 shadow-xl shadow-black/80">
@@ -58,7 +55,6 @@ export default function GlobalError({
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

@@ -1,4 +1,8 @@
-import { auth } from "./firebase";
+import {
+  getCurrentAuthUserSync,
+  getSyncedAuthInstance,
+  getOrLoadAuthInstance,
+} from "./authSessionState";
 
 export type WatchlistSyncHandler = {
   saveItem: (uid: string, item: WatchlistItem) => Promise<boolean> | boolean | void;
@@ -257,7 +261,7 @@ export function setAuthUserProviderForTest(provider: (() => { uid: string } | nu
 
 function getCurrentAuthUser(): { uid: string } | null {
   if (customAuthUserProvider) return customAuthUserProvider();
-  return auth?.currentUser || null;
+  return getCurrentAuthUserSync();
 }
 
 async function resolveAuthenticatedUser(): Promise<{ uid: string } | null> {
@@ -265,13 +269,14 @@ async function resolveAuthenticatedUser(): Promise<{ uid: string } | null> {
   if (syncUser) return syncUser;
   if (customAuthUserProvider) return null;
   if (!getCachedAuthUid()) return null;
-  if (auth && typeof auth.authStateReady === "function") {
+  const authInst = getSyncedAuthInstance() || (await getOrLoadAuthInstance());
+  if (authInst && typeof authInst.authStateReady === "function") {
     await Promise.race([
-      auth.authStateReady(),
+      authInst.authStateReady(),
       new Promise((resolve) => setTimeout(resolve, 2500)),
     ]).catch(() => {});
   }
-  return auth?.currentUser || null;
+  return authInst?.currentUser || getCurrentAuthUserSync();
 }
 
 let mutationSeq = 0;

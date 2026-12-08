@@ -9,7 +9,8 @@ import React, {
   useRef,
 } from "react";
 import type { User } from "firebase/auth";
-import { isFirebaseConfigured } from "@/lib/firebase";
+import { isFirebaseConfigured } from "@/lib/firebaseConfig";
+import { setActiveAuthUserSnapshot } from "@/lib/authSessionState";
 
 type LoadedFirebaseAuth = {
   auth: import("firebase/auth").Auth | null;
@@ -226,6 +227,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           prevUid = nextUid;
 
           setUser(currentUser);
+          setActiveAuthUserSnapshot(currentUser ? { uid: currentUser.uid } : null);
           if (currentUser) {
             const cached: CachedAuthUser = {
               uid: currentUser.uid,
@@ -395,6 +397,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           photoURL: res.user.photoURL,
         };
         setUser(res.user);
+        setActiveAuthUserSnapshot({ uid: res.user.uid });
         setCachedUser(cached);
         setCachedAuthUser(cached);
         try {
@@ -449,6 +452,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       const prevUid = auth.currentUser?.uid || getCachedAuthUser()?.uid || null;
       await signOut(auth);
       setUser(null);
+      setActiveAuthUserSnapshot(null);
       setCachedUser(null);
       setCachedAuthUser(null);
       // Trả máy tính về trạng thái sạch cho người tiếp theo, không lo lẫn lộn tài khoản

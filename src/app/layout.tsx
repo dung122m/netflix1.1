@@ -12,6 +12,8 @@ import { InstallPwaBanner } from "@/components/layout/InstallPwaBanner";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { AuthProvider } from "@/context/AuthContext";
 import { NavigationProgressBar } from "@/components/layout/NavigationProgressBar";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
 
 const beVietnamPro = Be_Vietnam_Pro({
   weight: ["400", "500", "600", "700"],
@@ -194,9 +196,15 @@ export default function RootLayout({
           {/* Thanh chỉ báo tải trang toàn cục mượt mà (Top Progress Bar) */}
           <NavigationProgressBar />
 
+          {/* Thanh điều hướng cố định toàn cục (Persistent Navbar — không unmount khi chuyển trang) */}
+          <Navbar />
+
           <SmoothScroll>
             <div className="pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0 min-h-svh flex flex-col" suppressHydrationWarning>
-              {children}
+              <div className="flex-1 flex flex-col">
+                {children}
+              </div>
+              <Footer />
             </div>
           </SmoothScroll>
 
