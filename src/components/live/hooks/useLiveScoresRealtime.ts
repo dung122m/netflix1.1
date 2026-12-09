@@ -75,10 +75,15 @@ export function useLiveScoresRealtime({
   );
 
   useEffect(() => {
-    if (initialMatches.length > 0) {
+    if (initialMatches.length === 0) return;
+    const isInitialStale = shouldRefreshLiveMatchesOnMount({
+      matches: initialMatches,
+      updatedAt: initialUpdatedAt,
+    });
+    if (!isInitialStale) {
       setLiveMatches(initialMatches);
     }
-  }, [initialMatches]);
+  }, [initialMatches, initialUpdatedAt]);
 
   const parsedInitialUpdatedAt = initialUpdatedAt ? Date.parse(initialUpdatedAt) : NaN;
   const isMatchesFetchingRef = useRef(false);
@@ -92,6 +97,7 @@ export function useLiveScoresRealtime({
   initialUpdatedAtRef.current = initialUpdatedAt;
   const liveMatchesRef = useRef(liveMatches);
   liveMatchesRef.current = liveMatches;
+  const staleFallbackMatchesRef = useRef<FootballMatch[]>([]);
 
   // Tự động làm mới ngay nếu snapshot SSR bị rỗng/stale, và định kỳ mỗi 5 phút
   useEffect(() => {
@@ -104,7 +110,7 @@ export function useLiveScoresRealtime({
     const abortController = new AbortController();
     let emptyRetryTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const refreshMatches = async (retryAttempt = 0) => {
+    const refreshMatches = async (retryAttempt = 0, forceNoStore = false) => {
       if (typeof document !== "undefined" && document.hidden) {
         if (isEffectActive) setIsMatchesRefreshing(false);
         return;
@@ -122,7 +128,7 @@ export function useLiveScoresRealtime({
 
         const isColdStartEmpty = liveMatchesRef.current.length === 0;
         const res = await fetch("/api/live-football/matches", {
-          ...(isColdStartEmpty ? { cache: "no-store" as const } : {}),
+          ...(isColdStartEmpty || forceNoStore ? { cache: "no-store" as const } : {}),
           signal,
         });
         lastFetchedMatchesTimeRef.current = Date.now();
@@ -135,11 +141,19 @@ export function useLiveScoresRealtime({
             json.data.matches.length > 0
           ) {
             gotMatches = true;
+            staleFallbackMatchesRef.current = [];
             setLiveMatches(json.data.matches);
           }
         }
       } catch {
-        // Giữ nguyên dữ liệu cũ nếu fetch thất bại hoặc bị hủy
+        // Chỉ khôi phục snapshot cũ nếu fetch thất bại do lỗi mạng và hiện không có trận nào hiển thị
+        if (
+          isEffectActive &&
+          liveMatchesRef.current.length === 0 &&
+          staleFallbackMatchesRef.current.length > 0
+        ) {
+          setLiveMatches(staleFallbackMatchesRef.current);
+        }
       } finally {
         isMatchesFetchingRef.current = false;
         const shouldRetryColdStart =
@@ -152,7 +166,7 @@ export function useLiveScoresRealtime({
         if (shouldRetryColdStart) {
           emptyRetryTimer = setTimeout(() => {
             if (isEffectActive) {
-              void refreshMatches(retryAttempt + 1);
+              void refreshMatches(retryAttempt + 1, forceNoStore);
             }
           }, 1500);
         } else if (isEffectActive) {
@@ -163,14 +177,25 @@ export function useLiveScoresRealtime({
 
     wasActiveMatchesRef.current = true;
 
+    const latestFetchedIso =
+      lastFetchedMatchesTimeRef.current > 0
+        ? new Date(lastFetchedMatchesTimeRef.current).toISOString()
+        : initialUpdatedAtRef.current;
+
     const needsImmediateRefresh = shouldRefreshLiveMatchesOnMount({
       matches: liveMatchesRef.current,
-      updatedAt: initialUpdatedAtRef.current,
+      updatedAt: latestFetchedIso,
     });
 
     let initialDelay: ReturnType<typeof setTimeout> | null = null;
     if (needsImmediateRefresh) {
-      void refreshMatches(0);
+      // Tránh nháy hiển thị danh sách trận cũ từ Router Cache/ISR trong lúc đang tải danh sách mới
+      if (liveMatchesRef.current.length > 0) {
+        staleFallbackMatchesRef.current = liveMatchesRef.current;
+        setLiveMatches([]);
+      }
+      setIsMatchesRefreshing(true);
+      void refreshMatches(0, true);
     } else {
       setIsMatchesRefreshing(false);
       initialDelay = setTimeout(() => {

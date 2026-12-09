@@ -35,8 +35,9 @@ export const metadata: Metadata = {
   },
 };
 
-// Cache Edge CDN & ISR 2 phút trên SSR (client useLiveScoresRealtime tự động làm mới ngay nếu snapshot bị stale)
-export const revalidate = 120;
+// Luôn render động trên server (kèm <Suspense fallback={<LiveHubSkeleton />}> ở dưới để flush shell tức thì):
+// tránh Next.js prerender tĩnh / ISR SWR trả lại snapshot trận cũ từ lúc build hoặc nhiều giờ trước.
+export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 // Server streaming component: Shell được flush ngay lập tức về browser

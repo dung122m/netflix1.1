@@ -1407,7 +1407,7 @@ interface HailabDetailResponse {
 export async function fetchHailabStreams(now: number = Date.now()): Promise<RawStreamItem[]> {
   try {
     const res = await fetch("https://livesport.hailab.cloud", {
-      next: { revalidate: 120 },
+      cache: "no-store",
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -1490,7 +1490,7 @@ export async function fetchHailabStreams(now: number = Date.now()): Promise<RawS
         const detailRes = await fetch(
           `https://livesport.hailab.cloud/iptv_channel_contents.php?id=${encodeURIComponent(candidate.channel.id)}`,
           {
-            next: { revalidate: 120 },
+            cache: "no-store",
             headers: {
               "User-Agent":
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -1582,7 +1582,7 @@ let memoryCache: {
   staleUntil: number;
 } | null = null;
 let inFlightFetch: Promise<LiveFootballData> | null = null;
-const FOOTBALL_REDIS_KEY = "live:football:matches:v11";
+const FOOTBALL_REDIS_KEY = "live:football:matches:v12";
 const FOOTBALL_REDIS_TTL = 300; // 5 phút: cân bằng giữa cập nhật trận/link mới và tiết kiệm CPU Vercel (tỷ số & phút chạy realtime trực tiếp qua ESPN CDN)
 
 function updateMemoryCacheFromSnapshot(snapshot: LiveFootballData, now: number): void {
@@ -1712,7 +1712,7 @@ try {
             }
             return data;
           },
-          ["nanaflix-live-football-matches-v12"],
+          ["nanaflix-live-football-matches-v13"],
           { revalidate: 300, tags: ["live-football"] }
         )
       : null;
@@ -1780,12 +1780,6 @@ export const liveFootballService = {
 
   revalidateFootballMatches: async () => {
     if (inFlightFetch) return;
-    if (getCachedFootballDataWithNext) {
-      try {
-        await getCachedFootballDataWithNext();
-        return;
-      } catch {}
-    }
     inFlightFetch = liveFootballService.fetchAndCacheMatchesInternal();
     try {
       await inFlightFetch;
