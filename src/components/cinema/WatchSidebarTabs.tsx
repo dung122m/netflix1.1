@@ -40,19 +40,22 @@ export function WatchSidebarTabs({
     );
   }
 
+  const getTabButtonClass = (isActive: boolean) =>
+    `flex-1 min-w-0 min-h-9 flex items-center justify-center gap-2 py-1.5 px-2.5 rounded-xl text-xs transition-colors cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+      isActive
+        ? "bg-white/[0.12] text-white font-semibold"
+        : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
+    }`;
+
   // VỚI PHIM BỘ: 2 tab dùng chung 1 khung duy nhất, chiều cao vừa vặn hoàn hảo màn hình laptop & desktop
   return (
     <div className="rounded-xl bg-zinc-900/60 p-2.5 sm:p-3 flex flex-col h-[calc(100svh-84px)] max-h-[calc(100svh-84px)] overflow-hidden">
       {/* 1. THANH CHUYỂN ĐỔI HAI TAB SIDEBAR (TẬP PHIM / PHIM TƯƠNG TỰ) - TINH GỌN CHIỀU CAO */}
-      <div className="flex items-center gap-1 p-1 bg-zinc-950/90 rounded-2xl mb-1.5 flex-shrink-0">
+      <div className="flex items-stretch gap-1 p-1 bg-zinc-950/90 rounded-2xl mb-1.5 flex-shrink-0">
         <button
           type="button"
           onClick={() => setActiveTab("episodes")}
-          className={`flex-1 flex items-center justify-center gap-2 py-1.5 px-2.5 rounded-xl text-xs transition-colors cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
-            activeTab === "episodes"
-              ? "bg-white/[0.12] text-white font-semibold"
-              : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
-          }`}
+          className={getTabButtonClass(activeTab === "episodes")}
         >
           <span>Tập phim</span>
           {episodeCountBadge}
@@ -61,11 +64,7 @@ export function WatchSidebarTabs({
         <button
           type="button"
           onClick={() => setActiveTab("recommendations")}
-          className={`flex-1 flex items-center justify-center py-1.5 px-2.5 rounded-xl text-xs transition-colors cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
-            activeTab === "recommendations"
-              ? "bg-white/[0.12] text-white font-semibold"
-              : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
-          }`}
+          className={getTabButtonClass(activeTab === "recommendations")}
         >
           <span>Phim tương tự</span>
         </button>
