@@ -922,8 +922,10 @@
   transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms ease, filter 200ms ease !important;
 }
 
+/* Không dùng contain: layout / paint trên wrapper cấp trang vì sẽ biến nó thành containing block
+   và khóa mọi phần tử position: fixed bên trong (sticky player mobile, fullscreen, bottom sheet) */
 .page-cinema-container {
-  contain: layout style;
+  contain: style;
 }
 
 /* Điều chỉnh vị trí sticky của CinemaPlayer và MobileMovieNav trên mobile */
