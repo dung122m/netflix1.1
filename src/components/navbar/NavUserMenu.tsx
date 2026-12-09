@@ -102,12 +102,7 @@ export const NavUserMenu: React.FC<NavUserMenuProps> = React.memo(function NavUs
     return (
       <div className="hidden sm:inline-flex items-center flex-shrink-0">
         <Tooltip
-          content={
-            <div className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-              <span>Đăng nhập để lưu lịch sử, danh sách và bình luận</span>
-            </div>
-          }
+          content="Lưu lịch sử & danh sách"
           side="bottom"
           align="end"
         >
@@ -115,7 +110,7 @@ export const NavUserMenu: React.FC<NavUserMenuProps> = React.memo(function NavUs
             type="button"
             onClick={onOpenAuthModal}
             aria-label="Đăng nhập tài khoản"
-            className="inline-flex items-center gap-1.5 h-8 sm:h-[34px] px-3 rounded-full bg-white hover:bg-zinc-100 active:scale-[0.98] hover:-translate-y-0.5 active:translate-y-0 text-zinc-950 text-xs font-bold transition-all duration-200 shadow-md shadow-white/10 hover:shadow-lg hover:shadow-white/20 cursor-pointer flex-shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+            className="inline-flex items-center gap-1.5 h-8 sm:h-[34px] px-3 rounded-full bg-white hover:bg-zinc-100 active:scale-[0.98] text-zinc-950 text-xs font-bold transition-[background-color,transform,box-shadow] duration-150 shadow-md shadow-white/10 hover:shadow-lg hover:shadow-white/20 cursor-pointer flex-shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
           >
             <svg className="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 24 24" aria-hidden="true">
               <path
