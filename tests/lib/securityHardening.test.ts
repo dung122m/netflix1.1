@@ -54,7 +54,7 @@ import {
   logSecurityEvent,
 } from "@/lib/securityLogger";
 
-import { proxy, checkOriginProtection } from "@/proxy";
+import { proxy, checkOriginProtection, normalizeClientIpSubnet } from "@/proxy";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
@@ -2305,6 +2305,61 @@ describe("Remediation Acceptance Suite (B1, B2, B3, B4)", () => {
     });
   });
 });
+
+describe("Edge Subnet Normalization & Bot Blocking (src/proxy.ts)", () => {
+  it("normalizes IPv4 to /24 and IPv6 to /48 so rotating subnet botnets share one rate-limit bucket", () => {
+    assert.strictEqual(normalizeClientIpSubnet("222.141.5.20"), "v4:222.141.5");
+    assert.strictEqual(normalizeClientIpSubnet("222.141.5.81"), "v4:222.141.5");
+    assert.strictEqual(normalizeClientIpSubnet("::ffff:111.225.214.152"), "v4:111.225.214");
+    assert.strictEqual(normalizeClientIpSubnet("2001:ee0:5203:a10:30bf:7774:a67c:f2e2"), "v6:2001:ee0:5203");
+    assert.strictEqual(normalizeClientIpSubnet("unknown"), "unknown");
+  });
+
+  it("blocks Baiduspider, HeadlessChrome, Playwright, generic bots, and CN/RU cf-ipcountry", () => {
+    const blockedUas = [
+      "Mozilla/5.0 (compatible; Baiduspider/2.0; +http://www.baidu.com/search/spider.html)",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/120.0.0.0 Safari/537.36",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Playwright/1.42.0",
+      "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)",
+      "python-httpx/0.27.0",
+    ];
+    for (const ua of blockedUas) {
+      const res = proxy(
+        new NextRequest("https://nanaflix.asia/movies/test-movie", {
+          headers: { "user-agent": ua },
+        })
+      );
+      assert.strictEqual(res.status, 403, `Expected 403 for UA: ${ua}`);
+    }
+
+    const cnRes = proxy(
+      new NextRequest("https://nanaflix.asia/movies/test-movie", {
+        headers: {
+          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0",
+          "cf-ipcountry": "CN",
+        },
+      })
+    );
+    assert.strictEqual(cnRes.status, 403, "CN traffic must be blocked with 403 at Edge");
+
+    for (const restrictedPath of [
+      "https://nanaflix.asia/api/movies/recommendations?slug=test",
+      "https://nanaflix.asia/dien-vien/tran-thanh",
+      "https://nanaflix.asia/live",
+      "https://nanaflix.asia/browse",
+    ]) {
+      const googleRes = proxy(
+        new NextRequest(restrictedPath, {
+          headers: {
+            "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+          },
+        })
+      );
+      assert.strictEqual(googleRes.status, 403, `Search bots must be blocked on ${restrictedPath}`);
+    }
+  });
+});
+
 
 
 

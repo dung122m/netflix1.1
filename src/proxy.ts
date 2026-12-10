@@ -43,6 +43,11 @@ const AGGRESSIVE_SCRAPER_USER_AGENTS = [
   /amazonbot/i,
   /bytespider/i,
   /petalbot/i,
+  /baiduspider/i,
+  /sogou/i,
+  /yisouspider/i,
+  /360spider/i,
+  /yandex/i,
   /ahrefsbot/i,
   /semrushbot/i,
   /dotbot/i,
@@ -56,13 +61,26 @@ const AGGRESSIVE_SCRAPER_USER_AGENTS = [
   /ccbot/i,
   /python-requests/i,
   /python-urllib/i,
+  /python/i,
+  /httpx/i,
   /scrapy/i,
   /aiohttp/i,
   /go-http-client/i,
   /node-fetch/i,
+  /undici/i,
   /axios/i,
   /curl\//i,
   /wget\//i,
+  /okhttp/i,
+  /java\//i,
+  /reqwest/i,
+  /libwww-perl/i,
+  /guzzlehttp/i,
+  /postmanruntime/i,
+  /insomnia/i,
+  /httpie/i,
+  /headless/i,
+  /playwright/i,
   /phantomjs/i,
   /selenium/i,
   /puppeteer/i,
@@ -70,6 +88,9 @@ const AGGRESSIVE_SCRAPER_USER_AGENTS = [
   /ia_archiver/i,
   /archive\.org_bot/i,
 ];
+
+// Các quốc gia nguồn botnet cào dữ liệu chính trong log Cloudflare (chặn trực tiếp tại Edge)
+const BLOCKED_EDGE_COUNTRIES = new Set(["CN", "RU", "BY", "KP"]);
 
 // In-Memory Multi-Tier Edge Rate Limiter (Bảo vệ toàn diện, 0 Redis commands)
 interface EdgeRateLimitRecord {
@@ -88,29 +109,40 @@ interface EdgeTierRule {
 
 /**
  * Chuẩn hóa IP Subnet:
- * - IPv4: giữ nguyên
+ * - IPv4: chuẩn hóa về dải /24 (3 octet đầu, vd: 222.141.5.0/24) để chặn botnet xoay IP trong cùng dải ISP.
  * - IPv6: chuẩn hóa lấy 3 nhóm hex đầu (prefix /48) để gom cụm các botnet/crawler
- *   tự động xoay hàng ngàn địa chỉ IPv6 con trong cùng một hạ tầng datacenter (như Meta/AWS).
+ *   tự động xoay hàng ngàn địa chỉ IPv6 con trong cùng một hạ tầng datacenter.
  */
-function normalizeClientIpSubnet(ip: string): string {
+export function normalizeClientIpSubnet(ip: string): string {
   if (!ip || ip === "unknown") return "unknown";
-  const clean = ip.trim().toLowerCase();
+  let clean = ip.trim().toLowerCase();
+  if (clean.startsWith("::ffff:")) {
+    clean = clean.slice(7);
+  }
   if (clean.includes(":")) {
     const blocks = clean.split(":").filter(Boolean);
     if (blocks.length >= 3) {
-      return blocks.slice(0, 3).join(":");
+      return `v6:${blocks.slice(0, 3).join(":")}`;
     }
     return clean;
+  }
+  const octets = clean.split(".");
+  if (octets.length === 4 && octets.every((o) => /^\d+$/.test(o))) {
+    return `v4:${octets[0]}.${octets[1]}.${octets[2]}`;
   }
   return clean;
 }
 
 const EDGE_TIER_RULES: EdgeTierRule[] = [
-  { prefix: "/dien-vien/", name: "trang diễn viên", maxRequests: 60, windowMs: 10_000 },
-  { prefix: "/movies/", name: "trang phim", maxRequests: 60, windowMs: 10_000 },
-  { prefix: "/browse", name: "trang khám phá", maxRequests: 60, windowMs: 10_000 },
-  { prefix: "/api/search-suggest", name: "gợi ý tìm kiếm", maxRequests: 60, windowMs: 10_000 },
-  { prefix: "/api/recommendations/for-you", name: "gợi ý phim", maxRequests: 40, windowMs: 10_000 },
+  { prefix: "/api/movies/recommendations", name: "đề xuất phim", maxRequests: 12, windowMs: 10_000 },
+  { prefix: "/api/recommendations/for-you", name: "gợi ý phim", maxRequests: 12, windowMs: 10_000 },
+  { prefix: "/api/comments", name: "bình luận", maxRequests: 20, windowMs: 10_000 },
+  { prefix: "/api/record-view", name: "lịch sử xem", maxRequests: 10, windowMs: 10_000 },
+  { prefix: "/api/search-suggest", name: "gợi ý tìm kiếm", maxRequests: 30, windowMs: 10_000 },
+  { prefix: "/dien-vien/", name: "trang diễn viên", maxRequests: 15, windowMs: 10_000 },
+  { prefix: "/movies/", name: "trang phim", maxRequests: 25, windowMs: 10_000 },
+  { prefix: "/browse", name: "trang khám phá", maxRequests: 20, windowMs: 10_000 },
+  { prefix: "/live", name: "trang trực tiếp", maxRequests: 20, windowMs: 10_000 },
 ];
 
 // Danh sách các đường dẫn dò quét lỗ hổng phổ biến của botnet
@@ -297,22 +329,48 @@ export function proxy(req: NextRequest) {
     }
   }
 
-  // 3.2 Chặn tuyệt đối mọi bot tìm kiếm / crawler cào vào trang duyệt phim & bộ lọc (/browse)
-  // Vì người dùng không cần SEO tự nhiên và /browse có hàng ngàn tổ hợp query làm hao tốn Serverless / Redis
-  const isSearchBot = /googlebot|bingbot|yandex|baiduspider|duckduckbot|slurp|crawler|spider/i.test(userAgent);
-  if (isSearchBot && pathname.startsWith("/browse")) {
-    console.warn(`[BROWSE_BLOCKED_BOT] ip=${clientIp} ua="${userAgent.slice(0, 100)}" url="${pathname}${req.nextUrl.search}"`);
-    return new NextResponse("Forbidden - Bot crawling on browse filters is disallowed", {
+  // 3.1.1 Chặn các quốc gia botnet cào dữ liệu (cf-ipcountry) ngay tại Edge
+  const cfCountry = (req.headers.get("cf-ipcountry") || "").trim().toUpperCase();
+  if (cfCountry && BLOCKED_EDGE_COUNTRIES.has(cfCountry)) {
+    return new NextResponse("Forbidden Access", {
       status: 403,
       headers: {
         "X-Content-Type-Options": "nosniff",
         "X-Request-Id": requestId,
+        "Cache-Control": "private, no-store",
       },
     });
   }
 
-  if (pathname.startsWith("/browse")) {
-    console.info(`[BROWSE_ACCESS] ip=${clientIp} ua="${userAgent.slice(0, 100)}" url="${pathname}${req.nextUrl.search}"`);
+  // 3.2 Chặn tuyệt đối các bot/crawler lạ và chặn search bot vào /browse, /dien-vien/, /live, /api/*
+  const isSearchBot = /googlebot|bingbot|duckduckbot|slurp/i.test(userAgent);
+  const isGenericBot = /bot\b|crawler\b|spider\b|scraper\b|archiver\b|fetcher\b|\b(uptime|monitor)\b/i.test(userAgent);
+  if (isGenericBot && !isSearchBot) {
+    return new NextResponse("Forbidden Access - Bots Disallowed", {
+      status: 403,
+      headers: {
+        "X-Content-Type-Options": "nosniff",
+        "X-Request-Id": requestId,
+        "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
+      },
+    });
+  }
+
+  if (
+    isSearchBot &&
+    (pathname.startsWith("/browse") ||
+      pathname.startsWith("/api/") ||
+      pathname.startsWith("/dien-vien/") ||
+      pathname.startsWith("/live"))
+  ) {
+    return new NextResponse("Forbidden - Bot crawling on browse/api routes is disallowed", {
+      status: 403,
+      headers: {
+        "X-Content-Type-Options": "nosniff",
+        "X-Request-Id": requestId,
+        "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
+      },
+    });
   }
 
 
@@ -414,17 +472,20 @@ export function proxy(req: NextRequest) {
     req.headers.get("x-nextjs-data") === "1" ||
     req.nextUrl.searchParams.has("_rsc");
 
-  if (!isSearchBot && !isLoopback && !isDev && !isTest && !isPrefetch) {
+  if (!isSearchBot && !isLoopback && !isDev && !isTest) {
     const matchedTier = EDGE_TIER_RULES.find((tier) => pathname.startsWith(tier.prefix));
     if (matchedTier) {
+      const isApiRoute = pathname.startsWith("/api/");
+      const effectiveLimit =
+        isPrefetch && !isApiRoute ? matchedTier.maxRequests * 2 : matchedTier.maxRequests;
       const ipSubnet = normalizeClientIpSubnet(clientIp);
-      const rlKey = `${ipSubnet}:${matchedTier.prefix}`;
+      const rlKey = `${ipSubnet}:${matchedTier.prefix}${isPrefetch && !isApiRoute ? ":pf" : ""}`;
       const now = Date.now();
       const record = EDGE_RATE_LIMIT_STORE.get(rlKey);
 
       if (record && record.resetAt > now) {
         record.count++;
-        if (record.count > matchedTier.maxRequests) {
+        if (record.count > effectiveLimit) {
           return new NextResponse(
             JSON.stringify({
               error: "Too Many Requests",
@@ -488,6 +549,18 @@ export function proxy(req: NextRequest) {
     response.headers.set("CDN-Cache-Control", "public, s-maxage=1800, stale-while-revalidate=3600");
     response.headers.set("Vercel-CDN-Cache-Control", "max-age=1800, stale-while-revalidate=3600");
     response.headers.set("Cloudflare-CDN-Cache-Control", "public, max-age=1800, stale-while-revalidate=3600");
+    response.headers.append("Vary", "RSC, Next-Router-State-Tree, Next-Url");
+  } else if (pathname.startsWith("/dien-vien/") && method === "GET") {
+    response.headers.set("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");
+    response.headers.set("CDN-Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");
+    response.headers.set("Vercel-CDN-Cache-Control", "max-age=86400, stale-while-revalidate=604800");
+    response.headers.set("Cloudflare-CDN-Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
+    response.headers.append("Vary", "RSC, Next-Router-State-Tree, Next-Url");
+  } else if (pathname === "/live" && method === "GET") {
+    response.headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=120");
+    response.headers.set("CDN-Cache-Control", "public, s-maxage=60, stale-while-revalidate=120");
+    response.headers.set("Vercel-CDN-Cache-Control", "max-age=60, stale-while-revalidate=120");
+    response.headers.set("Cloudflare-CDN-Cache-Control", "public, max-age=60, stale-while-revalidate=120");
     response.headers.append("Vary", "RSC, Next-Router-State-Tree, Next-Url");
   }
 
