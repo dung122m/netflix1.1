@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { recordMovieViewSupabase } from "@/services/communityWatchService";
+import { NO_CACHE_HEADERS } from "@/lib/cacheHeaders";
 import {
   enforceRateLimit,
   buildRateLimitResponse,
@@ -22,11 +23,23 @@ export async function POST(req: NextRequest) {
       return buildRateLimitResponse(rateLimit, "Too many record view requests. Please try again later.");
     }
 
+    // 2. Bắt buộc xác thực đăng nhập phía Server: khóa hoàn toàn khách vãng lai/bot ghi vào Supabase
+    const auth = await verifyServerAuth(req);
+    if (!auth.isAuthenticated || !auth.userId) {
+      return NextResponse.json(
+        { success: false, error: "Authentication required" },
+        { status: 401, headers: NO_CACHE_HEADERS }
+      );
+    }
+
     let body: Record<string, unknown> | null = null;
     try {
       body = await req.json();
     } catch {
-      return NextResponse.json({ success: false, error: "Invalid JSON body" }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: "Invalid JSON body" },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      );
     }
     const {
       slug,
@@ -36,7 +49,6 @@ export async function POST(req: NextRequest) {
       year,
       quality,
       category,
-      anonymousId: bodyAnonId,
     } = (body || {}) as {
       slug?: string;
       title?: string;
@@ -45,29 +57,17 @@ export async function POST(req: NextRequest) {
       year?: string | number;
       quality?: string;
       category?: string;
-      anonymousId?: string;
     };
 
     if (!slug || typeof slug !== "string") {
-      return NextResponse.json({ success: false, error: "Thiếu slug phim" }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: "Thiếu slug phim" },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      );
     }
 
     const cleanSlug = slug.trim();
-
-    // 2. Xác thực danh tính phía Server: ưu tiên userId khi đã đăng nhập, tuyệt đối không fallback sang anonymousId khi đã xác thực
-    const auth = await verifyServerAuth(req);
-    const cookieAnonId = req.cookies.get("nanaflix_anon_id")?.value;
-    const isValidAnon = (id: unknown): id is string => typeof id === "string" && /^anon_[a-zA-Z0-9_-]{8,64}$/.test(id);
-
-    let verifiedUserId: string | undefined;
-    let verifiedAnonymousId: string | undefined;
-
-    if (auth.isAuthenticated && auth.userId) {
-      verifiedUserId = auth.userId;
-      verifiedAnonymousId = undefined; // Khi đã đăng nhập, tuyệt đối không dùng Guest identity
-    } else {
-      verifiedAnonymousId = isValidAnon(bodyAnonId) ? bodyAnonId : (isValidAnon(cookieAnonId) ? cookieAnonId : undefined);
-    }
+    const verifiedUserId = auth.userId;
 
     // 3. Ghi nhận lịch sử xem cá nhân vào Supabase sau khi response đã trả về
     // Dùng after() để DB write không blocking response → giảm Active CPU từ ~1.84s → ~200ms
@@ -80,7 +80,6 @@ export async function POST(req: NextRequest) {
       quality,
       category,
       userId: verifiedUserId,
-      anonymousId: verifiedAnonymousId,
     };
 
     after(async () => {
@@ -89,12 +88,12 @@ export async function POST(req: NextRequest) {
       });
     });
 
-    // Không xóa cache Trending trên mỗi lượt xem (tránh gây bão Redis DEL và tái tạo cache liên tục)
-    // Dữ liệu Trending được làm mới định kỳ có kiểm soát theo TTL 15 phút
-
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true }, { headers: NO_CACHE_HEADERS });
   } catch (err) {
     console.warn("[record-view API] Lỗi:", err);
-    return NextResponse.json({ success: false, error: "Internal error" }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: "Internal error" },
+      { status: 500, headers: NO_CACHE_HEADERS }
+    );
   }
 }

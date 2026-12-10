@@ -3,7 +3,6 @@ import {
   getSyncedAuthInstance,
   getOrLoadAuthInstance,
 } from "./authSessionState";
-import { getOrCreateAnonymousId } from "./analyticsClient";
 import { markEpisodeAsWatched, getWatchedEpisodes, extractEpisodeNumber } from "./episodeTracker";
 import { isFullEpisodeLabel } from "./formatEpisode";
 
@@ -173,9 +172,6 @@ export function getGuestOwnedWatchHistoryItems(): WatchHistoryItem[] {
   if (guestSlugs.size === 0) return [];
   return getWatchHistory().filter((item) => item.slug && guestSlugs.has(item.slug));
 }
-
-// Client-side debounce map to prevent rapid duplicate record-view calls on component re-renders
-const clientViewThrottleMap = new Map<string, number>();
 
 // Module-level in-memory cache tránh parse JSON lặp lại mỗi khi đọc lịch sử xem
 const EMPTY_WATCH_HISTORY: WatchHistoryItem[] = [];
@@ -675,60 +671,24 @@ export const saveWatchHistory = (
     // Tự động đẩy lên Cloud nếu người dùng đã đăng nhập Google (đã lưu trực tiếp vào watch_history)
     if (activeUser) {
       syncHandler?.saveItem(activeUser.uid, newItem, 30000);
-    } else {
-      // Dành riêng cho khách vãng lai (Guest): Ghi nhận lượt xem qua anonymousId để phục vụ Trending cộng đồng
-      try {
-        const nowMs = Date.now();
-        const lastRecorded = clientViewThrottleMap.get(newItem.slug) || 0;
-        if (nowMs - lastRecorded >= 30000) {
-          clientViewThrottleMap.set(newItem.slug, nowMs);
-          (async () => {
-            const headers: Record<string, string> = { "Content-Type": "application/json" };
-            let userId: string | undefined = undefined;
-            const authInst =
-              getSyncedAuthInstance() ||
-              (getCachedAuthUidForHistory() ? await getOrLoadAuthInstance() : null);
-            if (authInst) {
-              if (!authInst.currentUser && typeof authInst.authStateReady === "function") {
-                await Promise.race([
-                  authInst.authStateReady(),
-                  new Promise((resolve) => setTimeout(resolve, 2000)),
-                ]).catch(() => {});
-              }
-              if (authInst.currentUser) {
-                userId = authInst.currentUser.uid;
-              }
-            }
-            // Nếu sau khi chờ authStateReady phát hiện đã đăng nhập -> chuyển sang syncHandler, không gọi record-view
-            if (userId) {
-              syncHandler?.saveItem(userId, newItem, 30000);
-              return;
-            }
-
-            const anonymousId = getOrCreateAnonymousId();
-            await fetch("/api/record-view", {
-              method: "POST",
-              headers,
-              body: JSON.stringify({
-                slug: newItem.slug,
-                title: newItem.title,
-                poster: newItem.poster,
-                year: newItem.year,
-                quality: newItem.quality,
-                category: newItem.category,
-                episodeSlug: newItem.episodeSlug,
-                episodeName: newItem.episodeName,
-                progressSeconds: newItem.progressSeconds,
-                durationSeconds: newItem.durationSeconds,
-                anonymousId,
-              }),
-              keepalive: true,
-            }).catch(() => {});
-          })().catch(() => {});
+    } else if (getCachedAuthUidForHistory() || getSyncedAuthInstance()) {
+      // Nếu Firebase Auth đang khôi phục session -> chờ authStateReady rồi đồng bộ nếu đã đăng nhập
+      (async () => {
+        const authInst =
+          getSyncedAuthInstance() ||
+          (getCachedAuthUidForHistory() ? await getOrLoadAuthInstance() : null);
+        if (authInst) {
+          if (!authInst.currentUser && typeof authInst.authStateReady === "function") {
+            await Promise.race([
+              authInst.authStateReady(),
+              new Promise((resolve) => setTimeout(resolve, 2000)),
+            ]).catch(() => {});
+          }
+          if (authInst.currentUser) {
+            syncHandler?.saveItem(authInst.currentUser.uid, newItem, 30000);
+          }
         }
-      } catch {
-        // Ignore
-      }
+      })().catch(() => {});
     }
   } catch (error) {
     console.error("Lỗi lưu lịch sử xem:", error);

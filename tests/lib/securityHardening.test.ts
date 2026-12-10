@@ -2358,6 +2358,24 @@ describe("Edge Subnet Normalization & Bot Blocking (src/proxy.ts)", () => {
       assert.strictEqual(googleRes.status, 403, `Search bots must be blocked on ${restrictedPath}`);
     }
   });
+
+  it("rejects unauthenticated POST /api/record-view guest requests with 401", async () => {
+    const { POST } = await import("@/app/api/record-view/route");
+    const req = new NextRequest("https://nanaflix.asia/api/record-view", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "cf-connecting-ip": "203.0.113.77",
+      },
+      body: JSON.stringify({
+        slug: "test-movie",
+        title: "Test Movie",
+        anonymousId: "anon_1234567890",
+      }),
+    });
+    const res = await POST(req);
+    assert.strictEqual(res.status, 401);
+  });
 });
 
 
