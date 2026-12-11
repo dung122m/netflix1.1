@@ -188,6 +188,11 @@ export function evaluateEventLifecycle(params: EvaluateLifecycleParams): Lifecyc
 
   const kickoff = hasValidTimestamp ? params.timestamp! : null;
   const elapsedMs = kickoff ? now - kickoff : null;
+  const safetyCeiling = isEvent
+    ? SPORT_SAFETY_CEILINGS_MS.other
+    : params.sport
+    ? SPORT_SAFETY_CEILINGS_MS[sportCat]
+    : 140 * 60 * 1000;
 
   // =======================================================================
   // QUY TẮC 1: TÍN HIỆU CHÍNH THỐNG TỪ LIVESCORE (AUTHORITATIVE LIVESCORE)
@@ -227,6 +232,18 @@ export function evaluateEventLifecycle(params: EvaluateLifecycleParams): Lifecyc
       rawDetail.includes("tạm hoãn") ||
       rawDetail.includes("tạm dừng")
     ) {
+      if (elapsedMs !== null && elapsedMs > safetyCeiling * 2) {
+        return {
+          eventStatus: "FINISHED",
+          streamStatus,
+          listingStatus,
+          displayTimeline: "finished",
+          isLiveInWindow: false,
+          confidence: "inferred",
+          reason: "Trận tạm hoãn đã vượt quá gấp đôi ngưỡng an toàn bộ môn",
+          statusBadge: "FT",
+        };
+      }
       return {
         eventStatus: "SUSPENDED",
         streamStatus,
@@ -262,6 +279,21 @@ export function evaluateEventLifecycle(params: EvaluateLifecycleParams): Lifecyc
         confidence: "authoritative",
         reason: "Trận đấu đã bị hủy bỏ (Cancelled)",
         statusBadge: "Hủy",
+      };
+    }
+
+    // Chống zombie snapshot: nếu dữ liệu livescore trong cache bị kẹt ở trạng thái live từ nhiều giờ trước
+    // (đã vượt ngưỡng safetyCeiling của bộ môn), tuyệt đối không cho hiển thị lại là LIVE.
+    if (elapsedMs !== null && elapsedMs > safetyCeiling) {
+      return {
+        eventStatus: "FINISHED",
+        streamStatus,
+        listingStatus,
+        displayTimeline: "finished",
+        isLiveInWindow: false,
+        confidence: "inferred",
+        reason: `Trận đấu đã vượt ngưỡng an toàn tối đa (${Math.round(safetyCeiling / (60 * 1000))}m), bỏ qua cờ live cũ`,
+        statusBadge: "FT",
       };
     }
 

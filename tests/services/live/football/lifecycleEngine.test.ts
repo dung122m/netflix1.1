@@ -312,5 +312,29 @@ describe("Adaptive Hybrid Event Lifecycle Engine — 15 Regression Scenarios", (
     assert.equal(evalResult.displayTimeline, "live");
     assert.equal(evalResult.isLiveInWindow, true);
   });
+
+  // 16. Zombie stale score từ cache cũ (5 giờ trước vẫn báo live) -> ép FINISHED theo safetyCeiling
+  it("Scenario 16: Dữ liệu livescore cũ quá ngưỡng safetyCeiling (> 3 giờ bóng đá) -> FINISHED", () => {
+    const kickoff5HoursAgo = baseNow - 5 * 60 * 60 * 1000;
+    const staleScoreLive = mockScore({
+      eventId: "m8-stale",
+      homeScore: 1,
+      awayScore: 1,
+      status: "live",
+      statusText: "STATUS_SECOND_HALF",
+      displayClock: "72",
+    });
+    const evalResult = evaluateEventLifecycle({
+      timestamp: kickoff5HoursAgo,
+      score: staleScoreLive,
+      streamHealth: "alive",
+      sourceStatus: "live",
+      now: baseNow,
+      sport: "football",
+    });
+    assert.equal(evalResult.eventStatus, "FINISHED");
+    assert.equal(evalResult.displayTimeline, "finished");
+    assert.equal(evalResult.isLiveInWindow, false);
+  });
 });
 

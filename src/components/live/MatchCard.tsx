@@ -228,27 +228,40 @@ function MatchTimeBadge({
 }) {
   const displayMin = formatDisplayMinute(timeInfo.clockBadge);
 
+  let statusText: string | null = null;
+  let statusToneClass = "";
+  if (timeInfo.state === "live" && displayMin) {
+    statusText = displayMin;
+    statusToneClass = "font-bold text-rose-400";
+  } else if (timeInfo.state === "ht") {
+    statusText = "HT";
+    statusToneClass = "font-bold text-amber-400";
+  } else if (timeInfo.state === "ft") {
+    statusText = "FT";
+    statusToneClass = "font-semibold text-zinc-400";
+  } else if (timeInfo.state === "special" && timeInfo.clockBadge) {
+    statusText = timeInfo.clockBadge;
+    statusToneClass = "font-bold text-amber-400";
+  }
+
+  if (!statusText && !kickoffTime) {
+    return null;
+  }
+
   if (compact) {
     return (
       <div className="inline-flex items-center gap-1.5 leading-none">
-        {timeInfo.state === "live" && displayMin && (
-          <span className="text-[10px] font-bold text-rose-400 leading-none inline-flex items-center">{displayMin}</span>
-        )}
-        {timeInfo.state === "ht" && (
-          <span className="text-[10px] font-bold text-amber-400 leading-none inline-flex items-center">HT</span>
-        )}
-        {timeInfo.state === "ft" && (
-          <span className="text-[10px] text-zinc-400 font-semibold leading-none inline-flex items-center">FT</span>
-        )}
-        {timeInfo.state === "special" && (
-          <span className="text-[10px] font-bold text-amber-400 leading-none inline-flex items-center">{timeInfo.clockBadge}</span>
+        {statusText && (
+          <span className={`text-[10px] leading-none inline-flex items-center font-sans tabular-nums ${statusToneClass}`}>
+            {statusText}
+          </span>
         )}
         {kickoffTime && (
           <span
-            className={`tabular-nums leading-none inline-flex items-center ${
+            className={`tabular-nums leading-none inline-flex items-center font-sans ${
               timeInfo.state === "upcoming"
-                ? "font-sans text-[11px] font-semibold text-zinc-300"
-                : "text-[10px] font-sans text-zinc-400"
+                ? "text-[11px] font-semibold text-zinc-300"
+                : "text-[10px] text-zinc-400"
             }`}
           >
             {kickoffTime}
@@ -258,22 +271,24 @@ function MatchTimeBadge({
     );
   }
 
-  if (timeInfo.state === "live" && displayMin) {
-    return <span className="font-sans tabular-nums text-xs font-bold text-rose-400 leading-none">{displayMin}</span>;
-  }
-  if (timeInfo.state === "ht") {
-    return <span className="font-sans tabular-nums text-xs font-bold text-amber-400 leading-none">HT</span>;
-  }
-  if (timeInfo.state === "ft") {
-    return <span className="font-sans tabular-nums text-xs font-semibold text-zinc-400 leading-none">FT</span>;
-  }
-  if (timeInfo.state === "special") {
-    return <span className="font-sans tabular-nums text-xs font-bold text-amber-400 leading-none">{timeInfo.clockBadge}</span>;
-  }
-  if (kickoffTime) {
-    return <span className="font-sans tabular-nums text-xs font-medium text-zinc-400 leading-none">{kickoffTime}</span>;
-  }
-  return null;
+  return (
+    <div className="flex flex-col items-center gap-1 leading-none">
+      {statusText && (
+        <span className={`font-sans tabular-nums text-xs leading-none ${statusToneClass}`}>
+          {statusText}
+        </span>
+      )}
+      {kickoffTime && (
+        <span
+          className={`font-sans tabular-nums leading-none ${
+            statusText ? "text-[11px] font-medium text-zinc-400" : "text-xs font-medium text-zinc-400"
+          }`}
+        >
+          {kickoffTime}
+        </span>
+      )}
+    </div>
+  );
 }
 
 /** Tách toàn bộ logic nghiệp vụ tính toán match model */

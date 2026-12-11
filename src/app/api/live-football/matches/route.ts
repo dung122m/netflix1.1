@@ -13,8 +13,9 @@ import {
 
 export const runtime = "nodejs";
 
-// In-memory cache 60s để tránh chạy scraping lặp đi lặp lại (không cache mảng rỗng)
+// In-memory cache 30s để tránh chạy scraping lặp đi lặp lại (không dùng stale-while-revalidate để tránh trả trận cũ)
 let lastMatchesCache: { data: LiveFootballData; expireAt: number } | null = null;
+const LIVE_MATCHES_API_CACHE_HEADERS = buildEdgeCacheHeaders(30, 0);
 
 export async function GET(req: NextRequest) {
   const rateLimit = await enforceRateLimit(req, RATE_LIMIT_PRESETS.PUBLIC_IN_MEMORY_READ);
@@ -32,7 +33,7 @@ export async function GET(req: NextRequest) {
           data: filteredCached,
         },
         {
-          headers: buildEdgeCacheHeaders(60, 120),
+          headers: LIVE_MATCHES_API_CACHE_HEADERS,
         }
       );
     }
@@ -44,7 +45,7 @@ export async function GET(req: NextRequest) {
     if (hasMatches) {
       lastMatchesCache = {
         data,
-        expireAt: now + 60_000,
+        expireAt: now + 30_000,
       };
     } else {
       lastMatchesCache = null;
@@ -57,7 +58,7 @@ export async function GET(req: NextRequest) {
       },
       {
         headers: hasMatches
-          ? buildEdgeCacheHeaders(60, 120)
+          ? LIVE_MATCHES_API_CACHE_HEADERS
           : NO_CACHE_HEADERS,
       },
     );

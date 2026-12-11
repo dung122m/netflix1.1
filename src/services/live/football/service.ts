@@ -1,4 +1,3 @@
-import { unstable_cache } from "next/cache";
 import {
   enrichMatchLogos,
   enrichMatchLogosSync,
@@ -1698,32 +1697,18 @@ export function filterLiveMatchesSnapshot(
   };
 }
 
-// Tầng cache dữ liệu Next.js (5 phút = 300s) đồng bộ với Redis & RAM để tránh lệch pha nhiều tầng
-// Lưu ý: chỉ cache snapshot có >= 1 trận; nếu rỗng thì throw để unstable_cache không giữ 0 trận.
-let getCachedFootballDataWithNext: (() => Promise<LiveFootballData>) | null = null;
-try {
-  getCachedFootballDataWithNext =
-    typeof unstable_cache === "function"
-      ? unstable_cache(
-          async () => {
-            const data = await liveFootballService.fetchAndCacheMatchesInternal();
-            if (!data?.matches || data.matches.length === 0) {
-              throw new Error("EMPTY_LIVE_FOOTBALL_SNAPSHOT");
-            }
-            return data;
-          },
-          ["nanaflix-live-football-matches-v13"],
-          { revalidate: 300, tags: ["live-football"] }
-        )
-      : null;
-} catch {
-  getCachedFootballDataWithNext = null;
+const MAX_SNAPSHOT_AGE_MS = 6 * 60 * 1000;
+
+function isSnapshotFresh(snapshot: LiveFootballData | null | undefined, now: number): boolean {
+  if (!snapshot?.updatedAt) return false;
+  const parsed = Date.parse(snapshot.updatedAt);
+  return !Number.isNaN(parsed) && now - parsed <= MAX_SNAPSHOT_AGE_MS;
 }
 
 export const liveFootballService = {
   getFootballMatches: async (): Promise<LiveFootballData> => {
     const now = Date.now();
-    if (memoryCache) {
+    if (memoryCache && isSnapshotFresh(memoryCache.data, now)) {
       if (memoryCache.expireAt > now) {
         const filteredMemory = filterLiveMatchesSnapshot(memoryCache.data, now);
         // Nếu cache từng có trận nhưng tất cả vừa FT/hết cửa sổ, không trả 0 trận mà làm mới từ nguồn
@@ -1739,12 +1724,19 @@ export const liveFootballService = {
         }
         memoryCache = null;
       }
+    } else {
+      memoryCache = null;
     }
 
-    // 1. Kiểm tra L2 Upstash Redis Cache (chia sẻ giữa các Vercel instance, 0 M3U fetches)
+    // 1. Kiểm tra L2 Upstash Redis Cache (chỉ nhận snapshot còn tươi <= 6 phút, tuyệt đối không dùng unstable_cache SWR cũ nhiều giờ)
     try {
       const redisCached = await cacheService.get<LiveFootballData>(FOOTBALL_REDIS_KEY);
-      if (redisCached && Array.isArray(redisCached.matches) && redisCached.matches.length > 0) {
+      if (
+        redisCached &&
+        isSnapshotFresh(redisCached, now) &&
+        Array.isArray(redisCached.matches) &&
+        redisCached.matches.length > 0
+      ) {
         const filteredSnapshot = filterLiveMatchesSnapshot(redisCached, now);
         if (filteredSnapshot.matches.length > 0) {
           updateMemoryCacheFromSnapshot(filteredSnapshot, now);
@@ -1752,22 +1744,6 @@ export const liveFootballService = {
         }
       }
     } catch {}
-
-    // 2. Tận dụng Next.js Data Cache (unstable_cache: 600s)
-    if (getCachedFootballDataWithNext) {
-      try {
-        const nextData = await getCachedFootballDataWithNext();
-        if (nextData && Array.isArray(nextData.matches) && nextData.matches.length > 0) {
-          const filteredSnapshot = filterLiveMatchesSnapshot(nextData, now);
-          if (filteredSnapshot.matches.length > 0) {
-            updateMemoryCacheFromSnapshot(filteredSnapshot, now);
-            return filteredSnapshot;
-          }
-        }
-      } catch (_err: unknown) {
-        // Fallback an toàn nếu chạy trong test runner hoặc snapshot cache rỗng
-      }
-    }
 
     if (inFlightFetch) return inFlightFetch;
     inFlightFetch = liveFootballService.fetchAndCacheMatchesInternal();

@@ -147,12 +147,12 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Edge / CDN caching cho trang trực tiếp bóng đá & TV (/live)
+        // Edge / CDN caching ngắn cho trang trực tiếp (/live), không dùng SWR để tránh trả trận cũ
         source: "/live",
         headers: [
           {
             key: "Cache-Control",
-            value: "public, s-maxage=60, stale-while-revalidate=120",
+            value: "public, s-maxage=30",
           },
         ],
       },

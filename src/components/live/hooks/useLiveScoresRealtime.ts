@@ -7,6 +7,7 @@ import type {
   NormalizedMatchSummary,
 } from "@/services/live/football/types";
 import {
+  LIVE_MATCHES_MAX_SSR_AGE_MS,
   shouldRefreshOnTabFocus,
   shouldRefreshLiveMatchesOnMount,
 } from "@/services/live/football/matchCenterRealtime";
@@ -187,7 +188,8 @@ export function useLiveScoresRealtime({
       updatedAt: latestFetchedIso,
     });
 
-    let initialDelay: ReturnType<typeof setTimeout> | null = null;
+    const matchesPollIntervalMs = isTheaterMode ? 15 * 60 * 1000 : 10 * 60 * 1000;
+
     if (needsImmediateRefresh) {
       // Tránh nháy hiển thị danh sách trận cũ từ Router Cache/ISR trong lúc đang tải danh sách mới
       if (liveMatchesRef.current.length > 0) {
@@ -198,44 +200,58 @@ export function useLiveScoresRealtime({
       void refreshMatches(0, true);
     } else {
       setIsMatchesRefreshing(false);
-      initialDelay = setTimeout(() => {
-        void refreshMatches(0);
-      }, 5 * 60 * 1000);
     }
 
     const interval = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       void refreshMatches(0);
-    }, 5 * 60 * 1000);
+    }, matchesPollIntervalMs);
 
-    const handleVisibilityChange = () => {
-      if (typeof document !== "undefined" && !document.hidden) {
-        if (
-          shouldRefreshOnTabFocus(
-            lastFetchedMatchesTimeRef.current,
-            5 * 60 * 1000,
-          )
-        ) {
-          void refreshMatches(0);
+    const handleReturnRefresh = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      const nowMs = Date.now();
+      const lastMs = lastFetchedMatchesTimeRef.current;
+      if (shouldRefreshOnTabFocus(lastMs, matchesPollIntervalMs, nowMs)) {
+        // Nếu người dùng quay lại tab/bfcache sau khi dữ liệu đã cũ (> LIVE_MATCHES_MAX_SSR_AGE_MS), ẩn trận cũ trong lúc tải mới
+        if (lastMs <= 0 || nowMs - lastMs > LIVE_MATCHES_MAX_SSR_AGE_MS) {
+          if (liveMatchesRef.current.length > 0) {
+            staleFallbackMatchesRef.current = liveMatchesRef.current;
+            setLiveMatches([]);
+          }
+          if (isEffectActive) setIsMatchesRefreshing(true);
         }
+        void refreshMatches(0, true);
+      }
+    };
+
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        handleReturnRefresh();
       }
     };
 
     if (typeof document !== "undefined") {
-      document.addEventListener("visibilitychange", handleVisibilityChange);
+      document.addEventListener("visibilitychange", handleReturnRefresh);
+    }
+    if (typeof window !== "undefined") {
+      window.addEventListener("pageshow", handlePageShow);
+      window.addEventListener("focus", handleReturnRefresh);
     }
 
     return () => {
       isEffectActive = false;
       abortController.abort();
       if (emptyRetryTimer) clearTimeout(emptyRetryTimer);
-      if (initialDelay) clearTimeout(initialDelay);
       clearInterval(interval);
       if (typeof document !== "undefined") {
-        document.removeEventListener("visibilitychange", handleVisibilityChange);
+        document.removeEventListener("visibilitychange", handleReturnRefresh);
+      }
+      if (typeof window !== "undefined") {
+        window.removeEventListener("pageshow", handlePageShow);
+        window.removeEventListener("focus", handleReturnRefresh);
       }
     };
-  }, [isActive]);
+  }, [isActive, isTheaterMode]);
 
   const [scoresMap, setScoresMap] = useState<Record<string, LiveMatchScore>>(
     () => {

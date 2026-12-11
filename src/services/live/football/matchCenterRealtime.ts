@@ -210,7 +210,7 @@ export function mergeNormalizedSummaries(
   };
 }
 
-export const LIVE_MATCHES_MAX_SSR_AGE_MS = 300_000; // 5 phút: đồng bộ với server TTL để giảm invoke Vercel khi ESPN đã lo realtime client
+export const LIVE_MATCHES_MAX_SSR_AGE_MS = 120_000; // 2 phút: tránh hiển thị snapshot cũ khi quay lại /live
 
 export interface LiveMatchesMountFreshnessParams {
   matches: Array<{

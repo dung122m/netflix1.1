@@ -557,10 +557,10 @@ export function proxy(req: NextRequest) {
     response.headers.set("Cloudflare-CDN-Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
     response.headers.append("Vary", "RSC, Next-Router-State-Tree, Next-Url");
   } else if (pathname === "/live" && method === "GET") {
-    response.headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=120");
-    response.headers.set("CDN-Cache-Control", "public, s-maxage=60, stale-while-revalidate=120");
-    response.headers.set("Vercel-CDN-Cache-Control", "max-age=60, stale-while-revalidate=120");
-    response.headers.set("Cloudflare-CDN-Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+    response.headers.set("Cache-Control", "public, s-maxage=30");
+    response.headers.set("CDN-Cache-Control", "public, s-maxage=30");
+    response.headers.set("Vercel-CDN-Cache-Control", "max-age=30");
+    response.headers.set("Cloudflare-CDN-Cache-Control", "public, max-age=30");
     response.headers.append("Vary", "RSC, Next-Router-State-Tree, Next-Url");
   }
 
