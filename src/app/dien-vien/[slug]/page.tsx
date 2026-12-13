@@ -47,7 +47,7 @@ export async function generateStaticParams() {
     "duong-mich",
     "trieu-le-dinh",
     "dilraba-dilmurat",
-    "tiiao-tieu-chan",
+    "tieu-chien",
     "ly-dich-phong",
     "vuong-nhat-bo",
     "nguyen-kinh-thien",
@@ -130,7 +130,11 @@ const ACTOR_PAGE_REDIS_TTL_SEC = 7 * 24 * 60 * 60; // 7 ngày trong Redis DB 3 (
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const profile = await resolveActorProfile(slug);
+  const cachedPage = ACTOR_PAGE_RAM_CACHE.get(slug);
+  const profile =
+    cachedPage && cachedPage.expireAt > Date.now() && cachedPage.profile
+      ? cachedPage.profile
+      : await resolveActorProfile(slug);
   const actorName = toVietnameseTitleCase(profile.canonicalName || profile.rawName);
   const intlName = profile.englishName;
   const isAsian = isAsianScript(actorName);
@@ -171,7 +175,7 @@ export default async function ActorDetailPage({ params }: PageProps) {
         wikiProfile: ActorProfile | null;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         movies: any[];
-      }>(`actor:full_page:v9:${slug}`);
+      }>(`actor:full_page:v10:${slug}`);
 
       if (redisFull && redisFull.profile && Array.isArray(redisFull.movies) && redisFull.movies.length > 0) {
         profile = redisFull.profile;
@@ -239,15 +243,15 @@ export default async function ActorDetailPage({ params }: PageProps) {
     movies = fetchedMovies || [];
 
     if (movies && movies.length > 0) {
-      // Giảm budget xuống 250ms để tiết kiệm tối đa CPU Serverless
-      await enrichMovieListPosters(movies, { budgetMs: 250, stripProxyUrls: true });
+      // Giảm budget xuống 250ms và chỉ enrich trang đầu (24 phim) để tiết kiệm tối đa CPU Serverless
+      await enrichMovieListPosters(movies.slice(0, 24), { budgetMs: 250, stripProxyUrls: true });
     }
 
     const pageRedisTtl = movies && movies.length > 0 ? ACTOR_PAGE_REDIS_TTL_SEC : 1800;
     const pageRamTtlMs = movies && movies.length > 0 ? 7200000 : 10 * 60 * 1000;
 
     cacheService
-      .set(`actor:full_page:v9:${slug}`, { profile, wikiProfile, movies }, pageRedisTtl)
+      .set(`actor:full_page:v10:${slug}`, { profile, wikiProfile, movies }, pageRedisTtl)
       .catch(() => {});
 
     setBoundedMap(ACTOR_PAGE_RAM_CACHE, slug, {

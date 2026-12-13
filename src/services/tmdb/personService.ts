@@ -493,7 +493,8 @@ export async function getActorFilmographyFromTmdb(
   const cleanKey = cleanStringForMatch(actorQuery) || cleanStringForMatch(canonicalName);
   if (!cleanKey && !tmdbPersonId) return [];
 
-  const cacheKey = `TMDB_ACTOR_FLOW_V13:${tmdbPersonId || cleanKey}`;
+  const bucketTag = maxMovies <= 16 ? "short" : "full";
+  const cacheKey = `TMDB_ACTOR_FLOW_V14:${tmdbPersonId || cleanKey}:${bucketTag}`;
   const now = Date.now();
   const cached = TMDB_ACTOR_MOVIES_CACHE.get(cacheKey);
 
@@ -582,19 +583,20 @@ async function executeTmdbActorFlow(
     });
 
     const tMatchStart = performance.now();
-    // Quét tối đa 72 tác phẩm nổi bật nhất để giảm ~70% subrequests và CPU trên Vercel
+    // Quét tối đa 72 tác phẩm nổi bật nhất cho trang diễn viên, hoặc tối đa 16 cho gợi ý (maxMovies <= 16)
+    const isShortQuery = maxMovies <= 16;
     const checkLimit = Math.min(
       sortedCredits.length,
-      Math.max(Math.round(maxMovies), 48),
+      isShortQuery ? Math.max(Math.round(maxMovies * 2), 16) : Math.max(Math.round(maxMovies), 48),
       72
     );
     const matchedMovies = await matchTmdbMoviesWithSources(
       sortedCredits,
       checkLimit,
-      Math.max(concurrency, 20),
+      isShortQuery ? Math.min(concurrency, 12) : Math.max(concurrency, 20),
       {
         isActorFilmography: true,
-        budgetMs: 3800,
+        budgetMs: isShortQuery ? 1400 : 3800,
         maxMatched: maxMovies,
         actorPersonId: personId,
       }

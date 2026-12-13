@@ -27,6 +27,8 @@ import {
   getTmdbMediaImagesById,
   searchTmdbPosterByTitle,
   getTmdbBasicMetadata,
+  getTmdbMovieCredits,
+  type TmdbCastMember,
 } from "@/services/tmdbService";
 import {
   isCorruptedTmdbId,
@@ -432,15 +434,16 @@ export async function resolveTmdbFallbackMedia(
  * Request-scoped memoized movie detail fetcher (React cache)
  * Triệt tiêu hoàn toàn Double Fetch giữa buildMovieMetadata và buildMovieDetailPageData trong cùng 1 request
  */
-export const getCachedMovieDetail = cache(
-  async (slug: string, source?: "nguonc" | "ophim", ep?: string) => {
-    return movieApi.getMovieDetail(slug, source, ep);
-  }
-);
-
 export const getCachedMovieDetailStatus = cache(
   async (slug: string, source?: "nguonc" | "ophim", ep?: string) => {
     return movieApi.getMovieDetailStatus(slug, source, ep);
+  }
+);
+
+export const getCachedMovieDetail = cache(
+  async (slug: string, source?: "nguonc" | "ophim", ep?: string) => {
+    const res = await getCachedMovieDetailStatus(slug, source, ep);
+    return res.data;
   }
 );
 
@@ -450,9 +453,12 @@ export async function buildMovieMetadata(slug: string) {
     ""
   );
   try {
-    const data = await getCachedMovieDetail(slug);
+    const cleanSlug = (slug || "").trim().toLowerCase();
+    const l1 = cleanSlug ? MOVIE_PAGE_DATA_L1.get(`movie:detail:page:v3:${cleanSlug}::`) : undefined;
+    const movieFromL1 = l1 && l1.expireAt > Date.now() ? l1.data.movie : undefined;
+    const movie = movieFromL1 ?? ((await getCachedMovieDetailStatus(slug)).data?.movie as MovieDetailRecord | undefined);
 
-    if (!data?.movie) {
+    if (!movie) {
       return {
         title: "Không tìm thấy phim | Nanaflix",
         description:
@@ -462,8 +468,6 @@ export async function buildMovieMetadata(slug: string) {
         },
       };
     }
-
-    const movie = data.movie as MovieDetailRecord;
     const rawTitle = movie.name || movie.title || "Phim";
     const originName = movie.origin_name ? ` (${movie.origin_name})` : "";
     const year = movie.year ? ` - ${movie.year}` : "";
@@ -555,13 +559,27 @@ async function buildMovieDetailPageDataInternal(
   const imdbScore = movie.imdb?.vote_average ? Number(movie.imdb.vote_average) : undefined;
   const imdbVotes = movie.imdb?.vote_count ? Number(movie.imdb.vote_count) : undefined;
 
+  const candidateTmdbId = movie.tmdb?.id || movie.imdb?.id;
+  const candidateTmdbType =
+    movie.tmdb?.type || (movie.type === "series" || movie.type === "phim-bo" ? "tv" : "movie");
+
+  const [fallbackMedia, cast] = await Promise.all([
+    resolveTmdbFallbackMedia(movie, { skipTmdbSanityCheck: true }),
+    candidateTmdbId
+      ? Promise.race<TmdbCastMember[]>([
+          getTmdbMovieCredits(candidateTmdbId, candidateTmdbType, movie).catch(() => []),
+          new Promise<TmdbCastMember[]>((resolve) => setTimeout(() => resolve([]), 1000)),
+        ])
+      : Promise.resolve<TmdbCastMember[]>([]),
+  ]);
+
   const {
     effectivePosterUrl,
     effectiveThumbUrl,
     effectiveTrailerUrl,
     tmdbId,
     tmdbType,
-  } = await resolveTmdbFallbackMedia(movie, { skipTmdbSanityCheck: true });
+  } = fallbackMedia;
 
   const tmdbVotesText = formatVoteCount(tmdbVotes);
   const imdbVotesText = formatVoteCount(imdbVotes);
@@ -749,6 +767,7 @@ async function buildMovieDetailPageDataInternal(
     primaryGenreName,
     isSeries,
     jsonLd,
+    cast,
   };
 }
 
@@ -777,7 +796,7 @@ async function getCachedMovieDetailPageData(
   if (!cleanSlug) return null;
   const epKey = options.ep ? String(options.ep).trim() : "";
   const serverKey = options.server ? String(options.server).trim() : "";
-  const cacheKey = `movie:detail:page:v2:${cleanSlug}:${epKey}:${serverKey}`;
+  const cacheKey = `movie:detail:page:v3:${cleanSlug}:${epKey}:${serverKey}`;
 
   // 1. L1 RAM Cache (0ms)
   const now = Date.now();

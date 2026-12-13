@@ -482,7 +482,8 @@ export async function queryMoviesByActor(
 
   const normalizedVariants = Array.from(new Set(allVariants.map(normalizeForMatch).filter(Boolean)));
   const idPrefix = effectiveTmdbPersonId ? `id_${effectiveTmdbPersonId}:` : "";
-  const cacheKey = `ACTOR_QUERY_V17:${idPrefix}${matchedSlug || normalizedVariants.sort().join("|")}`;
+  const bucketTag = maxMovies <= 16 ? "short" : "full";
+  const cacheKey = `ACTOR_QUERY_V18:${idPrefix}${matchedSlug || normalizedVariants.sort().join("|")}:${bucketTag}`;
   const normSlug = normalizeForMatch(matchedSlug || actorName).replace(/\s+/g, "_") || (effectiveTmdbPersonId ? `person_${effectiveTmdbPersonId}` : "actor");
 
   const cached = ACTOR_FILM_CACHE.get(cacheKey);

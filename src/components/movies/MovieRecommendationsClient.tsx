@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { RecommendationTabs } from "@/components/movies/RecommendationTabs";
+import { useWatchController } from "@/components/cinema/WatchController";
+import type { RecommendationsData } from "@/services/movies/recommendations";
 
 interface MovieRecommendationsClientProps {
   currentMovieSlug: string;
@@ -18,23 +20,6 @@ interface MovieRecommendationsClientProps {
   hasMartialArts?: boolean;
   initialData?: RecommendationsData | null;
   variant?: "grid" | "sidebar";
-}
-
-interface RecommendationsData {
-  genreName?: string;
-  countryName?: string;
-  actorName?: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  genreMovies: any[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  countryMovies: any[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  actorMovies?: any[];
-  directorName?: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  directorMovies?: any[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  allMovies: any[];
 }
 
 export function RecommendationSkeleton({ variant = "grid" }: { variant?: "grid" | "sidebar" }) {
@@ -179,11 +164,15 @@ export function MovieRecommendationsClient({
   initialData = null,
   variant = "grid",
 }: MovieRecommendationsClientProps) {
+  const watchContext = useWatchController();
+  const resolvedInitialData = initialData ?? watchContext?.initialRecommendations ?? null;
   const hasValidInitialData = Boolean(
-    initialData && Array.isArray(initialData.allMovies) && initialData.allMovies.length > 0
+    resolvedInitialData &&
+      Array.isArray(resolvedInitialData.allMovies) &&
+      resolvedInitialData.allMovies.length > 0
   );
   const [data, setData] = useState<RecommendationsData | null>(
-    hasValidInitialData ? initialData : null
+    hasValidInitialData ? resolvedInitialData : null
   );
   const [loading, setLoading] = useState(!hasValidInitialData);
   const [isDesktopViewport, setIsDesktopViewport] = useState<boolean | null>(null);
@@ -265,12 +254,12 @@ export function MovieRecommendationsClient({
     const cacheKey = `nanaflix_rec_v4_${currentMovieSlug}_${tmdbId || ""}`;
 
     // 0. Nếu server đã bơm sẵn dữ liệu (SSR HIT từ L1/Redis) -> lưu ngay vào client cache và bỏ qua fetch
-    if (hasValidInitialData && initialData) {
-      clientMemoryRecommendationsCache.set(cacheKey, initialData);
+    if (hasValidInitialData && resolvedInitialData) {
+      clientMemoryRecommendationsCache.set(cacheKey, resolvedInitialData);
       try {
-        sessionStorage.setItem(cacheKey, JSON.stringify(initialData));
+        sessionStorage.setItem(cacheKey, JSON.stringify(resolvedInitialData));
       } catch {}
-      setData(initialData);
+      setData(resolvedInitialData);
       setLoading(false);
       return () => mediaQuery?.removeEventListener("change", handleMediaChange);
     }

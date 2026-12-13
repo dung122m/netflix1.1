@@ -1,4 +1,4 @@
-import { cache, Suspense } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -30,11 +30,9 @@ import { EpisodeCountBadge } from "@/components/movies/ActiveEpisodeBadge";
 import { MovieReviewsHost } from "@/components/MovieReviews/MovieReviewsHost";
 import {
   MovieRecommendationsClient,
-  RecommendationSkeleton,
 } from "@/components/movies/MovieRecommendationsClient";
 import { MovieCastGallery } from "@/components/movies/MovieCastGallery";
 import { MobileMovieNav } from "@/components/movies/MobileMovieNav";
-import { getTmdbMovieCredits } from "@/services/tmdbService";
 import {
   buildMovieMetadata,
   buildMovieDetailPageData,
@@ -45,61 +43,6 @@ import {
 } from "@/services/movies/recommendations";
 import { MovieInfoHeaderAndToolbar } from "@/components/movies/detail/MovieInfoHeaderAndToolbar";
 import { MovieSynopsisAndFactsSection } from "@/components/movies/detail/MovieSynopsisAndFactsSection";
-
-// =========================================================================
-// BỘ THÀNH PHẦN STREAMING BẤT ĐỒNG BỘ (SUSPENSE NON-BLOCKING CHO TMDB DATA)
-// =========================================================================
-
-async function MovieCastSectionAsync({
-  tmdbId,
-  tmdbType,
-  actorList,
-  movie,
-}: {
-  tmdbId?: string | number | null;
-  tmdbType?: string;
-  actorList: string[];
-  movie?: { name?: string; origin_name?: string; title?: string; year?: string | number; slug?: string };
-}) {
-  const cast = tmdbId
-    ? await getTmdbMovieCredits(tmdbId, tmdbType, movie).catch(() => [])
-    : [];
-  return <MovieCastGallery cast={cast} fallbackActors={actorList} />;
-}
-
-const getMovieRecommendationsForPage = cache(async (payloadJson: string) => {
-  const payload = JSON.parse(payloadJson) as RecommendationsRequestPayload;
-  return getCachedMovieRecommendationsFast(payload, 120).catch(() => null);
-});
-
-async function MovieRecommendationsAsync({
-  payloadJson,
-  payload,
-  variant,
-}: {
-  payloadJson: string;
-  payload: RecommendationsRequestPayload;
-  variant: "grid" | "sidebar";
-}) {
-  const initialData = await getMovieRecommendationsForPage(payloadJson);
-  return (
-    <MovieRecommendationsClient
-      currentMovieSlug={payload.currentMovieSlug}
-      currentMovieTitle={payload.currentMovieTitle ?? ""}
-      categories={payload.categories}
-      countries={payload.countries}
-      primaryActor={payload.primaryActor}
-      primaryDirector={payload.primaryDirector}
-      year={payload.year}
-      type={payload.type}
-      tmdbId={payload.tmdbId ?? undefined}
-      tmdbType={payload.tmdbType}
-      hasMartialArts={payload.hasMartialArts}
-      initialData={initialData}
-      variant={variant}
-    />
-  );
-}
 
 export async function generateMetadata({
   params,
@@ -167,18 +110,10 @@ export default async function MovieDetail({
     primaryGenreName,
     isSeries,
     jsonLd,
+    cast,
   } = pageData;
 
-  const castSlot = (
-    <Suspense fallback={<MovieCastGallery isLoading />}>
-      <MovieCastSectionAsync
-        tmdbId={tmdbId}
-        tmdbType={tmdbType}
-        actorList={actorList}
-        movie={movie}
-      />
-    </Suspense>
-  );
+  const castSlot = <MovieCastGallery cast={cast} fallbackActors={actorList} />;
 
   const hasMartialArts = /võ thuật|kung fu|martial|quyền|kiếm hiệp/i.test(
     movie.content || movie.description || ""
@@ -196,7 +131,9 @@ export default async function MovieDetail({
     tmdbType,
     hasMartialArts,
   };
-  const recPayloadJson = JSON.stringify(recPayload);
+  const initialRecommendations = await getCachedMovieRecommendationsFast(recPayload, 80).catch(
+    () => null
+  );
 
   return (
     <div className="page-cinema-container pb-0 lg:pb-0 w-full max-w-full overflow-x-clip">
@@ -228,6 +165,7 @@ export default async function MovieDetail({
         tmdbId={tmdbId}
         isSeries={isSeries}
         isTrailerOnly={isTrailerOnly}
+        initialRecommendations={initialRecommendations}
       >
         <main className="max-w-[1700px] mx-auto px-2 sm:px-4 md:px-6 lg:px-8 pt-[var(--navbar-height,56px)]">
           {/* BREADCRUMB (Desktop / Tablet only so Mobile opens video-first like YouTube) */}
@@ -404,13 +342,20 @@ export default async function MovieDetail({
                     id="section-recommendations"
                     className="scroll-mt-[116px] sm:scroll-mt-[124px] lg:hidden mt-6"
                   >
-                    <Suspense fallback={<RecommendationSkeleton variant="grid" />}>
-                      <MovieRecommendationsAsync
-                        payloadJson={recPayloadJson}
-                        payload={recPayload}
-                        variant="grid"
-                      />
-                    </Suspense>
+                    <MovieRecommendationsClient
+                      currentMovieSlug={recPayload.currentMovieSlug}
+                      currentMovieTitle={recPayload.currentMovieTitle ?? ""}
+                      categories={recPayload.categories}
+                      countries={recPayload.countries}
+                      primaryActor={recPayload.primaryActor}
+                      primaryDirector={recPayload.primaryDirector}
+                      year={recPayload.year}
+                      type={recPayload.type}
+                      tmdbId={recPayload.tmdbId ?? undefined}
+                      tmdbType={recPayload.tmdbType}
+                      hasMartialArts={recPayload.hasMartialArts}
+                      variant="grid"
+                    />
                   </div>
                 </>
               }
@@ -441,13 +386,20 @@ export default async function MovieDetail({
                     />
                   }
                   recommendations={
-                    <Suspense fallback={<RecommendationSkeleton variant="sidebar" />}>
-                      <MovieRecommendationsAsync
-                        payloadJson={recPayloadJson}
-                        payload={recPayload}
-                        variant="sidebar"
-                      />
-                    </Suspense>
+                    <MovieRecommendationsClient
+                      currentMovieSlug={recPayload.currentMovieSlug}
+                      currentMovieTitle={recPayload.currentMovieTitle ?? ""}
+                      categories={recPayload.categories}
+                      countries={recPayload.countries}
+                      primaryActor={recPayload.primaryActor}
+                      primaryDirector={recPayload.primaryDirector}
+                      year={recPayload.year}
+                      type={recPayload.type}
+                      tmdbId={recPayload.tmdbId ?? undefined}
+                      tmdbType={recPayload.tmdbType}
+                      hasMartialArts={recPayload.hasMartialArts}
+                      variant="sidebar"
+                    />
                   }
                 />
               }

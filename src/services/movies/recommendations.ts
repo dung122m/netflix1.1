@@ -116,7 +116,7 @@ interface GenericCandidateMovie {
 }
 
 const MARTIAL_ARTS_REGEX = /võ thuật|kung fu|martial|quyền|kiếm hiệp/i;
-const REDIS_REC_PREFIX = "movie:recommendations:v15:";
+const REDIS_REC_PREFIX = "movie:recommendations:v16:";
 
 function hasMartialArtsSignal(body?: Partial<RecommendationsRequestPayload>): boolean {
   if (!body) return false;
@@ -285,7 +285,7 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
           "",
       }))
       .filter((c) => Boolean(c.slug))
-      .slice(0, 2);
+      .slice(0, 1);
 
     const targetCountries = (countries as Array<{ name: string; slug?: string }>)
       .filter((c) => Boolean(c?.name || c?.slug))
@@ -297,7 +297,7 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
           "",
       }))
       .filter((c) => Boolean(c.slug))
-      .slice(0, 2);
+      .slice(0, 1);
 
     // 2. Phát hiện tín hiệu võ thuật từ cờ truyền vào hoặc mô tả phim nguồn
     const srcHasMartialArts = hasMartialArtsSignal(body);
@@ -578,9 +578,11 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
       .sort((a, b) => Number(b.year || 0) - Number(a.year || 0))
       .slice(0, 24);
 
-    const toEnrich = Array.from(new Set([...allMovies, ...genreMovies, ...countryMovies]));
+    const toEnrich = Array.from(
+      new Set([...allMovies.slice(0, 12), ...genreMovies.slice(0, 6), ...countryMovies.slice(0, 6)])
+    ).slice(0, 24);
     if (toEnrich.length > 0) {
-      await enrichMovieListPosters(toEnrich, { budgetMs: 1500, stripProxyUrls: true });
+      await enrichMovieListPosters(toEnrich, { budgetMs: 250, stripProxyUrls: true });
     }
 
     return {

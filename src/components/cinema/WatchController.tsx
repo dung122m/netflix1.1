@@ -17,6 +17,7 @@ import { findEpisodeMatch } from "@/lib/formatEpisode";
 import { useAuth } from "@/context/AuthContext";
 import { getPlayerSettings, updatePlayerSettings } from "@/services/userService";
 import { canServerUseNanaflixPlayer } from "@/components/cinema/cinemaStreamHelpers";
+import type { RecommendationsData } from "@/services/movies/recommendations";
 
 export type PlaybackProviderType = "nanaflix";
 
@@ -64,6 +65,7 @@ export interface WatchContextValue {
   isLightsOff: boolean;
   setIsLightsOff: React.Dispatch<React.SetStateAction<boolean>>;
   toggleLightsOff: () => void;
+  initialRecommendations?: RecommendationsData | null;
 }
 
 const WatchContext = createContext<WatchContextValue | null>(null);
@@ -92,6 +94,7 @@ interface WatchControllerProps {
   tmdbId?: string | number | null;
   isSeries?: boolean;
   isTrailerOnly?: boolean;
+  initialRecommendations?: RecommendationsData | null;
   children: React.ReactNode;
 }
 
@@ -114,6 +117,7 @@ export function WatchController({
   tmdbId,
   isSeries,
   isTrailerOnly = false,
+  initialRecommendations = null,
   children,
 }: WatchControllerProps) {
   const { user } = useAuth();
@@ -596,6 +600,7 @@ export function WatchController({
       isLightsOff,
       setIsLightsOff,
       toggleLightsOff,
+      initialRecommendations,
     };
   }, [
     movieSlug,
@@ -625,6 +630,7 @@ export function WatchController({
     toggleTheaterMode,
     isLightsOff,
     toggleLightsOff,
+    initialRecommendations,
   ]);
 
   return (
