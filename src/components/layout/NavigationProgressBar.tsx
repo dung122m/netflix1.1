@@ -3,6 +3,24 @@
 import React, { useEffect, useState, useRef, useCallback, Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
+/**
+ * Normalize pathname and query string into a canonical route key so URL encoding
+ * differences (`%20` vs `+` from encodeURIComponent vs URLSearchParams, or param order)
+ * never trigger a false loading state on Back/Forward popstate or same-URL clicks.
+ */
+export function normalizeRouteUrl(pathname: string, search: string): string {
+  let normalizedPath = pathname || "/";
+  try {
+    normalizedPath = decodeURIComponent(normalizedPath);
+  } catch {}
+  const rawQuery = search.startsWith("?") ? search.slice(1) : search;
+  if (!rawQuery) return normalizedPath;
+  const params = new URLSearchParams(rawQuery);
+  params.sort();
+  const serialized = params.toString();
+  return serialized ? `${normalizedPath}?${serialized}` : normalizedPath;
+}
+
 function NavigationProgressBarInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -15,7 +33,7 @@ function NavigationProgressBarInner() {
   const popStateDelayRef = useRef<NodeJS.Timeout | null>(null);
   const isRunningRef = useRef(false);
 
-  const currentUrl = `${pathname}${searchParams?.toString() ? `?${searchParams.toString()}` : ""}`;
+  const currentUrl = normalizeRouteUrl(pathname, searchParams?.toString() ?? "");
   const lastUrlRef = useRef(currentUrl);
 
   const stopLoading = useCallback(() => {
@@ -86,8 +104,14 @@ function NavigationProgressBarInner() {
     const isUrlChanged = lastUrlRef.current !== currentUrl;
     lastUrlRef.current = currentUrl;
 
-    if (isUrlChanged && isRunningRef.current) {
-      stopLoading();
+    if (isUrlChanged) {
+      if (popStateDelayRef.current) {
+        clearTimeout(popStateDelayRef.current);
+        popStateDelayRef.current = null;
+      }
+      if (isRunningRef.current) {
+        stopLoading();
+      }
     }
   }, [currentUrl, stopLoading]);
 
@@ -120,9 +144,12 @@ function NavigationProgressBarInner() {
         const url = new URL(href, window.location.href);
         if (url.origin !== window.location.origin) return;
 
-        // Nếu click vào chính URL hiện tại (bao gồm cả query) thì bỏ qua
-        const currentFullUrl = `${window.location.pathname}${window.location.search}`;
-        const targetFullUrl = `${url.pathname}${url.search}`;
+        // Nếu click vào chính URL hiện tại (bao gồm cả query, chuẩn hóa %20 vs +) thì bỏ qua
+        const currentFullUrl = normalizeRouteUrl(
+          window.location.pathname,
+          window.location.search,
+        );
+        const targetFullUrl = normalizeRouteUrl(url.pathname, url.search);
         if (targetFullUrl === currentFullUrl) return;
 
         startLoading();
@@ -136,9 +163,14 @@ function NavigationProgressBarInner() {
       // Chờ ngắn để Next.js Router Cache xử lý quay lại tức thì (tránh kẹt "Đang tải..." khi popstate chạy sau lúc URL đã đổi)
       popStateDelayRef.current = setTimeout(() => {
         popStateDelayRef.current = null;
-        const nextUrl = `${window.location.pathname}${window.location.search}`;
+        const nextUrl = normalizeRouteUrl(
+          window.location.pathname,
+          window.location.search,
+        );
         if (nextUrl !== lastUrlRef.current) {
           startLoading();
+        } else if (isRunningRef.current) {
+          stopLoading();
         }
       }, 80);
     };
