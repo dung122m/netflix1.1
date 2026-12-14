@@ -20,8 +20,6 @@ import { NanaflixBrandLogo } from "@/components/layout/NetflixLogo";
 import { NavSearchBar } from "@/components/navbar/NavSearchBar";
 import { NavUserMenu } from "@/components/navbar/NavUserMenu";
 import { NavMobileMenu } from "@/components/navbar/NavMobileMenu";
-import { useAuth } from "@/context/AuthContext";
-import { subscribeUserNotifications } from "@/services/notificationService";
 
 const NavNotifications = dynamic(
   () => import("@/components/navbar/NavNotifications").then((m) => m.NavNotifications),
@@ -65,22 +63,6 @@ const NavbarInner: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
-  const { user } = useAuth();
-  const [unreadCount, setUnreadCount] = useState(0);
-
-  // Subscribe unread notification count for mobile menu badges
-  useEffect(() => {
-    if (!user?.uid) {
-      setUnreadCount(0);
-      return;
-    }
-    const unsub = subscribeUserNotifications(user.uid, (items) => {
-      const count = items.filter((n) => !n.isRead).length;
-      setUnreadCount(count);
-    });
-    return () => unsub();
-  }, [user?.uid]);
-
   // Handle background transition on scroll
   useEffect(() => {
     let prevScrolled: boolean | null = null;
@@ -120,8 +102,6 @@ const NavbarInner: React.FC = () => {
   const handleToggleMobileMenu = useCallback(() => {
     setIsMobileMenuOpen((prev) => !prev);
   }, []);
-
-  const handleEmptyNotifications = useCallback(() => {}, []);
 
   const isLinkActive = useCallback(
     (type: string | null) => {
@@ -218,7 +198,7 @@ const NavbarInner: React.FC = () => {
             className="lg:hidden flex items-center justify-center h-9 w-9 min-h-[36px] min-w-[36px] rounded-full hover:bg-white/[0.08] text-zinc-200 hover:text-white transition cursor-pointer flex-shrink-0 active:scale-95"
           >
             {isMobileMenuOpen ? (
-              <X size={20} className="text-netflix-red" aria-hidden="true" />
+              <X size={20} className="text-white" aria-hidden="true" />
             ) : (
               <Menu size={20} aria-hidden="true" />
             )}
@@ -232,10 +212,8 @@ const NavbarInner: React.FC = () => {
           isOpen={isMobileMenuOpen}
           onClose={handleCloseMobileMenu}
           onOpenAuthModal={handleOpenAuthModal}
-          onOpenNotifications={handleEmptyNotifications}
           navLinks={NAV_LINKS}
           isLinkActive={isLinkActive}
-          userUnreadCount={unreadCount}
         />
       )}
 

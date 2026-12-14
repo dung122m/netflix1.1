@@ -313,16 +313,16 @@ export function HeroContentOverlay({
               aria-label={
                 isHeroMuted ? "Bật âm thanh trailer" : "Tắt âm thanh trailer"
               }
-              className="absolute bottom-6 right-6 sm:bottom-8 sm:right-8 z-20 hidden lg:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/80 hover:bg-black text-white text-xs font-bold transition-all shadow-lg hover:scale-105 active:scale-95 cursor-pointer"
+              className="absolute bottom-6 right-6 sm:bottom-8 sm:right-8 z-20 hidden lg:flex items-center justify-center gap-2 min-w-[106px] px-3.5 py-1.5 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white text-xs font-semibold whitespace-nowrap transition-[background-color,transform] duration-200 active:scale-95 shadow-lg shadow-black/50 backdrop-blur-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
             >
               {isHeroMuted ? (
                 <>
-                  <VolumeX size={15} className="text-zinc-300" />
+                  <VolumeX size={15} className="text-zinc-300 shrink-0" />
                   <span>Bật tiếng</span>
                 </>
               ) : (
                 <>
-                  <Volume2 size={15} className="text-netflix-red animate-pulse" />
+                  <Volume2 size={15} className="text-white shrink-0" />
                   <span>Tắt tiếng</span>
                 </>
               )}
