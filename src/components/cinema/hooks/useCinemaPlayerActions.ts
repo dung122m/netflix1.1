@@ -424,7 +424,9 @@ export function useCinemaPlayerActions({
         } else {
           triggerDesktopFeedback("seek-right", `+${nextSec}s`, nextSec);
         }
-        resetControlsTimeout();
+        if (showControlsRef.current) {
+          resetControlsTimeout();
+        }
       } else {
         lastTouchSeekRef.current = null;
         lastTapRef.current = { time: now, x: e.clientX, y: e.clientY };

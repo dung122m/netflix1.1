@@ -157,13 +157,14 @@ export const CinemaNativeVideoStage: React.FC<CinemaNativeVideoStageProps> = ({
         <div className="absolute inset-0 bg-black pointer-events-none z-20" />
       )}
 
-      {/* DESKTOP PLAYBACK BURST ANIMATION (Chỉ hiện khi thanh controls đang ẩn để tránh chồng 2 vòng tròn) */}
-      {!showControls &&
+      {/* DESKTOP PLAYBACK BURST ANIMATION (Chỉ hiện khi người dùng thực sự bấm Play/Pause) */}
+      {!isMobile &&
+        !isBuffering &&
         desktopFeedback &&
         (desktopFeedback.type === "play" || desktopFeedback.type === "pause") && (
           <div
             key={desktopFeedback.id}
-            className="hidden sm:flex absolute inset-0 items-center justify-center pointer-events-none z-20"
+            className="flex absolute inset-0 items-center justify-center pointer-events-none z-20"
           >
             <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center shadow-lg player-bezel-burst">
               {desktopFeedback.type === "play" ? (
@@ -210,6 +211,10 @@ export const CinemaNativeVideoStage: React.FC<CinemaNativeVideoStageProps> = ({
         showControls={showControls}
         isPlaying={isPlaying}
         isBuffering={isBuffering}
+        isSeeking={
+          desktopFeedback?.type === "seek-left" ||
+          desktopFeedback?.type === "seek-right"
+        }
         isMuted={isMuted}
         volume={volume}
         playbackSpeed={playbackSpeed}

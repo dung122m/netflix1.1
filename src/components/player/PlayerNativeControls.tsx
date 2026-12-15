@@ -48,6 +48,7 @@ interface PlayerNativeControlsProps {
   showControls: boolean;
   isPlaying: boolean;
   isBuffering?: boolean;
+  isSeeking?: boolean;
   isMuted: boolean;
   volume: number;
   playbackSpeed: number;
@@ -90,6 +91,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
     showControls,
     isPlaying,
     isBuffering = false,
+    isSeeking = false,
     isMuted,
     volume,
     playbackSpeed,
@@ -171,16 +173,16 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
           isOverlayVisible ? "opacity-100" : "opacity-0"
         }`}
       >
-        {/* 1. CENTER PLAYBACK CONTROLS (HIỂN THỊ ĐỒNG BỘ CẢ DESKTOP & MOBILE CÙNG THANH ĐIỀU KHIỂN DƯỚI) */}
+        {/* 1. CENTER PLAYBACK CONTROLS (CHỈ HIỆN TRÊN MOBILE KHI KHÔNG ĐANG TUA; DESKTOP DÙNG BURST KHI BẤM PLAY/PAUSE) */}
         {isBuffering ? (
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none z-10 flex flex-col items-center justify-center">
             <div className="w-12 h-12 sm:w-14 sm:h-14 border-[3px] border-white/20 border-t-white rounded-full animate-spin shadow-2xl" />
           </div>
-        ) : (
+        ) : isMobileDevice && !isSeeking ? (
           <div
             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-10"
           >
-            {/* Nút Play / Pause giữa màn hình đồng bộ với thanh bar */}
+            {/* Nút Play / Pause giữa màn hình trên thiết bị cảm ứng */}
             <button
               type="button"
               data-player-control="true"
@@ -190,7 +192,9 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
                 onUserInteraction?.();
               }}
               aria-label={isPlaying ? "Tạm dừng" : "Phát"}
-              className="pointer-events-auto w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-black/50 hover:bg-black/70 active:scale-90 text-white flex items-center justify-center shadow-2xl backdrop-blur-md transition-all duration-200 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation"
+              className={`${
+                isOverlayVisible ? "pointer-events-auto" : "pointer-events-none"
+              } w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-black/50 hover:bg-black/70 active:scale-90 text-white flex items-center justify-center shadow-2xl backdrop-blur-md transition-all duration-200 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40 touch-manipulation`}
             >
               <span
                 key={isPlaying ? "center-playing" : "center-paused"}
@@ -204,7 +208,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
               </span>
             </button>
           </div>
-        )}
+        ) : null}
 
         {/* 3. BOTTOM CONTROLS BAR */}
         <div
