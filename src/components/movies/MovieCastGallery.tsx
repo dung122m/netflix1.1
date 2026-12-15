@@ -153,9 +153,9 @@ export const MovieCastGallery: React.FC<MovieCastGalleryProps> = ({
       {/* SECTION HEADER */}
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-bold text-zinc-100">
-          Diễn viên & Vai diễn
+          Diễn viên &amp; Vai diễn
         </h3>
-        <span className="text-[11px] text-zinc-400 font-medium">
+        <span className="text-[11px] text-zinc-400 font-medium font-sans tabular-nums">
           {displayItems.length} diễn viên
         </span>
       </div>
@@ -166,15 +166,15 @@ export const MovieCastGallery: React.FC<MovieCastGalleryProps> = ({
         watchTrigger={displayItems}
         cardSelector=".snap-start"
         boundaryThreshold={5}
-        navOffsetClass="top-[45%]"
+        navOffsetClass="top-[39%]"
         leftAriaLabel="Cuộn danh sách diễn viên sang trái"
         rightAriaLabel="Cuộn danh sách diễn viên sang phải"
-        className="gap-2.5 sm:gap-3 py-1 pb-2 px-0.5 scroll-pl-0.5"
+        className="gap-2.5 sm:gap-3 py-0.5 px-0.5 scroll-pl-0.5"
       >
         {displayItems.map((actor) => (
           <div
             key={actor.id}
-            className="group/card relative flex-none w-[100px] sm:w-[112px] md:w-[120px] flex flex-col text-left snap-start select-none"
+            className="group/card relative flex-none w-[104px] sm:w-[116px] md:w-[126px] flex flex-col text-left snap-start select-none"
           >
             {/* ẢNH AVATAR CHÂN DUNG 3:4 VỚI FALLBACK CAO CẤP */}
             <div className="relative aspect-[3/4] w-full rounded-xl bg-zinc-900 overflow-hidden">
@@ -182,19 +182,18 @@ export const MovieCastGallery: React.FC<MovieCastGalleryProps> = ({
                 href={actor.href}
                 prefetch={false}
                 aria-label={`Xem hồ sơ & phim của ${actor.name}${actor.character ? ` (Vai: ${actor.character})` : ""}`}
-                className="block relative w-full h-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                className="block relative w-full h-full rounded-xl cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 <ActorAvatar
                   name={actor.name}
                   avatarUrl={actor.avatarUrl}
                   shape="card"
-                  imageClassName="group-hover/card:scale-105 transition-transform duration-300"
-                  sizes="(max-width: 640px) 105px, 130px"
+                  imageClassName="object-[center_20%] group-hover/card:scale-[1.03]"
+                  sizes="(max-width: 640px) 108px, 130px"
                 />
-                <div className="absolute -inset-px bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-0 group-hover/card:opacity-100 transition-opacity pointer-events-none" />
               </Link>
 
-              {/* QUICK FAVORITE BUTTON: Nằm ngoài <Link> để hợp lệ HTML và chỉ hiện khi hover */}
+              {/* QUICK FAVORITE BUTTON: Nằm ngoài <Link> để hợp lệ HTML; luôn hiện trên mobile hoặc khi đã thích */}
               <div className="absolute top-1.5 right-1.5 z-10 pointer-events-auto">
                 <FavoriteActorButton
                   id={actor.id}
@@ -203,7 +202,7 @@ export const MovieCastGallery: React.FC<MovieCastGalleryProps> = ({
                   avatarUrl={actor.avatarUrl}
                   country={actor.country}
                   variant="icon"
-                  className="w-7 h-7 p-0 opacity-0 group-hover/card:opacity-100 focus-within:opacity-100 transition-opacity duration-200"
+                  className="w-7 h-7 !p-0 opacity-100 sm:opacity-0 sm:group-hover/card:opacity-100 focus-visible:opacity-100 transition-opacity duration-200"
                 />
               </div>
             </div>
@@ -213,17 +212,23 @@ export const MovieCastGallery: React.FC<MovieCastGalleryProps> = ({
               href={actor.href}
               prefetch={false}
               tabIndex={-1}
-              className="mt-2 text-center min-w-0 flex-1 flex flex-col justify-between w-full px-0.5 cursor-pointer outline-none"
+              className="mt-2 text-center min-w-0 flex flex-col gap-0.5 w-full px-0.5 cursor-pointer outline-none"
             >
-              <h4 className="text-[11.5px] sm:text-xs font-bold text-white group-hover/card:text-zinc-200 transition-colors line-clamp-1">
+              <h4
+                className="text-xs sm:text-[13px] font-semibold text-zinc-100 group-hover/card:text-white transition-colors leading-snug truncate"
+                title={actor.name}
+              >
                 {actor.name}
               </h4>
               {actor.character ? (
-                <p className="text-[10px] sm:text-[11px] text-zinc-400 line-clamp-1 mt-0.5" title={actor.character}>
+                <p
+                  className="text-[11px] text-zinc-400 leading-snug truncate"
+                  title={actor.character}
+                >
                   {actor.character}
                 </p>
               ) : (
-                <p className="text-[10px] text-zinc-500 line-clamp-1 mt-0.5">
+                <p className="text-[11px] text-zinc-400 leading-snug truncate">
                   Diễn viên
                 </p>
               )}
