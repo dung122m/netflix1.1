@@ -93,7 +93,6 @@ function MyListContent() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showCreateCollectionModal, setShowCreateCollectionModal] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [visibleHistoryCount, setVisibleHistoryCount] = useState<number>(HISTORY_PAGE_SIZE);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
   const { user, loading, syncNow } = useAuth();
@@ -118,11 +117,6 @@ function MyListContent() {
     watchlist,
     history,
   });
-
-  // Reset phân trang lịch sử xem khi chuyển tab hoặc đổi tài khoản
-  useEffect(() => {
-    setVisibleHistoryCount(HISTORY_PAGE_SIZE);
-  }, [user?.uid, activeTab]);
 
   useEffect(() => {
     setWatchlist(getWatchlist());
@@ -240,7 +234,6 @@ function MyListContent() {
     if (confirmed) {
       clearWatchHistory();
       setHistory([]);
-      setVisibleHistoryCount(HISTORY_PAGE_SIZE);
       toast.info("Đã xóa toàn bộ lịch sử xem phim.");
     }
   };
@@ -460,10 +453,8 @@ function MyListContent() {
       ) : activeTab === "history" ? (
         <MyListHistoryTab
           history={history}
-          visibleHistoryCount={visibleHistoryCount}
           pageSize={HISTORY_PAGE_SIZE}
           onRemove={(slug) => removeWatchHistoryItem(slug)}
-          onLoadMore={() => setVisibleHistoryCount((prev) => prev + HISTORY_PAGE_SIZE)}
         />
       ) : activeTab === "collections" ? (
         <MyListCollectionsTab
