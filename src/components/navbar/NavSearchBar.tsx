@@ -41,6 +41,7 @@ export const NavSearchBar: React.FC<NavSearchBarProps> = React.memo(
       removeRecentSearch,
       clearAllRecentSearches,
       clearSearch,
+      closeSearch,
       toggleSearch,
       handleSuggestionSelect,
       closeMobileOverlay,
@@ -94,6 +95,9 @@ export const NavSearchBar: React.FC<NavSearchBarProps> = React.memo(
                 id="nav-search-input-mobile"
                 name="q"
                 type="text"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
                 aria-label="Tìm phim, diễn viên, anime"
                 placeholder="Tìm phim, diễn viên, anime..."
                 onChange={handleInputChange}
@@ -166,7 +170,11 @@ export const NavSearchBar: React.FC<NavSearchBarProps> = React.memo(
           >
             <Tooltip
               content={
-                isSearchOpen && hasSearchText ? "Tìm kiếm ngay" : "Tìm kiếm"
+                isSearchOpen
+                  ? hasSearchText
+                    ? "Tìm kiếm ngay"
+                    : "Đóng tìm kiếm"
+                  : "Tìm kiếm"
               }
               shortcut={!isSearchOpen ? "Ctrl+K" : undefined}
               side="bottom"
@@ -175,8 +183,10 @@ export const NavSearchBar: React.FC<NavSearchBarProps> = React.memo(
                 type={isSearchOpen && hasSearchText ? "submit" : "button"}
                 onClick={isSearchOpen && hasSearchText ? undefined : toggleSearch}
                 aria-label={
-                  isSearchOpen && hasSearchText
-                    ? "Tìm kiếm phim"
+                  isSearchOpen
+                    ? hasSearchText
+                      ? "Tìm kiếm phim"
+                      : "Đóng thanh tìm kiếm"
                     : "Mở thanh tìm kiếm"
                 }
                 className="w-9 h-9 flex items-center justify-center text-zinc-300 hover:text-white transition-colors shrink-0 cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-netflix-red"
@@ -197,6 +207,9 @@ export const NavSearchBar: React.FC<NavSearchBarProps> = React.memo(
                 id="nav-search-input"
                 name="q"
                 type="text"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
                 aria-label="Tìm phim trên Nanaflix"
                 placeholder="Tìm phim trên Nanaflix..."
                 onChange={handleInputChange}
@@ -211,18 +224,23 @@ export const NavSearchBar: React.FC<NavSearchBarProps> = React.memo(
                 {isSearching && (
                   <Loader2 size={14} className="animate-spin text-netflix-red" />
                 )}
-                {hasSearchText && (
-                  <Tooltip content="Xóa nội dung" side="bottom">
-                    <button
-                      type="button"
-                      onClick={clearSearch}
-                      aria-label="Xóa nội dung tìm kiếm"
-                      className="p-1 text-zinc-400 hover:text-white transition-colors shrink-0 cursor-pointer rounded-full hover:bg-white/10"
-                    >
-                      <X size={15} />
-                    </button>
-                  </Tooltip>
-                )}
+                <Tooltip
+                  content={hasSearchText ? "Xóa nội dung" : "Đóng tìm kiếm"}
+                  side="bottom"
+                >
+                  <button
+                    type="button"
+                    onClick={hasSearchText ? clearSearch : closeSearch}
+                    aria-label={
+                      hasSearchText
+                        ? "Xóa nội dung tìm kiếm"
+                        : "Đóng thanh tìm kiếm"
+                    }
+                    className="p-1 text-zinc-400 hover:text-white transition-colors shrink-0 cursor-pointer rounded-full hover:bg-white/10"
+                  >
+                    <X size={15} />
+                  </button>
+                </Tooltip>
               </div>
             )}
           </form>

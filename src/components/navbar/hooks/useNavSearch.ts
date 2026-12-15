@@ -314,6 +314,22 @@ export function useNavSearch({
     ],
   );
 
+  const closeSearch = useCallback(
+    (e?: React.MouseEvent) => {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      abortPendingSearch();
+      setShowDropdown(false);
+      setIsSearchExpanded(false);
+      setSelectedSuggestionIndex(-1);
+      inputRef.current?.blur();
+      mobileInputRef.current?.blur();
+    },
+    [abortPendingSearch, setIsSearchExpanded],
+  );
+
   const toggleSearch = useCallback(
     (e?: React.MouseEvent) => {
       if (e) {
@@ -334,15 +350,10 @@ export function useNavSearch({
           setShowDropdown(true);
         }, 120);
       } else {
-        if (typeof window !== "undefined" && window.innerWidth < 768) {
-          mobileInputRef.current?.focus();
-        } else {
-          inputRef.current?.focus();
-        }
-        setShowDropdown(true);
+        closeSearch();
       }
     },
-    [isSearchExpanded, onOpenMobileSearch, setIsSearchExpanded],
+    [isSearchExpanded, onOpenMobileSearch, setIsSearchExpanded, closeSearch],
   );
 
   const clearSearch = useCallback(
@@ -642,6 +653,7 @@ export function useNavSearch({
     removeRecentSearch,
     clearAllRecentSearches,
     clearSearch,
+    closeSearch,
     toggleSearch,
     handleSuggestionSelect,
     closeMobileOverlay,
