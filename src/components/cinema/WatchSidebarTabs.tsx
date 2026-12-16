@@ -26,14 +26,14 @@ export function WatchSidebarTabs({
 }: WatchSidebarTabsProps) {
   const [activeTab, setActiveTab] = useState<"episodes" | "recommendations">("episodes");
 
-  // VỚI PHIM LẺ: Giữ hành vi hiện tại (Nguồn phát phía trên + Đề xuất phía dưới)
+  // VỚI PHIM LẺ: Nguồn phát phía trên (tự ẩn nếu 1 bản) + Đề xuất chiếm trọn chiều cao còn lại khớp màn hình laptop/desktop
   if (isSingleEpisode) {
     return (
-      <div className="space-y-3.5">
-        <div className="rounded-2xl bg-zinc-950 p-3 sm:p-3.5 shadow-xl empty:hidden">
+      <div className="flex flex-col gap-3.5 max-h-[calc(100svh-88px)]">
+        <div className="flex-shrink-0 rounded-2xl bg-zinc-950 p-3 sm:p-3.5 shadow-xl empty:hidden">
           {serverSelector}
         </div>
-        <div className="rounded-xl bg-zinc-900/60 p-3.5 sm:p-4 max-h-[calc(100svh-180px)] overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-zinc-700 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-zinc-500 [&::-webkit-scrollbar-corner]:bg-transparent pr-1">
+        <div className="flex-1 min-h-0 rounded-xl bg-zinc-900/60 p-3.5 sm:p-4 overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-zinc-700 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-zinc-500 [&::-webkit-scrollbar-corner]:bg-transparent pr-1">
           {recommendations}
         </div>
       </div>
