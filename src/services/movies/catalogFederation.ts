@@ -98,7 +98,15 @@ export function sortMovieCandidates<T extends Record<string, any>>(
   };
 
   if (isSearch) {
+    const isExplicitCustomSort =
+      parsedSort.field !== "modified.time" || parsedSort.direction !== "desc";
+
     candidates.sort((a, b) => {
+      if (isExplicitCustomSort) {
+        const sortDiff = compareBySortMode(a, b);
+        if (sortDiff !== 0) return sortDiff;
+        return (Number(b.relevanceScore) || 0) - (Number(a.relevanceScore) || 0);
+      }
       const relDiff = (Number(b.relevanceScore) || 0) - (Number(a.relevanceScore) || 0);
       if (relDiff !== 0) return relDiff;
       return compareBySortMode(a, b);
@@ -606,9 +614,33 @@ export async function fetchSourceData(
       ? Math.min(endNguonCPage, cachedNguonCMeta.totalPages)
       : endNguonCPage;
 
-    const pagesToFetch: number[] = [];
-    for (let p = startNguonCPage; p <= effectiveEndNguonCPage; p++) {
-      pagesToFetch.push(p);
+    const isNguonCSearchPage1 = Boolean(isSearch && params.keyword && page === 1);
+    const maxPagesBudget = Math.max(1, Math.ceil(fetchLimit / 10));
+
+    let pagesToFetch: number[] = [];
+    if (isNguonCSearchPage1) {
+      if (isMetaFresh && cachedNguonCMeta && cachedNguonCMeta.totalPages > 0) {
+        const knownTotal = cachedNguonCMeta.totalPages;
+        const pageSet = new Set<number>([1]);
+        if (fetchLimit > 20 && knownTotal >= 2 && maxPagesBudget > 2) {
+          pageSet.add(2);
+        }
+        // NguonC /films/search trả từ cũ -> mới nên luôn ưu tiên lấy các trang cuối (mới nhất)
+        for (let tp = knownTotal; tp >= 2 && pageSet.size < maxPagesBudget; tp--) {
+          pageSet.add(tp);
+        }
+        pagesToFetch = Array.from(pageSet);
+      } else {
+        // Cold metadata: chỉ gọi 1 trang (suggest) hoặc 2 trang đầu trước để biết total_page, tránh bắn request thừa cho query ít kết quả
+        const initialCap = fetchLimit <= 20 ? 1 : Math.min(2, endNguonCPage);
+        for (let p = startNguonCPage; p <= initialCap; p++) {
+          pagesToFetch.push(p);
+        }
+      }
+    } else {
+      for (let p = startNguonCPage; p <= effectiveEndNguonCPage; p++) {
+        pagesToFetch.push(p);
+      }
     }
 
     if (pagesToFetch.length === 0) {
@@ -750,30 +782,63 @@ export async function fetchSourceData(
       uniquePostOffset.push(item);
     }
 
-    const maxAllowedNguonCPage = nguonCTotalPages > 0 ? nguonCTotalPages : effectiveEndNguonCPage + 2;
-    let nextExtraPage = effectiveEndNguonCPage + 1;
-    let extraAttempts = 0;
-    while (uniquePostOffset.length < fetchLimit && nextExtraPage <= maxAllowedNguonCPage && extraAttempts < 2) {
-      const extraUrl = buildNguonCUrl(nextExtraPage);
-      if (!extraUrl) break;
-      const extraRes = await fetchSingleNguonCPage(nextExtraPage, extraUrl, nguonCMetaKey);
-      extraAttempts++;
-      nextExtraPage++;
-      if (!extraRes) continue;
-      const extraItems = extraRes.items || extraRes.data?.items || [];
-      if (extraRes.paginate?.total_items) {
-        nguonCTotalItems = Math.max(nguonCTotalItems, extraRes.paginate.total_items);
-      }
-      if (extraRes.paginate?.total_page) {
-        nguonCTotalPages = Math.max(nguonCTotalPages, extraRes.paginate.total_page);
-      }
-      for (const item of extraItems) {
-        const slugKey = item?.slug ? String(item.slug) : "";
-        if (slugKey) {
-          if (seenRawSlugs.has(slugKey)) continue;
-          seenRawSlugs.add(slugKey);
+    if (isNguonCSearchPage1 && nguonCTotalPages > 1) {
+      // NguonC search trả kết quả từ cũ -> mới: fetch song song các trang cuối còn thiếu (chứa phim mới cập nhật)
+      const fetchedSet = new Set(pagesToFetch);
+      const tailPages: number[] = [];
+      for (let tp = nguonCTotalPages; tp >= 2 && fetchedSet.size + tailPages.length < maxPagesBudget; tp--) {
+        if (!fetchedSet.has(tp)) {
+          tailPages.push(tp);
         }
-        uniquePostOffset.push(item);
+      }
+      if (tailPages.length > 0) {
+        const tailSettled = await Promise.allSettled(
+          tailPages.map((p) => {
+            const u = buildNguonCUrl(p);
+            if (!u) return Promise.resolve(null);
+            return fetchSingleNguonCPage(p, u, nguonCMetaKey);
+          })
+        );
+        for (const s of tailSettled) {
+          if (s.status === "fulfilled" && s.value) {
+            const tailItems = s.value.items || s.value.data?.items || [];
+            for (const item of tailItems) {
+              const slugKey = item?.slug ? String(item.slug) : "";
+              if (slugKey) {
+                if (seenRawSlugs.has(slugKey)) continue;
+                seenRawSlugs.add(slugKey);
+              }
+              uniquePostOffset.push(item);
+            }
+          }
+        }
+      }
+    } else {
+      const maxAllowedNguonCPage = nguonCTotalPages > 0 ? nguonCTotalPages : effectiveEndNguonCPage + 2;
+      let nextExtraPage = effectiveEndNguonCPage + 1;
+      let extraAttempts = 0;
+      while (uniquePostOffset.length < fetchLimit && nextExtraPage <= maxAllowedNguonCPage && extraAttempts < 2) {
+        const extraUrl = buildNguonCUrl(nextExtraPage);
+        if (!extraUrl) break;
+        const extraRes = await fetchSingleNguonCPage(nextExtraPage, extraUrl, nguonCMetaKey);
+        extraAttempts++;
+        nextExtraPage++;
+        if (!extraRes) continue;
+        const extraItems = extraRes.items || extraRes.data?.items || [];
+        if (extraRes.paginate?.total_items) {
+          nguonCTotalItems = Math.max(nguonCTotalItems, extraRes.paginate.total_items);
+        }
+        if (extraRes.paginate?.total_page) {
+          nguonCTotalPages = Math.max(nguonCTotalPages, extraRes.paginate.total_page);
+        }
+        for (const item of extraItems) {
+          const slugKey = item?.slug ? String(item.slug) : "";
+          if (slugKey) {
+            if (seenRawSlugs.has(slugKey)) continue;
+            seenRawSlugs.add(slugKey);
+          }
+          uniquePostOffset.push(item);
+        }
       }
     }
 

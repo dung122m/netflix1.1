@@ -70,7 +70,7 @@ export async function GET(req: NextRequest) {
 
     // 1. Kiểm tra L1 In-memory & L2 Upstash Redis qua cacheService (tách key có dấu để tránh "mưa đỏ" và "mùa đông" dùng chung cache)
     const rawLowerKw = keyword.toLowerCase().replace(/\s+/g, " ");
-    const cacheKey = `search:suggest:v8:${rawLowerKw}`;
+    const cacheKey = `search:suggest:v9:${rawLowerKw}`;
     const cached = await cacheService.get<{ items: unknown[] }>(cacheKey);
     if (cached && Array.isArray(cached.items)) {
       return NextResponse.json(cached, {

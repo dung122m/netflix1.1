@@ -49,6 +49,25 @@ export function isCorruptedTmdbId(
 }
 
 /**
+ * Chuẩn hóa chuỗi giữ nguyên dấu thanh/nguyên âm tiếng Việt (chỉ đồng nhất y/i có cùng dấu để hỗ trợ Kỳ/Kì),
+ * giúp phân biệt chuẩn xác các từ khác nghĩa hoàn toàn như "dơi" vs "dõi".
+ */
+function normalizeDiacriticAware(str: string): string {
+  return (str || "")
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/ỳ/g, "ì")
+    .replace(/ý/g, "í")
+    .replace(/ỷ/g, "ỉ")
+    .replace(/ỹ/g, "ĩ")
+    .replace(/ỵ/g, "ị")
+    .replace(/y/g, "i")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
  * Tách chuỗi thành mảng các từ đơn (tokens) có ý nghĩa (bỏ ký tự đặc biệt, chuẩn hóa i/y)
  */
 function extractTokens(str: string): string[] {
@@ -61,13 +80,37 @@ function extractTokens(str: string): string[] {
  */
 function checkTitlesOverlap(movieTitles: string[], tmdbTitles: string[]): boolean {
   for (const mTitle of movieTitles) {
+    const mHasVi = VIETNAMESE_DIACRITICS_REGEX.test(mTitle);
     const normM = normalizeVietnameseVowels(mTitle);
+    const diaM = normalizeDiacriticAware(mTitle);
     if (!normM) continue;
     const tokensM = extractTokens(normM);
+    const diaTokensM = diaM.split(/\s+/).filter((w) => w.length >= 2);
 
     for (const tTitle of tmdbTitles) {
+      const tHasVi = VIETNAMESE_DIACRITICS_REGEX.test(tTitle);
       const normT = normalizeVietnameseVowels(tTitle);
+      const diaT = normalizeDiacriticAware(tTitle);
       if (!normT) continue;
+
+      // Khi cả hai tiêu đề đều là tiếng Việt có dấu: giữ nguyên dấu để tránh gộp nhầm từ khác nghĩa ("Người Dơi" vs "Người Nối Dõi")
+      if (mHasVi && tHasVi) {
+        if (diaM === diaT || diaM.includes(diaT) || diaT.includes(diaM)) {
+          return true;
+        }
+        const diaTokensT = diaT.split(/\s+/).filter((w) => w.length >= 2);
+        if (diaTokensM.length > 0 && diaTokensT.length > 0) {
+          const setDiaT = new Set(diaTokensT);
+          const commonDia = diaTokensM.filter((t) => setDiaT.has(t));
+          const minLen = Math.min(diaTokensM.length, diaTokensT.length);
+          const maxLen = Math.max(diaTokensM.length, diaTokensT.length);
+          if (commonDia.length >= 2 || (minLen > 0 && commonDia.length / minLen >= 0.5 && commonDia.length / maxLen >= 0.5)) {
+            return true;
+          }
+        }
+        continue;
+      }
+
       const tokensT = extractTokens(normT);
 
       // 1. Khớp chính xác hoặc là chuỗi con trực tiếp

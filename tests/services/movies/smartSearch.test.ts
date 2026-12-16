@@ -10,6 +10,8 @@ import {
   parseSearchFilterIntent,
 } from "@/services/movies/dynamicTaxonomy";
 import { executeSmartSearch } from "@/services/movies/smartSearchService";
+import { sortMovieCandidates } from "@/services/movies/catalogFederation";
+import { parseSortMode } from "@/services/movies/filterTypes";
 import { evaluateSearchRelevance } from "@/lib/searchRelevance";
 
 describe("Smart Search Pipeline (Zero-AI, Zero-Hardcode)", () => {
@@ -234,6 +236,48 @@ describe("Smart Search Pipeline (Zero-AI, Zero-Hardcode)", () => {
       assert.equal(res.tier, "empty", "Tier must be empty");
       assert.equal(res.items.length, 0, "Items must be empty");
       assert.equal(res.totalItems, 0, "Total items must be 0");
+    });
+
+    it("Pagination & Sort: keeps page=3 pagination consistent and honors explicit year sort on search", async () => {
+      assert.equal(
+        evaluateSearchRelevance({ name: "Batman: Sự Sụp Đổ Của Hiệp Sĩ" }, "batman").score,
+        90
+      );
+
+      const sorted = sortMovieCandidates(
+        [
+          { name: "Batman", year: 1989, relevanceScore: 100 },
+          { name: "Batman Aztec", year: 2025, relevanceScore: 90 },
+          { name: "Người Dơi: Hoàng Hôn Của Kỵ Sĩ - Phần 2", origin_name: "Batman: Knightfall Part 2", year: 2026, relevanceScore: 85 },
+        ],
+        parseSortMode("year"),
+        true
+      );
+      assert.deepEqual(
+        sorted.map((m) => m.year),
+        [2026, 2025, 1989]
+      );
+
+      const resP1Year = await executeSmartSearch({
+        query: "batman",
+        page: 1,
+        limit: 24,
+        sort: "year",
+        skipKvCache: true,
+      });
+      assert.equal(resP1Year.tier, "tier2_direct");
+      assert.ok(resP1Year.totalPages >= 3, `Expected >= 3 pages, got ${resP1Year.totalPages}`);
+      assert.ok(Number(resP1Year.items[0]?.year || 0) >= 2025, `Expected 2025/2026 first on year sort, got ${resP1Year.items[0]?.year}`);
+
+      const resP3 = await executeSmartSearch({
+        query: "batman",
+        page: 3,
+        limit: 24,
+        skipKvCache: true,
+      });
+      assert.equal(resP3.tier, "tier2_direct", "Page 3 must never collapse into tier3_tmdb");
+      assert.ok(resP3.totalPages >= 3, `Page 3 totalPages must remain >= 3, got ${resP3.totalPages}`);
+      assert.ok(resP3.items.length > 0, "Page 3 must return remaining batman results");
     });
   });
 });

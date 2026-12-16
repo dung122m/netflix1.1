@@ -506,5 +506,21 @@ describe("TMDb Sanity Guard & Anti-Corruption Suite", () => {
         globalThis.fetch = originalFetch;
       }
     });
+    it("Rejects Vietnamese false-homonym poster match (Người Nối Dõi vs Người Dơi)", async () => {
+      const nguoiDoi = { name: "Người Dơi", origin_name: "Batman", year: 1989, country: "Âu Mỹ" };
+      const nguoiNoiDoi = {
+        title: "Người Nối Dõi",
+        original_title: "Người Nối Dõi",
+        release_date: "1998-01-01",
+      };
+      assert.strictEqual(isTmdbPayloadMatchingMovie(nguoiNoiDoi, nguoiDoi), false);
+
+      const posterRes = await searchTmdbPosterByTitle("Người Dơi", 1989, "movie", undefined, "VN");
+      assert.notStrictEqual(
+        posterRes.posterUrl?.split("/").pop(),
+        "1mN1YMkHb7y5doi3sxU6OoEjZ41.jpg",
+        "Must never match Vietnamese movie Người Nối Dõi poster for Người Dơi"
+      );
+    });
   });
 });

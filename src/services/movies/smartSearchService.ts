@@ -51,7 +51,7 @@ interface SmartSearchMemoryEntry {
 }
 
 const SMART_SEARCH_MEMORY_CACHE = new Map<string, SmartSearchMemoryEntry>();
-const SMART_SEARCH_CACHE_TTL_SECONDS = 3600; // 1 giờ
+const SMART_SEARCH_CACHE_TTL_SECONDS = 1800; // 30 phút
 
 /**
  * Sinh biến thể chính tả nhẹ nếu TMDb trả về 0 kết quả (ví dụ "openeimer" -> "openheimer")
@@ -102,7 +102,7 @@ export async function executeSmartSearch(
   }
 
   const normQuery = normalizeForMatch(rawQuery);
-  const cacheKey = `search:smart:v7:${normQuery}:${page}:${limit}:${params.category || ""}:${params.country || ""}:${params.year || ""}:${params.type || ""}:${sort}`;
+  const cacheKey = `search:smart:v8:${normQuery}:${page}:${limit}:${params.category || ""}:${params.country || ""}:${params.year || ""}:${params.type || ""}:${sort}`;
 
   // Kiểm tra L1 In-Memory Cache (0ms)
   const now = Date.now();
@@ -246,14 +246,20 @@ export async function executeSmartSearch(
       posterEnrichmentBudgetMs: 0,
     });
 
-    if (directRes && Array.isArray(directRes.items) && directRes.items.length > 0) {
+    if (
+      directRes &&
+      Array.isArray(directRes.items) &&
+      (directRes.items.length > 0 || page > 1 || (directRes.pagination?.totalItems || 0) > 0)
+    ) {
       let mergedItems = directRes.items;
       const slugQuery = slugify(rawQuery);
       const hasStrongExactMatch = mergedItems.some(
         (item: { name?: unknown; title?: unknown; origin_name?: unknown; slug?: unknown }) =>
           getTitleEvidence(item, rawQuery).score >= 95
       );
+      const isDefaultRelevanceOrder = !sort || sort === "latest" || sort === "time-desc";
       if (
+        isDefaultRelevanceOrder &&
         page === 1 &&
         slugQuery &&
         slugQuery.length >= 2 &&
@@ -269,7 +275,7 @@ export async function executeSmartSearch(
           mergedItems = [
             exactDetail.movie,
             ...mergedItems.filter((item: { slug?: string }) => String(item?.slug || "").toLowerCase() !== exactSlug),
-          ];
+          ].slice(0, limit);
         }
       }
 

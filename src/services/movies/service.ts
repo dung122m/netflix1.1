@@ -768,11 +768,11 @@ async function executeGetMovies(params: MovieFilterParams, cacheKey: string) {
     // ============================================================
     const isCompactSuggest = requestedPage === 1 && limit <= 12;
     const fetchUpTo = isCompactSuggest
-      ? limit
+      ? Math.max(limit, 24)
       : Math.min(120, Math.max(limit * 2, requestedPage * limit));
-    const phimApiChunkLimit = isCompactSuggest ? limit : 50;
+    const phimApiChunkLimit = isCompactSuggest ? Math.max(limit, 24) : 50;
     const phimApiPagesNeeded = isCompactSuggest ? 1 : Math.ceil(fetchUpTo / phimApiChunkLimit);
-    const nguonCFetchLimit = isCompactSuggest ? limit : Math.min(20, fetchUpTo);
+    const nguonCFetchLimit = isCompactSuggest ? 20 : 50;
     const isNguonCAvailable = isNguonCSupportedForParams(params, true);
 
     const phimApiIndices = Array.from({ length: phimApiPagesNeeded }, (_, idx) => idx + 1);
@@ -799,8 +799,10 @@ async function executeGetMovies(params: MovieFilterParams, cacheKey: string) {
 
     const hasAllPhimApiItems = phimApiTotalItems <= phimApiPagesNeeded * phimApiChunkLimit;
     const hasAllNguonCItems = !resNguonC || (resNguonC.totalItems || 0) <= nguonCFetchLimit;
+    const startIndex = (requestedPage - 1) * limit;
+    const isEndReached = candidates.length > 0 && startIndex >= candidates.length && hasAllPhimApiItems;
 
-    totalItemsCount = hasAllPhimApiItems && hasAllNguonCItems
+    totalItemsCount = (hasAllPhimApiItems && hasAllNguonCItems) || isEndReached
       ? candidates.length
       : Math.max(
           phimApiTotalItems,
@@ -808,7 +810,6 @@ async function executeGetMovies(params: MovieFilterParams, cacheKey: string) {
           candidates.length
         );
     maxTotalPages = Math.max(1, Math.ceil(totalItemsCount / limit));
-    const startIndex = (requestedPage - 1) * limit;
     finalItems =
       maxTotalPages > 0 && requestedPage > maxTotalPages
         ? []
@@ -892,7 +893,7 @@ async function executeGetMovies(params: MovieFilterParams, cacheKey: string) {
   return payload;
 }
 
-export const MOVIE_CACHE_VERSION = 31;
+export const MOVIE_CACHE_VERSION = 32;
 
 export function buildMovieCacheKey(params: MovieFilterParams): string {
   return JSON.stringify({
@@ -971,7 +972,7 @@ export const movieApi = {
     // Trang 16-50 (Duyệt sâu): giữ 1 giờ (3600s)
     // Tìm kiếm từ khóa: giữ 24 giờ (86400s)
     const ttlSeconds = params.keyword
-      ? 86400
+      ? 1800
       : pageNum <= 5
         ? 21600
         : pageNum <= 15

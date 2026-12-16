@@ -444,20 +444,58 @@ function pickBestTmdbCandidate(
     const titleCandidates = [r.title, r.name, r.original_title, r.original_name]
       .filter((t): t is string => typeof t === "string" && t.trim().length > 0);
 
+    const viDiacriticRegex = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+    const normDia = (s: string) =>
+      s
+        .normalize("NFC")
+        .toLowerCase()
+        .replace(/ỳ/g, "ì")
+        .replace(/ý/g, "í")
+        .replace(/ỷ/g, "ỉ")
+        .replace(/ỹ/g, "ĩ")
+        .replace(/ỵ/g, "ị")
+        .replace(/y/g, "i")
+        .replace(/[^\p{L}\p{N}\s]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    const diaQuery = normDia(originalQuery);
+    const diaVariant = normDia(currentVariant);
+    const queryHasVi = viDiacriticRegex.test(originalQuery) || viDiacriticRegex.test(currentVariant);
+
     let bestTitleSim = 0;
     if (normQuery || normVariant) {
       for (const candTitle of titleCandidates) {
         const normCand = normalizeForMatch(candTitle);
-        if (normCand && (normCand === normQuery || (normVariant && normCand === normVariant))) {
+        if (!normCand) continue;
+        const candHasVi = viDiacriticRegex.test(candTitle);
+        const diaCand = normDia(candTitle);
+
+        if (queryHasVi && candHasVi) {
+          if (diaCand && (diaCand === diaQuery || (diaVariant && diaCand === diaVariant))) {
+            bestTitleSim = Math.max(bestTitleSim, 120);
+          } else if (
+            diaCand &&
+            ((diaQuery && (diaCand.includes(diaQuery) || diaQuery.includes(diaCand))) ||
+              (diaVariant && (diaCand.includes(diaVariant) || diaVariant.includes(diaCand))))
+          ) {
+            bestTitleSim = Math.max(bestTitleSim, 70);
+          }
+          continue;
+        }
+
+        if (normCand === normQuery || (normVariant && normCand === normVariant)) {
           bestTitleSim = Math.max(bestTitleSim, 120);
         } else if (
-          normCand &&
-          ((normQuery && (normCand.includes(normQuery) || normQuery.includes(normCand))) ||
-            (normVariant && (normCand.includes(normVariant) || normVariant.includes(normCand))))
+          (normQuery && (normCand.includes(normQuery) || normQuery.includes(normCand))) ||
+          (normVariant && (normCand.includes(normVariant) || normVariant.includes(normCand)))
         ) {
           bestTitleSim = Math.max(bestTitleSim, 70);
         }
       }
+    }
+    if (bestTitleSim <= 0) {
+      return { item: r, score: -1000 };
     }
     score += bestTitleSim;
 
@@ -544,9 +582,9 @@ export async function searchTmdbPosterByTitle(
   if (cleanQuery.length < 2) return { posterUrl: null, backdropUrl: null };
 
   const cleanType = normalizeTmdbLookupMediaType(type);
-  const cacheKey = `v3:${cleanQuery}|${year || ""}|${cleanType}|${expectedCountry || ""}`.toLowerCase();
+  const cacheKey = `v4:${cleanQuery}|${year || ""}|${cleanType}|${expectedCountry || ""}`.toLowerCase();
   const cleanQueryNorm = cleanQuery.toLowerCase().replace(/[^a-z0-9]/g, "_").slice(0, 48);
-  const redisKey = `tmdb:poster:v3:${cleanQueryNorm}:${year || ""}:${cleanType}:${expectedCountry || ""}`;
+  const redisKey = `tmdb:poster:v4:${cleanQueryNorm}:${year || ""}:${cleanType}:${expectedCountry || ""}`;
 
   const now = Date.now();
   const memHit = TMDB_TITLE_POSTER_CACHE.get(cacheKey);

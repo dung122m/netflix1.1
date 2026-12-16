@@ -80,7 +80,7 @@ async function fastBatchEnrichFromCache(movieList: any[]): Promise<void> {
     }
     if (item.slug) {
       const cleanKey = String(item.slug).toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 100);
-      const key = `tmdb:fallback_poster:v3:${cleanKey}`;
+      const key = `tmdb:fallback_poster:v4:${cleanKey}`;
       if (!keys.includes(key)) {
         keys.push(key);
         needsLookup.push({ item, key });
@@ -248,26 +248,46 @@ export async function enrichMovieListPosters(movieList: any[], options: PosterEn
       }
 
       const hasVietnameseName = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(item.name || "");
-      const isVietnameseCountry =
-        hasVietnameseName ||
-        Boolean(item.countries?.some((c: string) => String(c).toLowerCase().includes("viet"))) ||
-        Boolean(
-          Array.isArray(item.country) &&
-          item.country.some((c: unknown) => {
-            if (typeof c === "object" && c !== null) {
-              const obj = c as { name?: string; slug?: string };
-              return (obj.name || obj.slug || "").toLowerCase().includes("viet");
-            }
-            return String(c).toLowerCase().includes("viet");
-          })
-        ) ||
-        (typeof item.country === "string" && item.country.toLowerCase().includes("viet"));
+      const hasVietnameseOriginName = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(
+        String(item.origin_name || item.original_name || "")
+      );
+      const rawCountryText = [
+        ...(Array.isArray(item.countries) ? item.countries.map((c: unknown) => String(c || "")) : []),
+        ...(Array.isArray(item.country)
+          ? item.country.map((c: unknown) =>
+              typeof c === "object" && c !== null
+                ? `${(c as { name?: string }).name || ""} ${(c as { slug?: string }).slug || ""}`
+                : String(c || "")
+            )
+          : typeof item.country === "string"
+            ? [item.country]
+            : []),
+      ]
+        .join(" ")
+        .trim()
+        .toLowerCase();
+      const isExplicitVietnameseCountry =
+        rawCountryText.includes("viet") || /vi[eêệ]t\s*nam/i.test(rawCountryText);
+      const hasForeignCountry = Boolean(rawCountryText) && !isExplicitVietnameseCountry;
 
-      // Phim có tên tiếng Việt / Việt Nam: Luôn ưu tiên tên tiếng Việt lên đầu để tránh trường hợp origin_name bị scraper dịch tự động (như Xóm Nhỏ -> Hamlet).
-      // Phim quốc tế: Ưu tiên origin_name để tìm chuẩn xác trên TMDb quốc tế.
+      // Chỉ coi là phim Việt Nam khi có quốc gia Việt Nam, hoặc (không có quốc gia ngoại lai VÀ origin_name là tiếng Việt / thiếu origin_name).
+      // Phim nước ngoài được dịch tên tiếng Việt (vd: "Người Dơi" / "The Batman", country: "Âu Mỹ") tuyệt đối không gắn cờ VN.
+      const isVietnameseCountry =
+        isExplicitVietnameseCountry ||
+        (!hasForeignCountry && hasVietnameseOriginName) ||
+        (!hasForeignCountry && !item.origin_name && hasVietnameseName);
+
+      // Phim Việt Nam: ưu tiên tên tiếng Việt lên đầu để tránh trường hợp origin_name bị scraper dịch máy tự động (như Xóm Nhỏ -> Hamlet).
+      // Phim quốc tế / phim dịch tên tiếng Việt: ưu tiên origin_name để tìm chuẩn xác trên TMDb quốc tế.
+      const hasDistinctOriginName = Boolean(
+        item.origin_name &&
+        String(item.origin_name).trim().toLowerCase() !== String(item.name || "").trim().toLowerCase()
+      );
       const rawCandidates = isVietnameseCountry
         ? [item.name, item.slug ? String(item.slug).replace(/-/g, " ") : null, item.origin_name]
-        : [item.origin_name, item.name, item.slug ? String(item.slug).replace(/-/g, " ") : null];
+        : hasDistinctOriginName
+          ? [item.origin_name, item.name, item.slug ? String(item.slug).replace(/-/g, " ") : null]
+          : [item.name, item.origin_name, item.slug ? String(item.slug).replace(/-/g, " ") : null];
 
       const primaryCandidates = Array.from(
         new Set(
@@ -303,7 +323,7 @@ export async function enrichMovieListPosters(movieList: any[], options: PosterEn
               const cleanKey = String(item.slug).toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 100);
               cacheService
                 .set(
-                  `tmdb:fallback_poster:v3:${cleanKey}`,
+                  `tmdb:fallback_poster:v4:${cleanKey}`,
                   {
                     posterUrl: res.posterUrl,
                     backdropUrl: res.backdropUrl,

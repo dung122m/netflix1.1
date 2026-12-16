@@ -277,7 +277,7 @@ export default async function MovieDetail({
                   {/* 3. MOBILE-FIRST NGUỒN PHÁT & DANH SÁCH TẬP PHIM (< 1024px) */}
                   <div
                     id="section-episodes"
-                    className="scroll-mt-[116px] sm:scroll-mt-[124px] lg:hidden py-4 border-b border-white/[0.08] space-y-3"
+                    className="scroll-mt-[116px] sm:scroll-mt-[124px] lg:hidden py-4 border-b border-white/[0.08] space-y-3 empty:hidden"
                   >
                     <ServerSelector
                       servers={serverSummaries}

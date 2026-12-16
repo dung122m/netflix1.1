@@ -86,8 +86,8 @@ export function evaluateSearchRelevance(
     return { score: 95, matchType: "title" };
   }
 
-  // 2. STARTS WITH FULL PHRASE (hỗ trợ tiền tố khi đang gõ dở có dấu, vd "lời nói dối h")
-  const startsWithRawRegex = new RegExp(`^${escapedRawKw}(?:$|\\s)`, "i");
+  // 2. STARTS WITH FULL PHRASE (hỗ trợ dấu phân cách tiêu đề như ':', '-', '(' và tiền tố khi đang gõ dở có dấu)
+  const startsWithRawRegex = new RegExp(`^${escapedRawKw}(?:$|[\\s:,\\-–—/(\\[])`, "i");
   if (startsWithRawRegex.test(rawTitle) || startsWithRawRegex.test(rawOrig)) {
     return { score: 90, matchType: "title" };
   }
@@ -107,7 +107,7 @@ export function evaluateSearchRelevance(
   }
 
   // 3. CONTAINS FULL PHRASE
-  const containsRawRegex = new RegExp(`(?:^|\\s)${escapedRawKw}(?:$|\\s)`, "i");
+  const containsRawRegex = new RegExp(`(?:^|[\\s:,\\-–—/(\\[])` + escapedRawKw + `(?:$|[\\s:,\\-–—/)\\]])`, "i");
   const containsNormRegex = new RegExp(`(?:^|\\s)${escapedNormKw}(?:$|\\s)`, "i");
   if (containsRawRegex.test(rawTitle) || containsRawRegex.test(rawOrig)) {
     return { score: 85, matchType: "title" };
