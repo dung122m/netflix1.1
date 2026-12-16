@@ -470,7 +470,7 @@ export async function buildMovieMetadata(slug: string) {
 
     if (!movie) {
       return {
-        title: "Không tìm thấy phim | Nanaflix",
+        title: "Không tìm thấy phim",
         description:
           "Bộ phim bạn đang tìm kiếm không tồn tại hoặc đã được chuyển sang liên kết mới.",
         alternates: {
@@ -487,27 +487,27 @@ export async function buildMovieMetadata(slug: string) {
     const image = pickBestMovieImage(movie, "/default-poster.jpg");
 
     return {
-      title: `${rawTitle}${originName}${year} | Nanaflix `,
+      title: `${rawTitle}${originName}${year}`,
       description: description.slice(0, 160),
       alternates: {
         canonical: `${siteUrl}/movies/${slug}`,
       },
       openGraph: {
-        title: `${rawTitle}${originName} | Nanaflix `,
+        title: `${rawTitle}${originName} | Nanaflix`,
         description: description.slice(0, 160),
         images: image ? [{ url: image, alt: rawTitle }] : [],
         type: "video.movie",
       },
       twitter: {
         card: "summary_large_image",
-        title: `${rawTitle}${originName} | Nanaflix `,
+        title: `${rawTitle}${originName} | Nanaflix`,
         description: description.slice(0, 160),
         images: image ? [image] : [],
       },
     };
   } catch {
     return {
-      title: "Nanaflix - Xem Phim Online Miễn Phí",
+      title: "Xem Phim Online Miễn Phí",
       alternates: {
         canonical: `${siteUrl}/movies`,
       },

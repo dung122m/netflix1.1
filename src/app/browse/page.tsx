@@ -103,7 +103,7 @@ export async function generateMetadata({
     description = "Tìm kiếm và lọc phim theo thể loại, quốc gia, năm phát hành chất lượng cao trên Nanaflix.";
   }
 
-  const fullTitle = `Nanaflix - ${title}`;
+  const fullTitle = `${title} | Nanaflix`;
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://nanaflix.asia").replace(/\/+$/, "");
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -115,7 +115,7 @@ export async function generateMetadata({
   const canonicalUrl = queryString ? `${siteUrl}/browse?${queryString}` : `${siteUrl}/browse`;
 
   return {
-    title: fullTitle,
+    title,
     description,
     alternates: {
       canonical: canonicalUrl,

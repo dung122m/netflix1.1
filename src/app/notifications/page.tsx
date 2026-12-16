@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { NotificationsClient } from "@/components/Notifications/NotificationsClient";
 
 export const metadata: Metadata = {
-  title: "Thông Báo - Nanaflix",
+  title: "Thông Báo",
   description: "Xem tất cả thông báo phản hồi bình luận, biểu cảm và tương tác tài khoản trên Nanaflix.",
 };
 

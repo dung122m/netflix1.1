@@ -141,7 +141,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const displayTitleName = intlName && isAsian ? `${actorName} (${intlName})` : actorName;
 
   return {
-    title: `Phim của ${displayTitleName} - Tiểu sử & Danh sách phim | Nanaflix`,
+    title: `Phim của ${displayTitleName} - Tiểu sử & Danh sách phim`,
     description: `Khám phá hồ sơ tiểu sử, vai diễn nổi bật và trọn bộ tuyển tập phim của nghệ sĩ ${displayTitleName} chất lượng cao trên Nanaflix.`,
     openGraph: {
       title: `${displayTitleName} - Hồ sơ nghệ sĩ & Danh sách phim | Nanaflix`,

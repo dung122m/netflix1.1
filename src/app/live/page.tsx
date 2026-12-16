@@ -7,7 +7,7 @@ import { LiveHubSkeleton } from "@/components/live/LiveHubSkeleton";
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://nanaflix.asia";
 
 export const metadata: Metadata = {
-  title: "Nanaflix - Trực Tiếp Bóng Đá & Truyền Hình TV HD (VTV, HTV, THVL)",
+  title: "Trực Tiếp Bóng Đá & Truyền Hình TV HD (VTV, HTV, THVL)",
   description:
     "Xem trực tiếp bóng đá có BLV tiếng Việt và hơn 100 kênh truyền hình VTV, HTV, THVL, Kênh thể thao chất lượng cao Full HD hoàn toàn miễn phí trên Nanaflix.",
   openGraph: {

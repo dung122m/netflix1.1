@@ -26,7 +26,9 @@ export async function generateMetadata() {
     "Xem phim bom tấn, anime vietsub và theo dõi trực tiếp bóng đá Ngoại Hạng Anh, C1, V-League Full HD mượt mà, không quảng cáo phiền toái.";
 
   return {
-    title,
+    title: {
+      absolute: title,
+    },
     description,
     alternates: {
       canonical: `${siteUrl}`,

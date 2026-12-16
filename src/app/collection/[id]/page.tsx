@@ -23,14 +23,14 @@ export async function generateMetadata({
 
   if (!collection) {
     return {
-      title: "Tuyển tập phim | Nanaflix",
+      title: "Tuyển tập phim",
       description: "Xem các bộ sưu tập phim được tuyển chọn đặc sắc trên Nanaflix.",
     };
   }
 
   const movieCount = collection.movies?.length || 0;
   const posterImage = collection.movies?.[0]?.poster || "";
-  const title = `${collection.name} (${movieCount} phim) | Tuyển Tập Nanaflix `;
+  const title = `${collection.name} (${movieCount} phim) | Tuyển Tập`;
   const description =
     collection.description ||
     `Khám phá bộ sưu tập phim "${collection.name}" tuyển chọn bởi ${collection.creatorName || "thành viên Nanaflix"}. Gồm ${movieCount} bộ phim hấp dẫn xem miễn phí chất lượng cao.`;

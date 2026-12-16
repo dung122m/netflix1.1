@@ -5,7 +5,7 @@ import Image from "next/image";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
-  title: "Giới Thiệu Nanaflix | Dự Án Điện Ảnh Trực Tuyến Phi Thương Mại",
+  title: "Giới Thiệu - Dự Án Điện Ảnh Trực Tuyến Phi Thương Mại",
   description:
     "Tìm hiểu về Nanaflix — Nền tảng xem phim trực tuyến phi thương mại tối ưu tốc độ, không quảng cáo chen ngang và tự động đồng bộ tiến trình xem đa thiết bị.",
 };
