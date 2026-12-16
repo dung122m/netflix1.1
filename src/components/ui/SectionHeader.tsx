@@ -23,7 +23,7 @@ export function SectionHeader({
     return (
       <div className={`flex items-center justify-between mb-3 px-0 ${className}`}>
         <div className="flex items-center gap-2 min-w-0">
-          <h2 className="text-base sm:text-lg font-bold text-white tracking-tight truncate flex items-center gap-2">
+          <h2 className="text-base sm:text-lg font-bold text-white tracking-tight leading-[1.35] py-0.5 truncate flex items-center gap-2">
             <span>{title}</span>
             {trailingBadge}
           </h2>
@@ -39,7 +39,7 @@ export function SectionHeader({
     >
       <div className="min-w-0">
         <h2 className="text-xl sm:text-2xl md:text-[26px] font-black tracking-tight text-white flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-          <span className="truncate">{title}</span>
+          <span className="truncate leading-[1.35] py-0.5">{title}</span>
           {trailingBadge}
         </h2>
         {subtitle && (

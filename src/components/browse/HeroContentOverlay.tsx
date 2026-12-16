@@ -158,7 +158,7 @@ export function HeroContentOverlay({
                 </div>
 
                 {genresList.length > 0 && (
-                  <div className="text-xs sm:text-[13px] text-zinc-400 font-medium line-clamp-1">
+                  <div className="text-xs sm:text-[13px] text-zinc-400 font-medium leading-[1.45] line-clamp-1">
                     {genresList.slice(0, 3).join(" · ")}
                   </div>
                 )}

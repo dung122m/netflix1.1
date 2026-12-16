@@ -348,22 +348,22 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
                 </div>
 
                 <div className="w-full my-auto px-1 flex flex-col items-center justify-center">
-                  <span className="text-white/95 font-bold text-xs sm:text-[13px] leading-snug line-clamp-3 text-center drop-shadow">
+                  <span className="text-white/95 font-bold text-xs sm:text-[13px] leading-[1.45] line-clamp-3 text-center drop-shadow">
                     {title}
                   </span>
                   {origin_name && origin_name !== title && (
-                    <span className="text-zinc-500 text-[10px] italic line-clamp-1 mt-1 font-medium">
+                    <span className="text-zinc-500 text-[10px] italic leading-[1.45] line-clamp-1 mt-1 font-medium">
                       {origin_name}
                     </span>
                   )}
                 </div>
 
-                <div className="w-full flex items-center justify-center gap-1.5 text-[10px] text-zinc-400 pb-1 font-sans tabular-nums">
+                <div className="w-full flex items-center justify-center gap-1.5 text-[10px] text-zinc-400 pb-1 font-sans tabular-nums leading-[1.45]">
                   {displayYear && <span>{displayYear}</span>}
                   {genre && (
                     <>
                       <span className="text-zinc-600">•</span>
-                      <span className="truncate max-w-[80px]">{genre}</span>
+                      <span className="truncate max-w-[80px] leading-[1.45]">{genre}</span>
                     </>
                   )}
                 </div>
@@ -476,9 +476,9 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
         {/* 2. THÔNG TIN PHIM DƯỚI POSTER */}
         <div className="relative z-10 pt-2 sm:pt-2.5 px-0.5 flex flex-col w-full min-w-0">
           {matchSnippet && (
-            <div className="flex items-center gap-1 text-[11px] text-amber-300 font-medium line-clamp-1 mb-1">
+            <div className="flex items-center gap-1 text-[11px] text-amber-300 font-medium leading-[1.45] line-clamp-1 mb-1">
               <span className="font-bold text-amber-300 shrink-0">Khớp:</span>
-              <span className="italic text-amber-200/90 truncate">{matchSnippet}</span>
+              <span className="italic text-amber-200/90 truncate leading-[1.45]">{matchSnippet}</span>
             </div>
           )}
 
@@ -491,47 +491,47 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
           >
             <h3
               title={title}
-              className="text-zinc-200 group-hover/card:text-white font-semibold text-xs sm:text-[13px] md:text-[14px] leading-snug truncate w-full transition-colors"
+              className="text-zinc-200 group-hover/card:text-white font-semibold text-xs sm:text-[13px] md:text-[14px] leading-[1.45] truncate w-full transition-colors"
             >
               {title}
             </h3>
           </Link>
 
           {statusText !== undefined ? (
-            <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs mt-1 select-none leading-none h-4">
-              <span className="text-zinc-300 font-medium font-sans tabular-nums truncate">
+            <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs mt-1 select-none leading-[1.45] min-h-[18px]">
+              <span className="text-zinc-300 font-medium font-sans tabular-nums truncate leading-[1.45]">
                 {statusText}
               </span>
               {rightMetaText ? (
-                <span className="text-zinc-400 font-sans tabular-nums shrink-0">
+                <span className="text-zinc-400 font-sans tabular-nums shrink-0 leading-[1.45]">
                   {rightMetaText}
                 </span>
               ) : null}
             </div>
           ) : typeof progressPercent === "number" ? (
-            <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs mt-1 select-none leading-none h-4">
+            <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs mt-1 select-none leading-[1.45] min-h-[18px]">
               {progressPercent > 0 ? (
-                <span className="text-zinc-300 font-medium font-sans tabular-nums truncate">
+                <span className="text-zinc-300 font-medium font-sans tabular-nums truncate leading-[1.45]">
                   Đã xem {progressPercent}%
                 </span>
               ) : (
-                <span className="text-zinc-400 font-medium truncate">Mới mở</span>
+                <span className="text-zinc-400 font-medium truncate leading-[1.45]">Mới mở</span>
               )}
               {updatedTimeAgo ? (
-                <span className="text-zinc-400 font-sans tabular-nums shrink-0">{updatedTimeAgo}</span>
+                <span className="text-zinc-400 font-sans tabular-nums shrink-0 leading-[1.45]">{updatedTimeAgo}</span>
               ) : null}
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-zinc-400 mt-1 font-medium min-w-0 select-none leading-none h-4 font-sans tabular-nums">
+            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-zinc-400 mt-1 font-medium min-w-0 select-none leading-[1.45] min-h-[18px] font-sans tabular-nums">
               {displayYear ? (
-                <span className="shrink-0">{displayYear}</span>
+                <span className="shrink-0 leading-[1.45]">{displayYear}</span>
               ) : (
-                <span className="text-zinc-500 shrink-0">{secondaryTag ? "Mới" : "Phim"}</span>
+                <span className="text-zinc-500 shrink-0 leading-[1.45]">{secondaryTag ? "Mới" : "Phim"}</span>
               )}
               {secondaryTag && (
                 <>
-                  <span className="text-zinc-600 shrink-0">•</span>
-                  <span className="text-zinc-400 truncate min-w-0">{secondaryTag}</span>
+                  <span className="text-zinc-600 shrink-0 leading-[1.45]">•</span>
+                  <span className="text-zinc-400 truncate min-w-0 leading-[1.45]">{secondaryTag}</span>
                 </>
               )}
             </div>
