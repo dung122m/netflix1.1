@@ -15,6 +15,7 @@ export interface ScrollablePillsRowProps {
   className?: string;
   innerClassName?: string;
   scrollAmount?: number;
+  alwaysShowArrows?: boolean;
 }
 
 export function ScrollablePillsRow({
@@ -22,6 +23,7 @@ export function ScrollablePillsRow({
   className = "",
   innerClassName = "flex items-center gap-1.5 py-0.5",
   scrollAmount = 180,
+  alwaysShowArrows = false,
 }: ScrollablePillsRowProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -123,14 +125,20 @@ export function ScrollablePillsRow({
 
   return (
     <div className={`relative group/scroll flex items-center min-w-0 ${className}`}>
-      {/* Nút cuộn trái (chỉ hiện khi hover vào hàng pills trên desktop) */}
+      {/* Nút cuộn trái */}
       {canScrollLeft && (
-        <div className="absolute left-0 top-0 bottom-0 z-10 hidden sm:flex items-center pl-0.5 pr-6 bg-gradient-to-r from-zinc-950 via-zinc-950/90 to-transparent pointer-events-none opacity-0 group-hover/scroll:opacity-100 transition-opacity duration-200">
+        <div
+          className={`absolute left-0 top-0 bottom-0 z-10 hidden sm:flex items-center pl-0.5 pr-5 bg-gradient-to-r from-zinc-950 via-zinc-950/90 to-transparent pointer-events-none transition-opacity duration-200 ${
+            alwaysShowArrows
+              ? "opacity-100"
+              : "opacity-0 group-hover/scroll:opacity-100"
+          }`}
+        >
           <Tooltip content="Cuộn sang trái" side="right">
             <button
               type="button"
               onClick={() => handleScrollBy(-scrollAmount)}
-              className="w-7 h-7 rounded-full bg-zinc-900/95 hover:bg-zinc-800 text-white shadow-xl flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer pointer-events-auto backdrop-blur-md"
+              className="w-7 h-7 rounded-full bg-zinc-900/95 hover:bg-zinc-800 text-white shadow-xl flex items-center justify-center transition-colors duration-200 active:scale-95 cursor-pointer pointer-events-auto backdrop-blur-md"
               aria-label="Cuộn sang trái"
             >
               <ChevronLeft className="w-4 h-4 text-zinc-200" />
@@ -154,14 +162,20 @@ export function ScrollablePillsRow({
         {children}
       </div>
 
-      {/* Nút cuộn phải (chỉ hiện khi hover vào hàng pills trên desktop) */}
+      {/* Nút cuộn phải */}
       {canScrollRight && (
-        <div className="absolute right-0 top-0 bottom-0 z-10 hidden sm:flex items-center pr-0.5 pl-6 bg-gradient-to-l from-zinc-950 via-zinc-950/90 to-transparent pointer-events-none opacity-0 group-hover/scroll:opacity-100 transition-opacity duration-200">
+        <div
+          className={`absolute right-0 top-0 bottom-0 z-10 hidden sm:flex items-center pr-0.5 pl-5 bg-gradient-to-l from-zinc-950 via-zinc-950/90 to-transparent pointer-events-none transition-opacity duration-200 ${
+            alwaysShowArrows
+              ? "opacity-100"
+              : "opacity-0 group-hover/scroll:opacity-100"
+          }`}
+        >
           <Tooltip content="Cuộn sang phải" side="left">
             <button
               type="button"
               onClick={() => handleScrollBy(scrollAmount)}
-              className="w-7 h-7 rounded-full bg-zinc-900/95 hover:bg-zinc-800 text-white shadow-xl flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer pointer-events-auto backdrop-blur-md"
+              className="w-7 h-7 rounded-full bg-zinc-900/95 hover:bg-zinc-800 text-white shadow-xl flex items-center justify-center transition-colors duration-200 active:scale-95 cursor-pointer pointer-events-auto backdrop-blur-md"
               aria-label="Cuộn sang phải"
             >
               <ChevronRight className="w-4 h-4 text-zinc-200" />

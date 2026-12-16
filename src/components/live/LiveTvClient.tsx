@@ -10,6 +10,7 @@ import { useLiveTvFilters } from "./hooks/useLiveTvFilters";
 import { useLiveTvHls } from "./hooks/useLiveTvHls";
 import type { LiveActionFeedback } from "./LiveSeekOverlay";
 import { LiveTvCinemaPlayer } from "./LiveTvCinemaPlayer";
+import { LiveTvSidePanel } from "./LiveTvSidePanel";
 import { LiveTvChannelBrowser } from "./LiveTvChannelBrowser";
 import { TvChannelLogo, getPageNumbers } from "./TvChannelLogo";
 import { TvChannelDrawer } from "./TvChannelDrawer";
@@ -406,51 +407,69 @@ export function LiveTvClient({
   );
 
   return (
-    <div className="space-y-3 sm:space-y-4">
+    <div className="space-y-4 sm:space-y-5">
       {selectedTvChannel ? (
-        <LiveTvCinemaPlayer
-          selectedTvChannel={selectedTvChannel}
-          channels={channels}
-          filteredChannels={filteredChannels}
-          playerRef={playerRef}
-          containerRef={containerRef}
-          videoRef={videoRef}
-          isPlaying={isPlaying}
-          isLoading={isLoading}
-          hasError={hasError}
-          errorMessage={errorMessage}
-          isAtLiveEdge={isAtLiveEdge}
-          liveLatency={liveLatency}
-          showControls={showControls}
-          setShowControls={setShowControls}
-          resetControlsTimeout={resetControlsTimeout}
-          hideControlsImmediately={hideControlsImmediately}
-          showChannelRail={showChannelRail}
-          onToggleChannelRail={() => setShowChannelRail((prev) => !prev)}
-          copied={copied}
-          onCopy={handleCopy}
-          isMuted={isMuted}
-          volume={volume}
-          volumeOsd={volumeOsd}
-          onVolumeChange={handleVolumeChange}
-          onToggleMute={toggleMute}
-          onUnmuteSound={unmuteSound}
-          onSyncVideoVolume={syncVideoVolume}
-          isFullscreen={isFullscreen}
-          isPip={isPip}
-          onToggleFullscreen={toggleFullscreen}
-          onTogglePip={togglePip}
-          onTogglePlay={togglePlay}
-          onSeek={handleSeek}
-          onSeekToTime={seekToTime}
-          onGoToLiveEdge={goToLiveEdge}
-          onSwitchChannel={handleSwitchChannel}
-          onRetry={retryPlayback}
-          onSetIsPlaying={setIsPlaying}
-          actionFeedback={actionFeedback}
-          useMobilePortal={useMobilePortal}
-          channelDrawerMarkup={channelDrawerMarkup}
-        />
+        <div className="lg:grid lg:grid-cols-12 lg:gap-4 xl:gap-5 lg:items-stretch">
+          <div className="lg:col-span-8 xl:col-span-9 min-w-0">
+            <LiveTvCinemaPlayer
+              selectedTvChannel={selectedTvChannel}
+              channels={channels}
+              filteredChannels={filteredChannels}
+              playerRef={playerRef}
+              containerRef={containerRef}
+              videoRef={videoRef}
+              isPlaying={isPlaying}
+              isLoading={isLoading}
+              hasError={hasError}
+              errorMessage={errorMessage}
+              isAtLiveEdge={isAtLiveEdge}
+              liveLatency={liveLatency}
+              showControls={showControls}
+              setShowControls={setShowControls}
+              resetControlsTimeout={resetControlsTimeout}
+              hideControlsImmediately={hideControlsImmediately}
+              showChannelRail={showChannelRail}
+              onToggleChannelRail={() => setShowChannelRail((prev) => !prev)}
+              copied={copied}
+              onCopy={handleCopy}
+              isMuted={isMuted}
+              volume={volume}
+              volumeOsd={volumeOsd}
+              onVolumeChange={handleVolumeChange}
+              onToggleMute={toggleMute}
+              onUnmuteSound={unmuteSound}
+              onSyncVideoVolume={syncVideoVolume}
+              isFullscreen={isFullscreen}
+              isPip={isPip}
+              onToggleFullscreen={toggleFullscreen}
+              onTogglePip={togglePip}
+              onTogglePlay={togglePlay}
+              onSeek={handleSeek}
+              onSeekToTime={seekToTime}
+              onGoToLiveEdge={goToLiveEdge}
+              onSwitchChannel={handleSwitchChannel}
+              onRetry={retryPlayback}
+              onSetIsPlaying={setIsPlaying}
+              actionFeedback={actionFeedback}
+              useMobilePortal={useMobilePortal}
+              channelDrawerMarkup={channelDrawerMarkup}
+            />
+          </div>
+          <LiveTvSidePanel
+            channels={channels}
+            categories={categories}
+            filteredChannels={filteredChannels}
+            selectedTvChannel={selectedTvChannel}
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onlyFhd={onlyFhd}
+            onToggleOnlyFhd={() => setOnlyFhd((prev) => !prev)}
+            isPlaying={isPlaying}
+            onSelectChannel={(ch) => handleSelectChannel(ch, true)}
+          />
+        </div>
       ) : null}
 
       <LiveTvChannelBrowser

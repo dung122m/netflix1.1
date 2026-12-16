@@ -4,12 +4,10 @@ import React, { type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import {
   Tv,
-  Radio,
   RefreshCw,
   Copy,
   Check,
   AlertCircle,
-  Zap,
 } from "lucide-react";
 import {
   LIVE_CONTROLS_BOTTOM_BAR_CLASS,
@@ -32,7 +30,7 @@ import { PlayingEqualizer } from "./PlayingEqualizer";
 import { LiveShortcutPopover } from "./LiveShortcutPopover";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { ChannelSourceSwitcher } from "./ChannelSourceSwitcher";
-import { TvChannelLogo } from "./TvChannelLogo";
+import { TvChannelLogo, splitTvChannelTitle } from "./TvChannelLogo";
 import { LiveSeekOverlay, type LiveActionFeedback } from "./LiveSeekOverlay";
 import { useLiveStageClick } from "./hooks/useControlsAutoHide";
 
@@ -177,85 +175,16 @@ export function LiveTvCinemaPlayer({
     onSeek,
   });
 
+  const headerTitle = splitTvChannelTitle(selectedTvChannel.name);
+  const metaParts = [
+    headerTitle.sub,
+    selectedTvChannel.category,
+    selectedTvChannel.quality,
+  ].filter(Boolean);
+
   return (
-    <div ref={playerRef} className="scroll-mt-20 space-y-2 sm:space-y-2.5 w-full min-w-0">
-      {/* HEADER KÊNH ĐANG PHÁT - SLIM CINEMA HEADER */}
-      <div className="keep-dark-cinema relative rounded-xl sm:rounded-2xl bg-gradient-to-r from-zinc-900 via-zinc-950 to-zinc-900 px-2.5 py-1.5 sm:px-4 sm:py-2 shadow-xl flex items-center justify-between gap-2 sm:gap-3">
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-          {/* LOGO KÊNH COMPACT */}
-          <div className="w-8 h-6 sm:w-9 sm:h-7 rounded-lg bg-zinc-900/90 p-0.5 flex items-center justify-center shadow-md flex-shrink-0 overflow-hidden">
-            <TvChannelLogo
-              logo={selectedTvChannel.logo}
-              name={selectedTvChannel.name}
-              size="sm"
-            />
-          </div>
-
-          {/* TÊN KÊNH & EQUALIZER */}
-          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-            <h2
-              className="text-xs sm:text-sm font-black text-white keep-white truncate"
-              style={{ color: "#ffffff" }}
-              title={selectedTvChannel.name}
-            >
-              {selectedTvChannel.name}
-            </h2>
-            {isPlaying && <PlayingEqualizer />}
-          </div>
-
-          {/* HUY HIỆU GỌN GÀNG (Trực tiếp, Danh mục, Chất lượng) */}
-          <div className="hidden sm:flex items-center gap-1.5 shrink-0">
-            <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-netflix-red/20 text-netflix-red text-[9px] font-black animate-pulse whitespace-nowrap">
-              <Radio className="w-2.5 h-2.5" />
-              <span>Trực tiếp</span>
-            </span>
-            <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-zinc-300 text-[9px] font-bold whitespace-nowrap">
-              {selectedTvChannel.category}
-            </span>
-            <span className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 text-[9px] font-black uppercase whitespace-nowrap">
-              <Zap className="w-2 h-2 fill-emerald-400" />
-              <span>{selectedTvChannel.quality}</span>
-            </span>
-          </div>
-        </div>
-
-        {/* CỤM NÚT THAO TÁC: MỞ DANH SÁCH KÊNH + SAO CHÉP */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <Tooltip
-            content={showChannelRail ? "Đóng danh sách kênh (C)" : "Mở danh sách kênh (C)"}
-            side="top"
-          >
-            <button
-              type="button"
-              onClick={onToggleChannelRail}
-              aria-label={showChannelRail ? "Đóng danh sách kênh" : "Mở danh sách kênh"}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10.5px] sm:text-xs font-bold transition cursor-pointer ${showChannelRail
-                ? "bg-netflix-red text-white shadow-md shadow-black/50"
-                : "bg-white/10 hover:bg-white/20 text-zinc-300 hover:text-white"
-                }`}
-            >
-              <Tv className="w-3 h-3 text-white" />
-              <span className="hidden sm:inline">Danh sách kênh</span>
-            </button>
-          </Tooltip>
-          <Tooltip content="Sao chép link stream HLS" side="top" align="end">
-            <button
-              type="button"
-              onClick={onCopy}
-              aria-label="Sao chép link stream HLS"
-              className="p-1 sm:p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-zinc-300 hover:text-white transition cursor-pointer"
-            >
-              {copied ? (
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
-              ) : (
-                <Copy className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </Tooltip>
-        </div>
-      </div>
-
-      {/* KHUNG PHÁT VIDEO PLAYER (TỶ LỆ 16:9 THEO VIEWPORT THỰC TẾ) */}
+    <div ref={playerRef} className="scroll-mt-20 space-y-2.5 w-full min-w-0">
+      {/* KHUNG PHÁT VIDEO PLAYER (TỶ LỆ 16:9 CHUẨN CÂN ĐỐI VỚI CỘT PHẢI) */}
       <div
         ref={containerRef}
         tabIndex={0}
@@ -288,9 +217,9 @@ export function LiveTvCinemaPlayer({
         }}
         onClick={handleStageClick}
         onDoubleClick={handleStageDoubleClick}
-        className={`relative w-full mx-auto bg-black transition-[border-radius,box-shadow] duration-200 group select-none outline-none focus:outline-none focus-visible:outline-none contain-paint isolate ${isFullscreen
-          ? "fixed inset-0 z-50 w-full h-full max-w-none max-h-none rounded-none aspect-auto -none shadow-none p-0 m-0 overflow-hidden flex flex-col justify-center"
-          : "aspect-video lg:max-h-[calc(100dvh-172px)] lg:max-w-[calc((100dvh-172px)*16/9)] rounded-2xl sm:rounded-3xl overflow-hidden  shadow-2xl"
+        className={`relative w-full bg-black transition-[border-radius,box-shadow] duration-200 group select-none outline-none focus:outline-none focus-visible:outline-none contain-paint isolate ${isFullscreen
+          ? "fixed inset-0 z-50 w-full h-full max-w-none max-h-none rounded-none aspect-auto shadow-none p-0 m-0 overflow-hidden flex flex-col justify-center"
+          : "aspect-video rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl"
           } ${isFullscreen && isPlaying && !showControls ? "cursor-none" : "cursor-pointer"}`}
       >
         <video
@@ -541,6 +470,73 @@ export function LiveTvCinemaPlayer({
             </Tooltip>
           </div>
           </div>
+        </div>
+      </div>
+
+      {/* THÔNG TIN KÊNH PHÍA DƯỚI VIDEO (YOUTUBE / APPLE TV STYLE, SẠCH NHÃN MÀU MÈ) */}
+      <div className="flex items-center justify-between gap-3 px-1 pt-0.5">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="w-10 h-7 rounded-lg bg-zinc-900 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+            <TvChannelLogo
+              logo={selectedTvChannel.logo}
+              name={selectedTvChannel.name}
+              size="sm"
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2
+                className="text-sm sm:text-base font-bold text-white truncate leading-[1.35]"
+                title={selectedTvChannel.name}
+              >
+                {headerTitle.main}
+              </h2>
+              {isPlaying && <PlayingEqualizer />}
+            </div>
+            {metaParts.length > 0 && (
+              <p className="text-xs text-zinc-400 truncate leading-[1.4]">
+                {metaParts.join(" · ")}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className={isFullscreen ? "block" : "lg:hidden"}>
+            <Tooltip
+              content={showChannelRail ? "Đóng danh sách kênh (C)" : "Mở danh sách kênh (C)"}
+              side="top"
+            >
+              <button
+                type="button"
+                onClick={onToggleChannelRail}
+                aria-label={showChannelRail ? "Đóng danh sách kênh" : "Mở danh sách kênh"}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                  showChannelRail
+                    ? "bg-white text-zinc-950"
+                    : "bg-zinc-900 hover:bg-zinc-800 text-zinc-200 hover:text-white"
+                }`}
+              >
+                <Tv className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Danh sách kênh</span>
+              </button>
+            </Tooltip>
+          </div>
+          <Tooltip content={copied ? "Đã sao chép" : "Sao chép link stream HLS"} side="top" align="end">
+            <button
+              type="button"
+              onClick={onCopy}
+              aria-label="Sao chép link stream HLS"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+            >
+              {copied ? (
+                <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="hidden sm:inline">{copied ? "Đã sao chép" : "Sao chép"}</span>
+            </button>
+          </Tooltip>
         </div>
       </div>
 

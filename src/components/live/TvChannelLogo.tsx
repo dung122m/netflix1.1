@@ -21,6 +21,25 @@ export function getPageNumbers(current: number, total: number): (number | string
   return [1, "...", safeCurrent, "...", safeTotal];
 }
 
+export interface SplitTvTitle {
+  main: string;
+  sub: string | null;
+}
+
+/**
+ * Split channel display name like "VTV1 HD (Thời sự - Chính luận)" into
+ * primary channel name and optional secondary description.
+ */
+export function splitTvChannelTitle(rawName?: string | null): SplitTvTitle {
+  const clean = (rawName || "").trim();
+  if (!clean) return { main: "", sub: null };
+  const match = clean.match(/^([^(]+?)\s*\(([^)]+)\)\s*$/);
+  if (match && match[1].trim() && match[2].trim()) {
+    return { main: match[1].trim(), sub: match[2].trim() };
+  }
+  return { main: clean, sub: null };
+}
+
 export function getCategoryEmoji(_category: string): string {
   return "";
 }
@@ -63,11 +82,11 @@ export function TvChannelLogo({
 
   return (
     <div className="w-full h-full rounded-xl bg-gradient-to-br from-zinc-800 to-zinc-950 flex flex-col items-center justify-center text-white select-none overflow-hidden gap-0.5 p-1">
-      <span className="text-[11px] sm:text-xs font-black tracking-tight text-white leading-none font-sans tabular-nums line-clamp-1 text-center w-full px-0.5">
+      <span className="text-[11px] sm:text-xs font-black tracking-tight text-white leading-[1.3] font-sans tabular-nums line-clamp-1 text-center w-full px-0.5">
         {code}
       </span>
       {sub && (
-        <span className="text-[8px] font-bold text-white/70 leading-none truncate">
+        <span className="text-[8px] font-bold text-white/70 leading-[1.3] truncate">
           {sub}
         </span>
       )}

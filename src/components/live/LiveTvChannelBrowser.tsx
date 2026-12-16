@@ -101,13 +101,13 @@ export function LiveTvChannelBrowser({
           <Tooltip
             content="Cuộn trái"
             side="right"
-            wrapperClassName="absolute -left-2 top-1/2 -translate-y-1/2 z-20"
+            wrapperClassName="absolute left-0 top-1/2 -translate-y-1/2 z-20"
           >
             <button
               type="button"
               onClick={() => scrollPopular("left")}
               aria-label="Cuộn trái"
-              className="w-7 h-7 rounded-full bg-zinc-900/95 hover:bg-white text-zinc-300 hover:text-black shadow-lg flex items-center justify-center transition-all opacity-80 hover:opacity-100 backdrop-blur-md cursor-pointer"
+              className="w-7 h-7 rounded-full bg-zinc-900/95 hover:bg-white text-zinc-300 hover:text-black shadow-lg flex items-center justify-center transition-colors backdrop-blur-md cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
@@ -115,7 +115,7 @@ export function LiveTvChannelBrowser({
 
           <div
             ref={popularScrollRef}
-            className="flex items-center gap-2 overflow-x-auto py-1 px-3 scrollbar-none [&::-webkit-scrollbar]:hidden scroll-smooth"
+            className="flex items-center gap-2 overflow-x-auto py-1 px-9 scrollbar-none [&::-webkit-scrollbar]:hidden scroll-smooth"
           >
             {popularChannels.map((ch) => {
               const isSelected = selectedTvChannel?.id === ch.id;
@@ -154,12 +154,12 @@ export function LiveTvChannelBrowser({
           <Tooltip
             content="Cuộn phải"
             side="left"
-            wrapperClassName="absolute -right-2 top-1/2 -translate-y-1/2 z-20"
+            wrapperClassName="absolute right-0 top-1/2 -translate-y-1/2 z-20"
           >
             <button
               type="button"
               onClick={() => scrollPopular("right")}
-              className="w-7 h-7 rounded-full bg-zinc-900/95 hover:bg-white text-zinc-300 hover:text-black shadow-lg flex items-center justify-center transition-all opacity-80 hover:opacity-100 backdrop-blur-md cursor-pointer"
+              className="w-7 h-7 rounded-full bg-zinc-900/95 hover:bg-white text-zinc-300 hover:text-black shadow-lg flex items-center justify-center transition-colors backdrop-blur-md cursor-pointer"
               aria-label="Cuộn phải"
             >
               <ChevronRight className="w-3.5 h-3.5" />
@@ -229,7 +229,7 @@ export function LiveTvChannelBrowser({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Tìm tên kênh (VTV3, HTV7, THVL...)"
-              className="w-full pl-9 pr-8 py-2 rounded-xl bg-zinc-900 border border-white/10 text-base sm:text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/25 transition"
+              className="w-full pl-9 pr-8 py-2 rounded-xl bg-zinc-900 border border-white/10 text-base sm:text-xs text-white placeholder-zinc-400 focus:outline-none focus:border-white/25 transition"
             />
             {searchQuery && (
               <button
@@ -330,7 +330,7 @@ export function LiveTvChannelBrowser({
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="Tìm kênh theo tên..."
-                className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-zinc-900/90 border border-white/10 text-base sm:text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/25 transition"
+                className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-zinc-900/90 border border-white/10 text-base sm:text-xs text-white placeholder-zinc-400 focus:outline-none focus:border-white/25 transition"
               />
               {searchQuery && (
                 <button

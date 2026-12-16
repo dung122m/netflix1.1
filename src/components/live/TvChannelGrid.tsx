@@ -4,7 +4,7 @@ import React from "react";
 import { ChevronLeft, ChevronRight, RotateCcw, Search } from "lucide-react";
 import { TvChannel } from "@/services/live/tv/service";
 import { PlayingEqualizer } from "./PlayingEqualizer";
-import { TvChannelLogo, getPageNumbers } from "./TvChannelLogo";
+import { TvChannelLogo, getPageNumbers, splitTvChannelTitle } from "./TvChannelLogo";
 import { TV_CHANNELS_PER_PAGE } from "./hooks/useLiveTvFilters";
 
 export interface TvChannelGridProps {
@@ -63,6 +63,7 @@ export function TvChannelGrid({
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5 sm:gap-3.5">
           {displayedChannels.map((ch) => {
             const isSelected = selectedTvChannel?.id === ch.id;
+            const { main, sub } = splitTvChannelTitle(ch.name);
             return (
               <div
                 key={ch.id}
@@ -74,10 +75,10 @@ export function TvChannelGrid({
                     onSelectChannel(ch);
                   }
                 }}
-                className={`live-channel-card group relative rounded-xl sm:rounded-2xl p-2 sm:p-3.5 cursor-pointer transition-all duration-300 flex flex-col items-center justify-between text-center focus-visible:scale-105 focus-visible:ring-4 focus-visible:ring-netflix-red focus-visible:outline-none ${
+                className={`live-channel-card group relative rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 cursor-pointer transition-colors duration-200 flex flex-col items-center justify-between text-center focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:outline-none ${
                   isSelected
-                    ? "live-channel-active scale-102"
-                    : "hover:shadow-lg hover:-translate-y-0.5"
+                    ? "live-channel-active"
+                    : "bg-zinc-900/45 hover:bg-zinc-900/80"
                 }`}
               >
                 {/* HUY HIỆU GÓC TRÊN */}
@@ -100,14 +101,24 @@ export function TvChannelGrid({
                 </div>
 
                 {/* LOGO KÊNH */}
-                <div className="live-channel-logo-container w-full h-11 sm:h-16 md:h-18 rounded-lg sm:rounded-xl bg-zinc-950/60 p-1.5 sm:p-2 flex items-center justify-center my-0.5 sm:my-1.5 shadow-inner group-hover:scale-105 transition-transform overflow-hidden">
+                <div className="live-channel-logo-container w-full h-11 sm:h-16 md:h-18 rounded-lg sm:rounded-xl bg-zinc-950/60 p-1.5 sm:p-2 flex items-center justify-center my-0.5 sm:my-1.5 shadow-inner overflow-hidden">
                   <TvChannelLogo logo={ch.logo} name={ch.name} />
                 </div>
 
-                {/* TÊN KÊNH */}
-                <h3 className="live-channel-title text-[11px] sm:text-xs md:text-sm font-bold sm:font-extrabold text-white group-hover:text-netflix-red transition line-clamp-1 mt-0.5 sm:mt-1 leading-tight w-full">
-                  {ch.name}
-                </h3>
+                {/* TÊN KÊNH + MÔ TẢ PHỤ */}
+                <div className="w-full mt-1 sm:mt-1.5 min-w-0">
+                  <h3
+                    title={ch.name}
+                    className="live-channel-title text-[11px] sm:text-xs md:text-[13px] font-bold text-white group-hover:text-white transition-colors truncate leading-[1.4] w-full"
+                  >
+                    {main}
+                  </h3>
+                  {sub ? (
+                    <p className="text-[10px] sm:text-[11px] text-zinc-400 truncate leading-[1.35] mt-0.5">
+                      {sub}
+                    </p>
+                  ) : null}
+                </div>
               </div>
             );
           })}
@@ -116,6 +127,7 @@ export function TvChannelGrid({
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-2.5">
           {displayedChannels.map((ch) => {
             const isSelected = selectedTvChannel?.id === ch.id;
+            const { main, sub } = splitTvChannelTitle(ch.name);
             return (
               <div
                 key={ch.id}
@@ -127,10 +139,10 @@ export function TvChannelGrid({
                     onSelectChannel(ch);
                   }
                 }}
-                className={`group rounded-xl p-2 sm:p-2.5 cursor-pointer transition-all flex items-center justify-between gap-2.5 sm:gap-3 live-channel-card focus-visible:scale-102 focus-visible:ring-4 focus-visible:ring-netflix-red focus-visible:outline-none ${
+                className={`group rounded-xl p-2 sm:p-2.5 cursor-pointer transition-colors flex items-center justify-between gap-2.5 sm:gap-3 live-channel-card focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:outline-none ${
                   isSelected
-                    ? "live-channel-active ring-1 ring-netflix-red/60 bg-netflix-red/10"
-                    : "bg-zinc-900/40 hover:bg-white/[0.05]"
+                    ? "live-channel-active"
+                    : "bg-zinc-900/40 hover:bg-white/[0.06]"
                 }`}
               >
                 <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -138,14 +150,17 @@ export function TvChannelGrid({
                     <TvChannelLogo logo={ch.logo} name={ch.name} />
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <h4 className="live-channel-title text-[11px] sm:text-xs font-bold text-white group-hover:text-netflix-red truncate">
-                        {ch.name}
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <h4
+                        title={ch.name}
+                        className="live-channel-title text-[11px] sm:text-xs font-bold text-white truncate leading-[1.4]"
+                      >
+                        {main}
                       </h4>
                       {isSelected && isPlaying && <PlayingEqualizer />}
                     </div>
-                    <div className="flex items-center gap-1.5 text-[9.5px] sm:text-[10px] text-zinc-400 truncate">
-                      <span>{ch.category.replace("Kênh ", "")}</span>
+                    <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-zinc-400 truncate leading-[1.35]">
+                      <span>{sub || ch.category.replace("Kênh ", "")}</span>
                     </div>
                   </div>
                 </div>
