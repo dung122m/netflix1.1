@@ -118,6 +118,72 @@ const TMDB_MEDIA_IMAGES_CACHE = new Map<
 const inFlightTmdbIdImages = new Map<string, Promise<TmdbMediaImagesEntry>>();
 
 const TMDB_META_CACHE = new Map<string, { data: TmdbMetadataPayload; expireAt: number }>();
+const TMDB_IMDB_FIND_CACHE = new Map<
+  string,
+  { data: { id: string; type: "movie" | "tv"; meta: TmdbMetadataPayload } | null; expireAt: number }
+>();
+
+/**
+ * Quy đổi IMDb ID (`tt...`) sang TMDB ID & metadata thông qua endpoint `/find/{imdb_id}?external_source=imdb_id`.
+ */
+export async function resolveTmdbIdFromImdbId(
+  imdbId: string | number | undefined | null,
+  preferredType: string = "movie",
+  externalSignal?: AbortSignal
+): Promise<{ id: string; type: "movie" | "tv"; meta: TmdbMetadataPayload } | null> {
+  if (!imdbId || externalSignal?.aborted) return null;
+  const cleanImdb = String(imdbId).trim().toLowerCase();
+  if (!/^tt\d+$/.test(cleanImdb)) return null;
+
+  const cleanType = normalizeTmdbLookupMediaType(preferredType);
+  const cacheKey = `${cleanImdb}:${cleanType}`;
+  const memHit = TMDB_IMDB_FIND_CACHE.get(cacheKey);
+  if (memHit && memHit.expireAt > Date.now()) {
+    return memHit.data;
+  }
+
+  const kvKey = `tmdb:imdb_find:v1:${cleanImdb}:${cleanType}`;
+  try {
+    const redisHit = await cacheService.get<{ id: string; type: "movie" | "tv"; meta: TmdbMetadataPayload } | null>(kvKey);
+    if (redisHit && redisHit.id) {
+      setBoundedMap(TMDB_IMDB_FIND_CACHE, cacheKey, {
+        data: redisHit,
+        expireAt: Date.now() + 24 * 3600 * 1000,
+      });
+      return redisHit;
+    }
+  } catch {}
+
+  try {
+    const data = await fetchTmdbEndpoint(`/find/${encodeURIComponent(cleanImdb)}?external_source=imdb_id`, 86400 * 30, externalSignal);
+    const movieHit = Array.isArray(data?.movie_results) ? data.movie_results[0] : null;
+    const tvHit = Array.isArray(data?.tv_results) ? data.tv_results[0] : null;
+    const picked = cleanType === "tv" ? (tvHit || movieHit) : (movieHit || tvHit);
+    if (picked?.id) {
+      const resolvedType: "movie" | "tv" = picked === tvHit ? "tv" : "movie";
+      const result = {
+        id: String(picked.id),
+        type: resolvedType,
+        meta: {
+          id: picked.id,
+          title: picked.title,
+          name: picked.name,
+          original_title: picked.original_title,
+          original_name: picked.original_name,
+          release_date: picked.release_date,
+          first_air_date: picked.first_air_date,
+        } satisfies TmdbMetadataPayload,
+      };
+      setBoundedMap(TMDB_IMDB_FIND_CACHE, cacheKey, {
+        data: result,
+        expireAt: Date.now() + 24 * 3600 * 1000,
+      });
+      cacheService.set(kvKey, result, 30 * 86400).catch(() => {});
+      return result;
+    }
+  } catch {}
+  return null;
+}
 
 export async function getTmdbBasicMetadata(
   tmdbId: string | number | undefined | null,

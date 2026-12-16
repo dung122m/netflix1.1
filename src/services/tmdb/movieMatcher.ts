@@ -10,7 +10,12 @@ import { normalizeForMatch as cleanStringForMatch, isAsianScript } from "@/lib/s
 import { checkCandidateTitleMatch, extractPartNumber } from "@/lib/movieTitle";
 import { TMDB_GENRE_ID_MAP } from "@/lib/movieMedia";
 import { runWithConcurrencyLimit } from "@/lib/asyncPool";
-import { searchPhimApiByKeyword, searchNguonCByKeyword } from "@/services/movies/upstreamSearch";
+import {
+  searchPhimApiByKeyword,
+  searchNguonCByKeyword,
+  lookupPhimApiByTmdbId,
+  lookupPhimApiByImdbId,
+} from "@/services/movies/upstreamSearch";
 import { TmdbMovieCredit, MatchTmdbOptions } from "./types";
 import { fetchTmdbEndpoint, getTmdbPosterUrl } from "../tmdbService";
 
@@ -525,13 +530,46 @@ export async function matchTmdbMoviesWithSources(
           return collected;
         };
 
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const tryDirectIdLookup = async (): Promise<Array<{ candidate: any; matchType: "tmdb_id" | "imdb_id" | "title_year" }>> => {
+          const mediaType = credit.media_type === "tv" ? "tv" : "movie";
+          const [byTmdb, byImdb] = await Promise.all([
+            lookupPhimApiByTmdbId(credit.id, mediaType, 1100),
+            credit.imdb_id ? lookupPhimApiByImdbId(credit.imdb_id, 1100) : Promise.resolve(null),
+          ]);
+          const directHits = [
+            byTmdb ? { item: byTmdb, matchType: "tmdb_id" as const } : null,
+            byImdb ? { item: byImdb, matchType: "imdb_id" as const } : null,
+          ].filter((x): x is { item: Record<string, unknown>; matchType: "tmdb_id" | "imdb_id" } => Boolean(x));
+
+          for (const { item, matchType } of directHits) {
+            if (!item?.slug || !isSeasonConsistentWithCredit(item, credit)) continue;
+            const idMatchesTmdb = item?.tmdb && typeof item.tmdb === "object" && "id" in item.tmdb && String((item.tmdb as { id?: unknown }).id) === tmdbIdStr;
+            const idMatchesImdb = credit.imdb_id && item?.imdb && typeof item.imdb === "object" && "id" in item.imdb && String((item.imdb as { id?: unknown }).id).toLowerCase() === credit.imdb_id.toLowerCase();
+            if (idMatchesTmdb || idMatchesImdb) {
+              return [{ candidate: item, matchType }];
+            }
+          }
+          return [];
+        };
+
         let probePromise = inFlightSourceProbes.get(credit.id);
         if (!probePromise) {
           probePromise = (async () => {
+            // Với phim lẻ (movie): dò thẳng /tmdb/movie/{id} và /imdb/title/{id} trước (nhanh & chuẩn 100%).
+            // Với TV series (nhiều mùa): ưu tiên keyword search trước để gom đủ các mùa cho actor filter, miss mới fallback ID.
+            if (credit.media_type !== "tv") {
+              const directRes = await tryDirectIdLookup();
+              if (directRes.length > 0) return directRes;
+            }
             for (const kw of searchKeywords.slice(0, 2)) {
               if (budgetMs && performance.now() - tStart > budgetMs) break;
               const res = await trySearchAllMatches(kw);
               if (res.length > 0) return res;
+            }
+            if (credit.media_type === "tv" && (!budgetMs || performance.now() - tStart <= budgetMs)) {
+              const directFallback = await tryDirectIdLookup();
+              if (directFallback.length > 0) return directFallback;
             }
             return [];
           })().finally(() => {

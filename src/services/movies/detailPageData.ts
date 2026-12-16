@@ -27,6 +27,7 @@ import {
   getTmdbMediaImagesById,
   searchTmdbPosterByTitle,
   getTmdbBasicMetadata,
+  resolveTmdbIdFromImdbId,
   getTmdbMovieCredits,
   type TmdbCastMember,
 } from "@/services/tmdbService";
@@ -308,14 +309,24 @@ export async function resolveTmdbFallbackMedia(
   movie: MovieDetailRecord,
   options?: { skipTmdbSanityCheck?: boolean }
 ) {
-  let tmdbId = movie.tmdb?.id || movie.imdb?.id;
-  const tmdbType =
+  let tmdbId = movie.tmdb?.id ? String(movie.tmdb.id).trim() : undefined;
+  let tmdbType =
     movie.tmdb?.type || (movie.type === "series" || movie.type === "phim-bo" ? "tv" : "movie");
+
+  if ((!tmdbId || isCorruptedTmdbId(tmdbId, movie)) && movie.imdb?.id) {
+    const resolvedFromImdb = await resolveTmdbIdFromImdbId(movie.imdb.id, tmdbType);
+    if (resolvedFromImdb && isTmdbPayloadMatchingMovie(resolvedFromImdb.meta, movie)) {
+      tmdbId = resolvedFromImdb.id;
+      tmdbType = resolvedFromImdb.type;
+      movie.tmdb = { ...(movie.tmdb || {}), id: resolvedFromImdb.id, type: resolvedFromImdb.type };
+    } else if (!tmdbId) {
+      tmdbId = undefined;
+    }
+  }
 
   if (tmdbId && !options?.skipTmdbSanityCheck) {
     if (isCorruptedTmdbId(tmdbId, movie)) {
       delete movie.tmdb;
-      delete movie.imdb;
       tmdbId = undefined;
     } else {
       const meta = await getTmdbBasicMetadata(tmdbId, tmdbType);
@@ -324,7 +335,6 @@ export async function resolveTmdbFallbackMedia(
           `[TMDB Sanity Guard] Discarding mismatched tmdb.id ${tmdbId} from "${movie.name}" (${movie.year})`
         );
         delete movie.tmdb;
-        delete movie.imdb;
         tmdbId = undefined;
       }
     }
@@ -454,7 +464,7 @@ export async function buildMovieMetadata(slug: string) {
   );
   try {
     const cleanSlug = (slug || "").trim().toLowerCase();
-    const l1 = cleanSlug ? MOVIE_PAGE_DATA_L1.get(`movie:detail:page:v3:${cleanSlug}::`) : undefined;
+    const l1 = cleanSlug ? MOVIE_PAGE_DATA_L1.get(`movie:detail:page:v4:${cleanSlug}::`) : undefined;
     const movieFromL1 = l1 && l1.expireAt > Date.now() ? l1.data.movie : undefined;
     const movie = movieFromL1 ?? ((await getCachedMovieDetailStatus(slug)).data?.movie as MovieDetailRecord | undefined);
 
@@ -559,9 +569,20 @@ async function buildMovieDetailPageDataInternal(
   const imdbScore = movie.imdb?.vote_average ? Number(movie.imdb.vote_average) : undefined;
   const imdbVotes = movie.imdb?.vote_count ? Number(movie.imdb.vote_count) : undefined;
 
-  const candidateTmdbId = movie.tmdb?.id || movie.imdb?.id;
-  const candidateTmdbType =
+  let candidateTmdbId = movie.tmdb?.id ? String(movie.tmdb.id).trim() : undefined;
+  let candidateTmdbType =
     movie.tmdb?.type || (movie.type === "series" || movie.type === "phim-bo" ? "tv" : "movie");
+
+  if ((!candidateTmdbId || isCorruptedTmdbId(candidateTmdbId, movie)) && movie.imdb?.id) {
+    const resolvedFromImdb = await resolveTmdbIdFromImdbId(movie.imdb.id, candidateTmdbType).catch(() => null);
+    if (resolvedFromImdb && isTmdbPayloadMatchingMovie(resolvedFromImdb.meta, movie)) {
+      candidateTmdbId = resolvedFromImdb.id;
+      candidateTmdbType = resolvedFromImdb.type;
+      movie.tmdb = { ...(movie.tmdb || {}), id: resolvedFromImdb.id, type: resolvedFromImdb.type };
+    } else {
+      candidateTmdbId = undefined;
+    }
+  }
 
   const [fallbackMedia, cast] = await Promise.all([
     resolveTmdbFallbackMedia(movie, { skipTmdbSanityCheck: true }),
@@ -796,7 +817,7 @@ async function getCachedMovieDetailPageData(
   if (!cleanSlug) return null;
   const epKey = options.ep ? String(options.ep).trim() : "";
   const serverKey = options.server ? String(options.server).trim() : "";
-  const cacheKey = `movie:detail:page:v3:${cleanSlug}:${epKey}:${serverKey}`;
+  const cacheKey = `movie:detail:page:v4:${cleanSlug}:${epKey}:${serverKey}`;
 
   // 1. L1 RAM Cache (0ms)
   const now = Date.now();

@@ -5,8 +5,8 @@ import {
   isTmdbPayloadMatchingMovie,
   sanitizeMovieAltNames,
 } from "@/services/tmdb/tmdbSanityGuard";
-import { getTmdbMediaImagesById, getTmdbMovieCredits, searchTmdbPosterByTitle } from "@/services/tmdbService";
-import { buildMovieDetailPageData } from "@/services/movies/detailPageData";
+import { getTmdbMediaImagesById, getTmdbMovieCredits, searchTmdbPosterByTitle, resolveTmdbIdFromImdbId } from "@/services/tmdbService";
+import { buildMovieDetailPageData, resolveTmdbFallbackMedia } from "@/services/movies/detailPageData";
 import {
   clearTmdbSingleMatchCache,
   extractCandidateSeason,
@@ -521,6 +521,41 @@ describe("TMDb Sanity Guard & Anti-Corruption Suite", () => {
         "1mN1YMkHb7y5doi3sxU6OoEjZ41.jpg",
         "Must never match Vietnamese movie Người Nối Dõi poster for Người Dơi"
       );
+    });
+
+    it("Resolves direct KKPhim /tmdb/{type}/{id} match and converts imdb.id tt... via TMDB /find", async () => {
+      clearTmdbSingleMatchCache();
+      const matched = await matchTmdbMoviesWithSources(
+        [
+          {
+            id: 13483,
+            imdb_id: "tt0211933",
+            title: "Awake",
+            original_title: "Awake",
+            release_date: "2007-11-30",
+            media_type: "movie",
+            popularity: 20,
+          },
+        ],
+        5,
+        3
+      );
+      assert.ok(matched.some((m) => m.slug === "awake-2007" && m.matchBy === "tmdb_id"));
+
+      const resolved = await resolveTmdbIdFromImdbId("tt0211933", "movie");
+      assert.strictEqual(resolved?.id, "13483");
+      assert.strictEqual(resolved?.type, "movie");
+
+      const movieOnlyImdb = {
+        slug: "awake-2007",
+        name: "Awake",
+        origin_name: "Awake",
+        year: 2007,
+        imdb: { id: "tt0211933" },
+      };
+      const fallback = await resolveTmdbFallbackMedia(movieOnlyImdb);
+      assert.strictEqual(fallback.tmdbId, "13483");
+      assert.ok(fallback.effectivePosterUrl.includes("image.tmdb.org"));
     });
   });
 });

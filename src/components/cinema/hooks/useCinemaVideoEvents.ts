@@ -282,7 +282,9 @@ export function useCinemaVideoEvents({
           }
           isBufferingRef.current = false;
           setIsBuffering(false);
-          v.play().catch(() => {});
+          v.play()
+            .then(() => setIsPlaying(true))
+            .catch(() => setIsPlaying(false));
         }
         return;
       }
@@ -327,6 +329,19 @@ export function useCinemaVideoEvents({
           isEnded: v.ended,
           hasStartedInitialPlayback: hasStartedInitialPlaybackRef.current,
         });
+
+        // Khi video đang tạm dừng hoặc kết thúc (vd: trình duyệt chặn autoplay sau khi Reload F5),
+        // tắt ngay trạng thái stall/spinner theo quyết định từ playbackStallController.
+        if (!decision.isStalled && !decision.isBuffering) {
+          isStalledRef.current = false;
+          isBufferingRef.current = false;
+          setIsBuffering(false);
+          if (stallRecoveryTimeoutRef.current) {
+            clearTimeout(stallRecoveryTimeoutRef.current);
+            stallRecoveryTimeoutRef.current = null;
+          }
+          return;
+        }
 
         if (decision.shouldRequestPlay) {
           const now = Date.now();
@@ -731,7 +746,10 @@ export function useCinemaVideoEvents({
     };
 
     const handleCanPlay = () => {
-      if (!isStalledRef.current && hasStartedInitialPlaybackRef.current) {
+      const v = videoRef.current;
+      if (hasStartedInitialPlaybackRef.current && (!isStalledRef.current || v?.paused || v?.ended)) {
+        isStalledRef.current = false;
+        isBufferingRef.current = false;
         setIsBuffering(false);
       } else {
         checkBufferRecovery();

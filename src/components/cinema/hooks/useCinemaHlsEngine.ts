@@ -426,6 +426,12 @@ export function useCinemaHlsEngine({
             applyPreRollTransition(v, dur, true);
 
             hasStartedInitialPlaybackRef.current = true;
+            if (
+              latestTargetProgressRef.current > 0 &&
+              Math.abs(v.currentTime - latestTargetProgressRef.current) <= 2
+            ) {
+              hasSeekedInitialRef.current = true;
+            }
             if (initialBufferTimeoutRef.current) {
               clearTimeout(initialBufferTimeoutRef.current);
               initialBufferTimeoutRef.current = null;

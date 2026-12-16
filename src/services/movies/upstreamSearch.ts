@@ -9,6 +9,27 @@ export interface UpstreamSearchOptions {
   normalizeImages?: boolean;
 }
 
+const DEFAULT_PHIMAPI_CDN = "https://phimimg.com";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function normalizePhimApiMovieImages<T extends Record<string, any>>(item: T, imageDomain?: string): T {
+  const cdnClean = String(imageDomain || DEFAULT_PHIMAPI_CDN).replace(/\/+$/, "");
+  const formatImg = (p: string) => {
+    if (!p) return "";
+    if (p.startsWith("http://") || p.startsWith("https://")) return p;
+    return `${cdnClean}/${p.replace(/^\/+/, "")}`;
+  };
+  const rawThumb = typeof item.thumb_url === "string" ? item.thumb_url.trim() : "";
+  const rawPoster = typeof item.poster_url === "string" ? item.poster_url.trim() : "";
+  const formattedThumb = formatImg(rawThumb);
+  const formattedPoster = formatImg(rawPoster);
+  return {
+    ...item,
+    thumb_url: formattedThumb || formattedPoster,
+    poster_url: formattedPoster || formattedThumb,
+  };
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function searchPhimApiByKeyword(keyword: string, options: UpstreamSearchOptions = {}): Promise<any[]> {
   const limit = options.limit ?? 6;
@@ -27,28 +48,62 @@ export async function searchPhimApiByKeyword(keyword: string, options: UpstreamS
     const imageDomain =
       json.data?.APP_DOMAIN_CDN_IMAGE ||
       json.data?.APP_DOMAIN_FRONTEND ||
-      "https://phimimg.com/";
-    const cdnClean = String(imageDomain).replace(/\/+$/, "");
+      DEFAULT_PHIMAPI_CDN;
 
-    return items.map((item) => {
-      const rawThumb = typeof item.thumb_url === "string" ? item.thumb_url.trim() : "";
-      const rawPoster = typeof item.poster_url === "string" ? item.poster_url.trim() : "";
-      const formatImg = (p: string) => {
-        if (!p) return "";
-        if (p.startsWith("http://") || p.startsWith("https://")) return p;
-        return `${cdnClean}/${p.replace(/^\/+/, "")}`;
-      };
-      const formattedThumb = formatImg(rawThumb);
-      const formattedPoster = formatImg(rawPoster);
-      return {
-        ...item,
-        thumb_url: formattedThumb || formattedPoster,
-        poster_url: formattedPoster || formattedThumb,
-      };
-    });
+    return items.map((item) => normalizePhimApiMovieImages(item, imageDomain));
   } catch {
     return [];
   }
+}
+
+async function fetchPhimApiMovieByEndpoint(
+  url: string,
+  timeoutMs = 1200
+): Promise<Record<string, unknown> | null> {
+  try {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(timeoutMs),
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (!json || json.status !== true || !json.movie?.slug) return null;
+    return normalizePhimApiMovieImages(json.movie as Record<string, unknown>);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Tra cứu phim trực tiếp trong kho KKPhim/PhimAPI bằng TMDB ID (`/tmdb/{type}/{id}`).
+ */
+export async function lookupPhimApiByTmdbId(
+  tmdbId: string | number,
+  mediaType: string = "movie",
+  timeoutMs = 1200
+): Promise<Record<string, unknown> | null> {
+  const cleanId = String(tmdbId || "").trim();
+  if (!/^\d+$/.test(cleanId)) return null;
+  const cleanType = mediaType === "tv" || mediaType === "series" ? "tv" : "movie";
+  return fetchPhimApiMovieByEndpoint(
+    `https://phimapi.com/tmdb/${cleanType}/${cleanId}`,
+    timeoutMs
+  );
+}
+
+/**
+ * Tra cứu phim trực tiếp trong kho KKPhim/PhimAPI bằng IMDb ID (`/imdb/title/{imdb_id}`).
+ */
+export async function lookupPhimApiByImdbId(
+  imdbId: string,
+  timeoutMs = 1200
+): Promise<Record<string, unknown> | null> {
+  const cleanImdb = String(imdbId || "").trim().toLowerCase();
+  if (!/^tt\d+$/.test(cleanImdb)) return null;
+  return fetchPhimApiMovieByEndpoint(
+    `https://phimapi.com/imdb/title/${encodeURIComponent(cleanImdb)}`,
+    timeoutMs
+  );
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
