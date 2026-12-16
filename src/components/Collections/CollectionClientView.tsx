@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   Share2,
   BookmarkPlus,
-  Globe,
   Lock,
   Film,
   Check,
@@ -129,7 +128,7 @@ export function CollectionClientView({
         </div>
       ) : !collection ? (
         <div className="py-24 text-center max-w-md mx-auto">
-          <div className="w-16 h-16 rounded-full bg-zinc-900 flex items-center justify-center text-zinc-500 mx-auto mb-4">
+          <div className="flex items-center justify-center text-zinc-500 mx-auto mb-4">
             <Lock className="w-7 h-7" />
           </div>
           <h2 className="text-xl font-bold text-white mb-2">
@@ -140,7 +139,7 @@ export function CollectionClientView({
           </p>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-netflix-red hover:bg-rose-700 text-white text-xs font-bold transition shadow-md shadow-black/50"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-netflix-red hover:bg-rose-700 text-white text-xs font-bold transition"
           >
             Khám phá phim khác
           </Link>
@@ -148,7 +147,7 @@ export function CollectionClientView({
       ) : (
         <>
           {/* HEADER BỘ SƯU TẬP */}
-          <div className="relative rounded-3xl bg-zinc-900/75 border border-white/[0.06] p-6 sm:p-8 mb-8 overflow-hidden">
+          <div className={collection.coverUrl ? "relative mb-8 overflow-hidden rounded-2xl bg-black p-5 sm:p-8" : "mb-8"}>
             {collection.coverUrl && (
               <div
                 className="absolute inset-0 bg-cover bg-center opacity-25 pointer-events-none"
@@ -157,18 +156,6 @@ export function CollectionClientView({
             )}
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="max-w-2xl">
-                <div className="flex items-center gap-2 mb-2 text-xs text-zinc-300">
-                  {collection.isPublic ? (
-                    <span className="inline-flex items-center gap-1.5 text-zinc-300 font-medium">
-                      <Globe className="w-3.5 h-3.5 text-emerald-400" /> Công khai
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 text-zinc-400 font-medium">
-                      <Lock className="w-3.5 h-3.5 text-zinc-400" /> Riêng tư
-                    </span>
-                  )}
-                </div>
-
                 <h1 className="text-2xl sm:text-4xl font-extrabold text-white mb-2 leading-tight">
                   {collection.name}
                 </h1>
@@ -180,7 +167,7 @@ export function CollectionClientView({
                 )}
 
                 {/* NGƯỜI TẠO & SỐ LƯỢNG PHIM */}
-                <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs text-zinc-400">
+                <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-sm text-zinc-300">
                   <button
                     type="button"
                     onClick={() => {
@@ -214,6 +201,7 @@ export function CollectionClientView({
                   <span className="text-zinc-300 font-semibold font-sans tabular-nums">
                     {collection.movies?.length || 0} bộ phim
                   </span>
+                  <span>{collection.isPublic ? "Công khai" : "Riêng tư"}</span>
                 </div>
               </div>
 
@@ -223,7 +211,7 @@ export function CollectionClientView({
                   <button
                     type="button"
                     onClick={() => setShowAddMovieModal(true)}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-netflix-red hover:bg-rose-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer active:scale-95 shadow-md shadow-black/50"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-netflix-red hover:bg-rose-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Thêm phim</span>
@@ -233,7 +221,7 @@ export function CollectionClientView({
                 <button
                   type="button"
                   onClick={handleShare}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold transition cursor-pointer active:scale-95 shadow-md shadow-black/40"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold transition cursor-pointer"
                 >
                   {copied ? (
                     <>
@@ -253,7 +241,7 @@ export function CollectionClientView({
                     type="button"
                     onClick={handleSaveAllToWatchlist}
                     disabled={isAddingAll}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold transition cursor-pointer active:scale-95 shadow-md shadow-black/40 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold transition cursor-pointer disabled:opacity-50"
                   >
                     {isAddingAll ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -282,7 +270,7 @@ export function CollectionClientView({
                   <button
                     type="button"
                     onClick={() => setShowAddMovieModal(true)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-netflix-red hover:bg-rose-700 text-white text-xs sm:text-sm font-bold transition shadow-md shadow-black/50 cursor-pointer active:scale-95"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-netflix-red hover:bg-rose-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Tìm & thêm phim ngay</span>

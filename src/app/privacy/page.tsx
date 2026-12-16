@@ -1,10 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  Mail,
-  Scale,
-} from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
@@ -16,27 +12,24 @@ export const metadata: Metadata = {
 const PRIVACY_PILLARS = [
   {
     number: "01",
-    title: "100% Không Bán & Không Thương Mại Hóa Dữ Liệu",
+    title: "100% Không bán & không thương mại hóa dữ liệu",
     desc: "Nanaflix là dự án phi thương mại. Chúng tôi tuyệt đối không kinh doanh, cho thuê, trao đổi hay chia sẻ dữ liệu cá nhân cũng như lịch sử xem phim của bạn cho bất kỳ mạng lưới quảng cáo, đối tác tiếp thị hay bên thứ ba nào.",
-    badge: "Minh bạch",
   },
   {
     number: "02",
-    title: "Không Lưu Trữ Địa Chỉ IP Thô (Raw IP Anonymization)",
+    title: "Không lưu trữ địa chỉ IP thô (Raw IP Anonymization)",
     desc: "Để bảo vệ quyền riêng tư kỹ thuật số, Nanaflix không bao giờ lưu trữ địa chỉ IP thực của bạn trong cơ sở dữ liệu. Mọi dữ liệu phân tích truy cập chỉ lấy thông tin xấp xỉ cấp Tỉnh/Thành phố nhằm phục vụ tối ưu hóa đường truyền CDN và thống kê ẩn danh.",
-    badge: "Ẩn danh",
   },
   {
     number: "03",
-    title: "Xác Thực Chuẩn Quốc Tế với Firebase & Supabase RLS",
+    title: "Xác thực chuẩn quốc tế với Firebase & Supabase RLS",
     desc: "Mật khẩu và thông tin đăng nhập của bạn được quản lý bảo mật qua Google Firebase Authentication. Toàn bộ dữ liệu người dùng trong Supabase PostgreSQL được bảo vệ bởi chính sách Row Level Security (RLS) nghiêm ngặt — chỉ chính bạn mới có khóa quyền truy cập.",
-    badge: "SSL/TLS 1.3",
+    note: "SSL/TLS 1.3",
   },
   {
     number: "04",
-    title: "Toàn Quyền Kiểm Soát & Xóa Dữ Liệu (Right to Erasure)",
+    title: "Toàn quyền kiểm soát & xóa dữ liệu (Right to Erasure)",
     desc: "Tuân thủ tiêu chuẩn bảo vệ quyền riêng tư GDPR, bạn có toàn quyền xóa lịch sử xem dở, làm trống danh sách phim yêu thích, đăng xuất khỏi mọi thiết bị từ xa hoặc yêu cầu xóa vĩnh viễn tài khoản chỉ bằng 1 thao tác trong trang cá nhân.",
-    badge: "Tự chủ",
   },
 ];
 
@@ -74,31 +67,31 @@ const DATA_COLLECTION_DETAILS = [
 const PRIVACY_ARTICLES = [
   {
     number: "Điều 1",
-    title: "Nguyên Tắc Thu Thập Tối Thiểu (Data Minimization)",
+    title: "Nguyên tắc thu thập tối thiểu (Data Minimization)",
     content:
       "Nanaflix tuân thủ nguyên tắc chỉ thu thập những trường dữ liệu thực sự cần thiết để vận hành các tính năng phục vụ người dùng. Chúng tôi không yêu cầu số điện thoại, thông tin thẻ tín dụng, địa chỉ nhà ở hay bất kỳ thông tin nhạy cảm nào khác.",
   },
   {
     number: "Điều 2",
-    title: "Chính Sách Cookie & Lưu Trữ Cục Bộ (Cookies & Storage)",
+    title: "Chính sách cookie & lưu trữ cục bộ (Cookies & Storage)",
     content:
       "Nanaflix tuyệt đối KHÔNG sử dụng cookie theo dõi của bên thứ ba (Third-Party Tracking Cookies) nhằm mục đích quảng cáo. Trình duyệt của bạn chỉ lưu trữ các cookie kỹ thuật cần thiết để duy trì phiên đăng nhập an toàn (Authentication Session) và LocalStorage để lưu cài đặt âm lượng, phụ đề.",
   },
   {
     number: "Điều 3",
-    title: "Tích Hợp Dịch Vụ Bên Thứ Ba & API",
+    title: "Tích hợp dịch vụ bên thứ ba & API",
     content:
       "Nanaflix sử dụng API từ The Movie Database (TMDB) để lấy thông tin poster và mô tả phim chuẩn quốc tế; Google Firebase cho hệ thống xác thực người dùng; và Supabase cho cơ sở dữ liệu PostgreSQL. Mọi giao tiếp với các dịch vụ này đều được thực hiện qua giao thức mã hóa HTTPS/TLS bảo mật cao nhất.",
   },
   {
     number: "Điều 4",
-    title: "Bảo Vệ Quyền Riêng Tư Của Trẻ Vị Thành Niên",
+    title: "Bảo vệ quyền riêng tư của trẻ vị thành niên",
     content:
       "Nanaflix không chủ đích thu thập dữ liệu cá nhân từ trẻ em dưới 13 tuổi mà không có sự đồng ý của phụ huynh hoặc người giám hộ. Nếu phát hiện dữ liệu của trẻ em được gửi lên mà không được phép, chúng tôi sẽ tiến hành xóa bỏ ngay lập tức khỏi hệ thống.",
   },
   {
     number: "Điều 5",
-    title: "Quyền Yêu Cầu Xuất & Xóa Dữ Liệu (GDPR / PDPA)",
+    title: "Quyền yêu cầu xuất & xóa dữ liệu (GDPR / PDPA)",
     content:
       "Bạn có quyền gửi yêu cầu trích xuất toàn bộ dữ liệu cá nhân liên quan đến tài khoản của mình hoặc yêu cầu hủy bỏ vĩnh viễn mọi bản ghi trong hệ thống bằng cách liên hệ qua email quản trị contact@nanaflix.id.vn.",
   },
@@ -108,69 +101,51 @@ export default function PrivacyPage() {
   return (
     <div className="flex-1 bg-[#050505] text-zinc-100 flex flex-col selection:bg-netflix-red selection:text-white font-sans antialiased overflow-x-clip">
 
-      <main className="flex-1 pt-24 sm:pt-32 pb-24 px-4 sm:px-8 md:px-12 max-w-5xl mx-auto w-full space-y-16 sm:space-y-20">
+      <main className="reading-page">
 
         {/* ================= 1. HEADER SECTION DÙNG CHUNG ================= */}
-        <PageHeader
-          align="center"
-          backHref="/"
-          backLabel="Quay lại Trang chủ"
-          title="Bảo Mật & Quyền Riêng Tư"
-          subtitle="Tại Nanaflix, sự riêng tư và an toàn dữ liệu của bạn được đặt lên hàng đầu. Dưới đây là văn bản cam kết rõ ràng, chi tiết và minh bạch về cách chúng tôi bảo vệ thông tin của bạn."
-          actions={
-            <div className="flex items-center justify-center gap-4 text-xs text-zinc-500 font-sans tabular-nums">
-              <span>Phiên bản hiệu lực: <strong className="text-zinc-300 font-semibold">2.6</strong></span>
-              <span>•</span>
-              <span>Cập nhật lần cuối: <strong className="text-zinc-300 font-semibold">Tháng 09/2026</strong></span>
-            </div>
-          }
-        />
+        <header className="space-y-3">
+          <PageHeader
+            backHref="/"
+            backLabel="Quay lại trang chủ"
+            title="Bảo mật và quyền riêng tư"
+          />
+          <p>Tại Nanaflix, sự riêng tư và an toàn dữ liệu của bạn được đặt lên hàng đầu. Dưới đây là văn bản cam kết rõ ràng, chi tiết và minh bạch về cách chúng tôi bảo vệ thông tin của bạn.</p>
+          <div className="flex flex-col gap-x-5 gap-y-1 text-sm sm:flex-row sm:flex-wrap text-zinc-400 tabular-nums">
+            <span>Phiên bản hiệu lực: <strong className="text-zinc-300 font-semibold">2.6</strong></span>
+            <span>Cập nhật lần cuối: <strong className="text-zinc-300 font-semibold">Tháng 09/2026</strong></span>
+          </div>
+        </header>
 
         {/* ================= 2. 4 CORE PILLARS ================= */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <section className="space-y-7">
           {PRIVACY_PILLARS.map((p) => (
-            <div
-              key={p.number}
-              className="p-6 sm:p-7 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold font-sans tabular-nums text-zinc-500">
-                  {p.number}
-                </span>
-                <span className="text-xs font-medium px-2.5 py-0.5 rounded bg-white/[0.06] text-zinc-300 font-sans tabular-nums">
-                  {p.badge}
-                </span>
-              </div>
-
-              <h3 className="text-lg font-bold text-white">
-                {p.title}
-              </h3>
-
-              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed font-normal">
-                {p.desc}
-              </p>
+            <div key={p.number} className="space-y-2">
+              <h2>{p.title}</h2>
+              <p>{p.desc}</p>
+              {p.note && <p className="text-sm text-zinc-400">{p.note}</p>}
             </div>
           ))}
         </section>
 
         {/* ================= 3. DETAILED DATA RETENTION & BREAKDOWN ================= */}
-        <section className="p-6 sm:p-10 rounded-3xl bg-zinc-900/50 space-y-6">
+        <section className="space-y-6">
           <div className="pb-4 border-b border-white/[0.08]">
-            <h2 className="text-xl font-bold text-white">Chúng Tôi Thu Thập Dữ Liệu Nào &amp; Sử Dụng Ra Sao?</h2>
+            <h2 className="text-xl font-bold text-white">Chúng tôi thu thập dữ liệu nào &amp; sử dụng ra sao?</h2>
             <p className="text-xs text-zinc-400 mt-0.5">Mọi dữ liệu đều được phân loại mục đích rõ ràng và quản lý vòng đời nghiêm ngặt.</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+          <div className="space-y-7 pt-2">
             {DATA_COLLECTION_DETAILS.map((item, idx) => (
               <div
                 key={idx}
-                className="p-5 rounded-2xl bg-black/45 hover:bg-black/60 transition-colors space-y-3"
+                className="space-y-3"
               >
-                <div className="text-sm font-bold text-white">
+                <div className="text-base font-bold text-white">
                   <span>{item.category}</span>
                 </div>
 
-                <div className="space-y-2 text-xs">
+                <div className="space-y-2">
                   <div>
                     <span className="text-zinc-400 font-semibold">Dữ liệu: </span>
                     <span className="text-zinc-300">{item.what}</span>
@@ -181,7 +156,7 @@ export default function PrivacyPage() {
                   </div>
                   <div>
                     <span className="text-zinc-400 font-semibold">Nơi lưu trữ: </span>
-                    <span className="text-zinc-300 font-sans tabular-nums text-[11px]">{item.storage}</span>
+                    <span className="text-zinc-300 font-sans tabular-nums text-sm">{item.storage}</span>
                   </div>
                   <div>
                     <span className="text-zinc-400 font-semibold">Thời gian lưu: </span>
@@ -197,7 +172,7 @@ export default function PrivacyPage() {
         <section className="space-y-6">
           <div className="text-left space-y-1">
             <h2 className="text-xl font-bold text-white">
-              Các Điều Khoản Bảo Mật Chi Tiết
+              Các điều khoản bảo mật chi tiết
             </h2>
             <p className="text-xs text-zinc-400">Quy định cụ thể về trách nhiệm và quyền lợi của người dùng trên hệ thống.</p>
           </div>
@@ -206,16 +181,16 @@ export default function PrivacyPage() {
             {PRIVACY_ARTICLES.map((art, idx) => (
               <div
                 key={idx}
-                className="p-6 rounded-2xl bg-zinc-900/50 hover:bg-zinc-900/75 transition-colors space-y-2"
+                className="space-y-2"
               >
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-sans tabular-nums font-semibold text-zinc-400">
                     {art.number}
                   </span>
                   <span className="text-zinc-600">•</span>
-                  <h3 className="text-sm sm:text-base font-bold text-white">{art.title}</h3>
+                  <h3 className="text-base sm:text-lg font-semibold text-white">{art.title}</h3>
                 </div>
-                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed pl-0 sm:pl-2">
+                <p className="text-[15px] sm:text-base text-zinc-300 leading-relaxed">
                   {art.content}
                 </p>
               </div>
@@ -224,26 +199,24 @@ export default function PrivacyPage() {
         </section>
 
         {/* ================= 5. CROSS ACTIONS ================= */}
-        <section className="flex flex-col sm:flex-row items-center justify-between gap-4 p-6 sm:p-8 rounded-3xl bg-zinc-900/60">
-          <div className="space-y-1 text-center sm:text-left">
+        <section className="space-y-4 border-t border-white/10 pt-6">
+          <div className="space-y-1 text-left">
             <h4 className="text-base font-bold text-white">Bạn có thắc mắc hoặc cần hỗ trợ về bảo mật tài khoản?</h4>
             <p className="text-xs text-zinc-400">Xem thêm các điều khoản dịch vụ hoặc liên hệ bộ phận hỗ trợ kỹ thuật.</p>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap justify-center">
+          <div className="flex items-center gap-4 flex-wrap">
             <Link
               href="/terms"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-xs font-semibold text-zinc-200 transition"
             >
-              <Scale size={14} />
-              <span>Điều Khoản Dịch Vụ</span>
+              <span>Điều khoản dịch vụ</span>
             </Link>
             <Link
               href="/about#contact"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-xs font-bold text-zinc-950 transition"
             >
-              <Mail size={14} />
-              <span>Liên Hệ Quản Trị</span>
+              <span>Liên hệ quản trị</span>
             </Link>
           </div>
         </section>

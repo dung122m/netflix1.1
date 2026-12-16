@@ -160,7 +160,7 @@ export const NavUserMenu: React.FC<NavUserMenuProps> = React.memo(function NavUs
       </Tooltip>
 
       {showUserDropdown && (
-        <div className="absolute right-0 mt-2 w-56 bg-zinc-950/98 rounded-2xl shadow-2xl p-1.5 z-[100] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 space-y-0.5">
+        <div className="absolute right-0 mt-2 w-56 menu-surface p-1.5 z-[100] animate-in fade-in duration-150 space-y-0.5">
           {/* HEADER: USER CARD & QUICK PROFILE ACCESS */}
           <Link
             href="/profile"

@@ -2,14 +2,6 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import {
-  Play,
-  Mail,
-  MessageSquare,
-  Send,
-  Clock,
-  ExternalLink,
-} from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
@@ -18,291 +10,68 @@ export const metadata: Metadata = {
     "Tìm hiểu về Nanaflix — Nền tảng xem phim trực tuyến phi thương mại tối ưu tốc độ, không quảng cáo chen ngang và tự động đồng bộ tiến trình xem đa thiết bị.",
 };
 
-const PILLARS = [
-  {
-    number: "01",
-    title: "Trình Phát Ổn Định & Tự Động Dự Phòng",
-    subtitle: "Truyền phát mượt mà, tự chuyển máy chủ",
-    description:
-      "Video tự động cân đối độ phân giải theo tốc độ mạng. Hỗ trợ phím tắt, ghi nhớ âm lượng và chuyển máy chủ dự phòng ngay khi mạng gặp sự cố.",
-    badge: "Full HD",
-  },
-  {
-    number: "02",
-    title: "Tiếp Tục Xem Đa Thiết Bị",
-    subtitle: "Đồng bộ tiến trình xem trên mọi thiết bị",
-    description:
-      "Tự động lưu lại chính xác số phút và tập phim bạn đang xem dở, dễ dàng tiếp tục xem tiếp trên điện thoại, máy tính bảng hoặc máy tính.",
-    badge: "Tự động đồng bộ",
-  },
-  {
-    number: "03",
-    title: "Đề Xuất Phim Theo Gu",
-    subtitle: "Gợi ý phim đúng sở thích cá nhân",
-    description:
-      "Hệ thống gợi ý các tác phẩm tương đồng dựa trên diễn viên, đạo diễn và các thể loại bạn thường xuyên theo dõi.",
-    badge: "Gợi ý theo gu",
-  },
-  {
-    number: "04",
-    title: "Không Gian Sạch & Tôn Trọng Người Xem",
-    subtitle: "Không pop-up, không quảng cáo che mắt",
-    description:
-      "Nói không với các loại banner cờ bạc, pop-up nhảy tab hay quảng cáo chen ngang. Giao diện tối giản để bạn trọn vẹn tập trung vào phim.",
-    badge: "Giao diện sạch",
-  },
-];
-
 export default function AboutPage() {
   return (
-    <div className="flex-1 bg-[#050505] text-zinc-100 flex flex-col selection:bg-netflix-red selection:text-white font-sans antialiased overflow-x-clip">
+    <main className="reading-page">
+      <header className="space-y-5">
+        <PageHeader title="Giới thiệu Nanaflix" />
+        <p className="text-lg leading-relaxed text-zinc-200">
+          Nanaflix là dự án xem phim trực tuyến phi thương mại do DT xây dựng từ năm 2026.
+        </p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-semibold text-white">
+          <Link href="/" className="rounded-lg bg-netflix-red px-5 py-3 hover:brightness-110">Xem phim</Link>
+          <a href="#contact" className="py-3 underline-offset-4 hover:underline">Trợ giúp và báo lỗi</a>
+        </div>
+      </header>
 
-      <main className="flex-1 pt-24 sm:pt-32 pb-24 px-4 sm:px-8 md:px-12 max-w-6xl mx-auto w-full space-y-20 sm:space-y-28">
-
-        {/* ================= 1. HERO SECTION DÙNG CHUNG ================= */}
-        <PageHeader
-          align="center"
-          size="large"
-          title="Xem phim theo cách bạn xứng đáng thưởng thức."
-          subtitle="Không gian xem phim trực tuyến không quảng cáo che màn hình, tối ưu tốc độ phản hồi và tự động ghi nhớ chính xác thời gian xem dở trên mọi thiết bị."
-          actions={
-            <div className="flex items-center justify-center gap-4 flex-wrap pt-2">
-              <Link
-                href="/"
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-netflix-red hover:brightness-110 active:brightness-95 text-white font-bold text-sm transition-all shadow-md shadow-black/50 hover:scale-[1.02] active:scale-95"
-              >
-                <Play size={16} className="fill-current" />
-                <span>Xem Phim Ngay</span>
-              </Link>
-              <a
-                href="#contact"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.13] text-zinc-200 font-semibold text-sm transition-all active:scale-95"
-              >
-                <MessageSquare size={16} />
-                <span>Trợ Giúp &amp; Báo Lỗi</span>
-              </a>
-            </div>
-          }
-        />
-
-        {/* ================= 2. FOUNDER'S STORY & PHILOSOPHY ================= */}
-        <section className="relative">
-          <div className="p-6 sm:p-8 rounded-2xl sm:rounded-3xl bg-zinc-900/50 relative overflow-hidden space-y-6">
-            {/* Top Tag */}
-            <div className="flex items-center justify-between flex-wrap gap-4 border-b border-white/[0.08] pb-5">
-              <span className="text-xs font-semibold text-zinc-300">
-                Câu chuyện phía sau màn ảnh
-              </span>
-              <span className="text-xs text-zinc-500 font-sans tabular-nums">Nanaflix Project • Est. 2026</span>
-            </div>
-
-            {/* Note Content Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
-              {/* Text Column */}
-              <div className="lg:col-span-8 space-y-4 text-sm sm:text-base text-zinc-300 leading-relaxed font-normal">
-                <p className="text-lg sm:text-xl text-white font-medium leading-snug">
-                  Nanaflix được xây dựng với mong muốn có một không gian xem phim trọn vẹn và dễ chịu sau những giờ làm việc.
-                </p>
-                <p>
-                  Khi thưởng thức phim trực tuyến, người xem thường gặp phải các biểu ngữ quảng cáo cá cược, đường dẫn nhảy tab ngoài ý muốn hoặc video gián đoạn do nghẽn mạng.
-                </p>
-                <p>
-                  Nanaflix hướng tới trải nghiệm xem phim đơn giản và liền mạch: hình ảnh rõ nét, ghi nhớ đúng vị trí bạn đang xem dở trên mọi thiết bị và không bị quảng cáo che mắt.
-                </p>
-                <p className="pt-2 text-xs text-zinc-400">
-                  Xây dựng với tình yêu điện ảnh và tinh thần mã nguồn mở vì cộng đồng.
-                </p>
-              </div>
-
-              {/* Creator Card Column */}
-              <div className="lg:col-span-4 flex justify-center">
-                <div className="w-full max-w-sm p-6 rounded-2xl bg-zinc-950/80 space-y-4 text-center relative group transition-all">
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full overflow-hidden shadow-2xl relative bg-[#da251d] shadow-black/60">
-                    <Image
-                      src="/images/vietnam-flag.svg"
-                      alt="Cờ đỏ sao vàng Việt Nam"
-                      width={96}
-                      height={96}
-                      unoptimized
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                    />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-black text-white">DT</h3>
-                    <p className="text-xs font-medium text-zinc-400 mt-0.5">Creator & Full-stack Engineer</p>
-                  </div>
-                  <div className="text-[11px] text-zinc-400 leading-normal border-t border-white/[0.06] pt-3">
-                    &ldquo;Sự hài lòng và những phút giây thư giãn của bạn là nguồn động lực lớn nhất để dự án không ngừng hoàn thiện mỗi ngày.&rdquo;
-                  </div>
-                </div>
-              </div>
-            </div>
+      <section className="space-y-4">
+        <h2>Câu chuyện Nanaflix</h2>
+        <p>
+          Sau giờ làm việc, nhiều người muốn mở một bộ phim mà không phải đóng quảng cáo cá cược
+          hay những tab tự bật lên. Nanaflix ra đời từ nhu cầu đó.
+        </p>
+        <div className="flex items-center gap-3">
+          <Image src="/images/vietnam-flag.svg" alt="Cờ Việt Nam" width={40} height={40}
+            unoptimized className="size-10 rounded-full object-cover" />
+          <div className="text-sm text-zinc-400">
+            <strong className="block text-white">DT</strong>
+            Người sáng lập và phát triển Nanaflix
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* ================= 3. 4 CORE PILLARS ================= */}
-        <section className="space-y-8">
-          <div className="text-center space-y-2.5 max-w-2xl mx-auto">
-            <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
-              Trải Nghiệm Xem Phim Tại Nanaflix
-            </h2>
-            <p className="text-xs sm:text-sm text-zinc-400">
-              Mọi chi tiết đều hướng tới sự thoải mái và liền mạch khi bạn thưởng thức từng thước phim.
-            </p>
-          </div>
+      <section className="space-y-3">
+        <h2>Trải nghiệm xem phim</h2>
+        <p>
+          Trình phát tự điều chỉnh độ phân giải theo tốc độ mạng, hỗ trợ phím tắt
+          và ghi nhớ âm lượng. Khi gặp sự cố, trình phát có thể chuyển sang máy chủ dự phòng.
+        </p>
+        <p>
+          Bạn có thể xem tiếp từ tập và phút đã dừng trên thiết bị khác, hoặc tìm phim
+          tương tự theo diễn viên, đạo diễn và thể loại bạn thường xem.
+        </p>
+      </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {PILLARS.map((p) => (
-              <div
-                key={p.number}
-                className="p-6 sm:p-7 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors flex flex-col justify-between space-y-4"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold font-sans tabular-nums text-zinc-500">
-                      {p.number}
-                    </span>
-                    <span className="text-xs font-medium px-2.5 py-0.5 rounded bg-white/[0.06] text-zinc-400 font-sans tabular-nums">
-                      {p.badge}
-                    </span>
-                  </div>
+      <section id="contact" className="scroll-mt-24 space-y-4 border-t border-white/10 pt-8">
+        <h2>Liên hệ</h2>
+        <p>Khi báo lỗi, hãy ghi rõ tên phim, số tập và sự cố bạn gặp phải.</p>
+        <div className="flex flex-wrap gap-x-6 gap-y-3 text-white underline decoration-zinc-600 underline-offset-4 [&_a:hover]:decoration-white">
+          <a href="mailto:contact@nanaflix.id.vn?subject=[Bao%20Loi%20Phim]%20Nanaflix%20Issue%20Report">Báo lỗi phim</a>
+          <a href="mailto:contact@nanaflix.id.vn?subject=[Yeu%20Cau%20Phim]%20De%20xuat%20noi%20dung%20moi">Góp ý hoặc yêu cầu phim</a>
+          <Link href="/terms">Quy trình DMCA</Link>
+        </div>
+        <p>
+          Với yêu cầu về tài khoản hoặc bảo mật, hãy gửi email đến{" "}
+          <a className="text-white hover:underline" href="mailto:contact@nanaflix.id.vn">contact@nanaflix.id.vn</a>.
+          Thời gian phản hồi thường từ 1 đến 24 giờ làm việc.
+        </p>
+      </section>
 
-                  <div>
-                    <div className="text-xs font-medium text-zinc-500">{p.subtitle}</div>
-                    <h3 className="text-lg sm:text-xl font-bold text-white mt-1">
-                      {p.title}
-                    </h3>
-                  </div>
-
-                  <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">{p.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ================= 4. HELP & ISSUE REPORTING CENTER (SECTION #CONTACT) ================= */}
-        <section id="contact" className="scroll-mt-28 space-y-8">
-          <div className="py-8 sm:py-12 space-y-8 border-t border-white/[0.08]">
-            <div className="text-center space-y-3 max-w-2xl mx-auto">
-              <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
-                Bạn Gặp Sự Cố Hoặc Cần Hỗ Trợ?
-              </h2>
-              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-                Chúng tôi luôn lắng nghe mọi đóng góp, phản hồi về chất lượng đường truyền video, lỗi hiển thị hoặc yêu cầu bổ sung phim mới từ bạn.
-              </p>
-            </div>
-
-            {/* 3 Channels Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {/* Channel 1: Báo lỗi phim & phát video */}
-              <div className="p-6 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors flex flex-col justify-between space-y-4">
-                <div className="space-y-1.5">
-                  <h3 className="text-sm font-bold text-white">Báo Lỗi Phim &amp; Máy Chủ</h3>
-                  <p className="text-xs text-zinc-400 leading-relaxed">
-                    Phim bị đứng hình, link phát hỏng, mất tiếng hoặc lệch phụ đề? Gửi thông tin tên phim và tập phim bị ảnh hưởng.
-                  </p>
-                </div>
-                <a
-                  href="mailto:contact@nanaflix.id.vn?subject=[Bao%20Loi%20Phim]%20Nanaflix%20Issue%20Report"
-                  className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-200 hover:text-white transition"
-                >
-                  <Mail size={13} />
-                  <span>Gửi email báo lỗi link</span>
-                </a>
-              </div>
-
-              {/* Channel 2: Góp ý tính năng & Yêu cầu phim */}
-              <div className="p-6 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors flex flex-col justify-between space-y-4">
-                <div className="space-y-1.5">
-                  <h3 className="text-sm font-bold text-white">Yêu Cầu Phim &amp; Tính Năng</h3>
-                  <p className="text-xs text-zinc-400 leading-relaxed">
-                    Mong muốn bổ sung bộ phim bạn yêu thích hoặc có sáng kiến cải tiến giao diện Nanaflix ngày một hoàn thiện hơn.
-                  </p>
-                </div>
-                <a
-                  href="mailto:contact@nanaflix.id.vn?subject=[Yeu%20Cau%20Phim]%20De%20xuat%20noi%20dung%20moi"
-                  className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-200 hover:text-white transition"
-                >
-                  <Send size={13} />
-                  <span>Gửi đề xuất tới tác giả</span>
-                </a>
-              </div>
-
-              {/* Channel 3: Hỗ trợ tài khoản & Bản quyền */}
-              <div className="p-6 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors flex flex-col justify-between space-y-4">
-                <div className="space-y-1.5">
-                  <h3 className="text-sm font-bold text-white">Tài Khoản &amp; Bản Quyền DMCA</h3>
-                  <p className="text-xs text-zinc-400 leading-relaxed">
-                    Thắc mắc về bảo mật dữ liệu, yêu cầu xóa tài khoản hoặc khiếu nại bản quyền tác giả theo tiêu chuẩn DMCA.
-                  </p>
-                </div>
-                <Link
-                  href="/terms"
-                  className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-200 hover:text-white transition"
-                >
-                  <ExternalLink size={13} />
-                  <span>Xem quy trình DMCA</span>
-                </Link>
-              </div>
-            </div>
-
-            {/* Direct Contact Banner */}
-            <div className="p-5 rounded-2xl bg-zinc-900/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-              <div className="space-y-1">
-                <div className="text-xs font-bold text-white flex items-center justify-center sm:justify-start gap-2">
-                  <Clock size={14} className="text-zinc-400" />
-                  <span>Thời gian phản hồi thông thường: 1 - 24 giờ làm việc</span>
-                </div>
-                <div className="text-[11px] text-zinc-400">
-                  Hộp thư trực tiếp: <span className="font-sans tabular-nums text-zinc-300 font-semibold">contact@nanaflix.id.vn</span> hoặc liên hệ qua trang cá nhân.
-                </div>
-              </div>
-
-              <a
-                href="mailto:contact@nanaflix.id.vn"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-netflix-red hover:brightness-110 active:brightness-95 text-white font-bold text-xs transition shadow-lg shrink-0"
-              >
-                <Mail size={14} />
-                <span>Gửi Email Ngay</span>
-              </a>
-            </div>
-          </div>
-        </section>
-
-        {/* ================= 7. CROSS LINKS & CINEMA CTA ================= */}
-        <section className="text-center space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Link
-              href="/faq"
-              className="p-5 rounded-2xl bg-zinc-900/50 hover:bg-zinc-900/80 transition-colors text-left group"
-            >
-              <div className="text-xs text-zinc-400 font-medium">Câu hỏi &amp; hướng dẫn</div>
-              <div className="text-sm font-bold text-white group-hover:text-zinc-200 transition mt-1">Trang Hỏi &amp; Đáp (FAQ)</div>
-              <div className="text-xs text-zinc-400 mt-1">Bí kíp cài app PWA, cast TV và phím tắt nhanh.</div>
-            </Link>
-
-            <Link
-              href="/privacy"
-              className="p-5 rounded-2xl bg-zinc-900/50 hover:bg-zinc-900/80 transition-colors text-left group"
-            >
-              <div className="text-xs text-zinc-400 font-medium">An toàn dữ liệu</div>
-              <div className="text-sm font-bold text-white group-hover:text-zinc-200 transition mt-1">Chính Sách Bảo Mật</div>
-              <div className="text-xs text-zinc-400 mt-1">Không lưu Raw IP, mã hóa RLS và tự chủ dữ liệu.</div>
-            </Link>
-
-            <Link
-              href="/terms"
-              className="p-5 rounded-2xl bg-zinc-900/50 hover:bg-zinc-900/80 transition-colors text-left group"
-            >
-              <div className="text-xs text-zinc-400 font-medium">Quy định &amp; DMCA</div>
-              <div className="text-sm font-bold text-white group-hover:text-zinc-200 transition mt-1">Điều Khoản Dịch Vụ</div>
-              <div className="text-xs text-zinc-400 mt-1">Tuyên bố miễn trừ lưu trữ và tiếp nhận bản quyền.</div>
-            </Link>
-          </div>
-        </section>
-
-      </main>
-    </div>
+      <nav aria-label="Thông tin liên quan" className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-zinc-300 [&_a:hover]:text-white">
+        <Link href="/faq">Câu hỏi thường gặp</Link>
+        <Link href="/privacy">Chính sách bảo mật</Link>
+        <Link href="/terms">Điều khoản dịch vụ</Link>
+      </nav>
+    </main>
   );
 }

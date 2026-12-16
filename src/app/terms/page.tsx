@@ -1,16 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ShieldAlert,
-  Scale,
-  Copyright,
-  Mail,
-  ExternalLink,
-  ShieldCheck,
-  Info,
-  MessageSquare,
-} from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
@@ -21,40 +11,21 @@ export const metadata: Metadata = {
 
 const TERMS_PILLARS = [
   {
-    icon: Scale,
-    title: "1. Nền Tảng Phi Thương Mại & Nghiên Cứu Giao Diện",
+    title: "1. Nền tảng phi thương mại & nghiên cứu giao diện",
     desc: "Nanaflix được xây dựng như một dự án nghiên cứu công nghệ giao diện web điện ảnh và phân tán luồng phát trực tuyến. Dự án phục vụ cộng đồng hoàn toàn phi lợi nhuận, không thu phí dịch vụ và cam kết duy trì không gian sạch 100% không quảng cáo rác.",
-    badge: "100% Phi lợi nhuận",
-    accent: "from-blue-500/20 to-cyan-500/5",
-    borderColor: "border-blue-500/20 hover:border-blue-500/40",
-    iconColor: "text-blue-400",
   },
   {
-    icon: ShieldAlert,
-    title: "2. Tuyên Bố Miễn Trừ Nguồn Phát (Safe Harbor / No-Hosting)",
+    title: "2. Tuyên bố miễn trừ nguồn phát (Safe Harbor / No-Hosting)",
     desc: "Nanaflix KHÔNG lưu trữ (host), KHÔNG tải lên (upload) và KHÔNG sở hữu bất kỳ tệp video đa phương tiện nào trên máy chủ riêng. Tất cả luồng phát (HLS/m3u8, iframe) được tổng hợp, lập chỉ mục và nhúng từ các máy chủ lưu trữ công khai của bên thứ ba trên Internet.",
-    badge: "Không lưu trữ video",
-    accent: "from-amber-500/20 to-orange-500/5",
-    borderColor: "border-amber-500/20 hover:border-amber-500/40",
-    iconColor: "text-amber-400",
   },
   {
-    icon: Copyright,
-    title: "3. Tôn Trọng Bản Quyền & Quy Trình DMCA Minh Bạch",
+    title: "3. Tôn trọng bản quyền & quy trình DMCA minh bạch",
     desc: "Chúng tôi luôn tôn trọng quyền sở hữu trí tuệ hợp pháp của các hãng sản xuất, tác giả và nhà phân phối điện ảnh. Nếu bạn là chủ sở hữu bản quyền và muốn gỡ bỏ liên kết nhúng đối với nội dung thuộc quyền sở hữu của mình, chúng tôi sẽ xử lý ngay lập tức.",
-    badge: "Phản hồi trong 24–48h",
-    accent: "from-rose-500/20 to-red-500/5",
-    borderColor: "border-rose-500/20 hover:border-rose-500/40",
-    iconColor: "text-red-400",
+    note: "Phản hồi trong 24–48h",
   },
   {
-    icon: ShieldCheck,
-    title: "4. Chuẩn Mực Hành Vi & An Toàn Không Gian Mạng",
+    title: "4. Chuẩn mực hành vi & an toàn không gian mạng",
     desc: "Người dùng có quyền tự do đóng góp ý kiến, đánh giá và thảo luận văn minh. Nghiêm cấm các hành vi phát ngôn thù hận, spam bot, cố tình khai thác lỗ hổng kỹ thuật hoặc sử dụng công cụ tự động (crawler/scraper) gây quá tải hạ tầng hệ thống.",
-    badge: "Cộng đồng văn minh",
-    accent: "from-emerald-500/20 to-teal-500/5",
-    borderColor: "border-emerald-500/20 hover:border-emerald-500/40",
-    iconColor: "text-emerald-400",
   },
 ];
 
@@ -115,7 +86,7 @@ const DMCA_REQUIREMENTS = [
   },
   {
     step: "04",
-    title: "Thông tin liên hệ & Cam kết pháp lý",
+    title: "Thông tin liên hệ & cam kết pháp lý",
     desc: "Họ tên, đơn vị công tác, email và số điện thoại liên hệ chính thức, kèm lời cam kết các thông tin khai báo là hoàn toàn trung thực.",
   },
 ];
@@ -124,85 +95,51 @@ export default function TermsPage() {
   return (
     <div className="flex-1 bg-[#050505] text-zinc-100 flex flex-col selection:bg-netflix-red selection:text-white font-sans antialiased overflow-x-clip">
 
-      <main className="flex-1 pt-24 sm:pt-32 pb-24 px-4 sm:px-8 md:px-12 max-w-5xl mx-auto w-full space-y-16 sm:space-y-20">
+      <main className="reading-page">
 
         {/* ================= 1. HEADER SECTION DÙNG CHUNG ================= */}
-        <PageHeader
-          align="center"
-          backHref="/"
-          backLabel="Quay lại Trang chủ"
-          badge={
-            <>
-              <Scale className="w-3.5 h-3.5 text-netflix-red" />
-              <span>Pháp lý & quy chuẩn hoạt động</span>
-            </>
-          }
-          title={
-            <>
-              Điều Khoản Dịch Vụ & <br className="hidden sm:inline" />
-              <span className="text-netflix-red">
-                Chính Sách Bản Quyền DMCA
-              </span>
-            </>
-          }
-          subtitle="Bản quy định chi tiết về quyền hạn, trách nhiệm và cam kết của Nanaflix đối với người dùng, cùng tuyên bố miễn trừ bản quyền và cơ chế tiếp nhận khiếu nại sở hữu trí tuệ minh bạch."
-          actions={
-            <div className="flex items-center justify-center gap-4 text-xs text-zinc-500 font-sans tabular-nums">
-              <span>Phiên bản: <strong className="text-zinc-300">2.6</strong></span>
-              <span>•</span>
-              <span>Hiệu lực từ: <strong className="text-zinc-300">Tháng 09/2026</strong></span>
-            </div>
-          }
-        />
+        <header className="space-y-3">
+          <PageHeader
+            backHref="/"
+            backLabel="Quay lại trang chủ"
+            title="Điều khoản dịch vụ và chính sách bản quyền DMCA"
+          />
+          <p>Bản quy định chi tiết về quyền hạn, trách nhiệm và cam kết của Nanaflix đối với người dùng, cùng tuyên bố miễn trừ bản quyền và cơ chế tiếp nhận khiếu nại sở hữu trí tuệ minh bạch.</p>
+          <div className="flex flex-col gap-x-5 gap-y-1 text-sm sm:flex-row sm:flex-wrap text-zinc-400 tabular-nums">
+            <span>Phiên bản: <strong className="text-zinc-300">2.6</strong></span>
+            <span>Hiệu lực từ: <strong className="text-zinc-300">Tháng 09/2026</strong></span>
+          </div>
+        </header>
 
         {/* ================= 2. 4 CORE PILLARS ================= */}
         <section className="space-y-6">
-          <div className="text-center sm:text-left">
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-              4 Nguyên Tắc Cốt Lõi Tại Nanaflix
+          <div className="text-left">
+            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+              4 nguyên tắc cốt lõi tại Nanaflix
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+            <p className="text-[15px] sm:text-base text-zinc-400 mt-1">
               Khung quy chuẩn xác định cách thức vận hành và phạm vi trách nhiệm của hệ thống.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-            {TERMS_PILLARS.map((pillar) => {
-              const Icon = pillar.icon;
-              return (
-                <div
-                  key={pillar.title}
-                  className="p-5 sm:p-6 rounded-2xl bg-zinc-900/55 hover:bg-zinc-900/80 transition-colors flex flex-col justify-between group"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className={`p-2.5 rounded-xl bg-white/[0.05] ${pillar.iconColor} group-hover:scale-105 transition-transform`}>
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white/[0.06] text-zinc-300">
-                        {pillar.badge}
-                      </span>
-                    </div>
-                    <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
-                      {pillar.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed font-normal">
-                      {pillar.desc}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="space-y-7">
+            {TERMS_PILLARS.map((pillar) => (
+              <div key={pillar.title} className="space-y-2">
+                <h3 className="text-lg font-semibold text-white">{pillar.title}</h3>
+                <p>{pillar.desc}</p>
+                {pillar.note && <p className="text-sm text-zinc-400">{pillar.note}</p>}
+              </div>
+            ))}
           </div>
         </section>
 
         {/* ================= 3. DETAILED LEGAL ARTICLES ================= */}
         <section className="space-y-6">
-          <div className="text-center sm:text-left">
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-              Nội Dung Chi Tiết & Phạm Vi Miễn Trừ Pháp Lý
+          <div className="text-left">
+            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+              Nội dung chi tiết & phạm vi miễn trừ pháp lý
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+            <p className="text-[15px] sm:text-base text-zinc-400 mt-1">
               Hiểu rõ quyền lợi và nghĩa vụ của bạn khi tham gia trải nghiệm trên hệ thống.
             </p>
           </div>
@@ -211,16 +148,16 @@ export default function TermsPage() {
             {DETAILED_SECTIONS.map((sec, idx) => (
               <div
                 key={idx}
-                className="p-5 sm:p-6 rounded-2xl bg-zinc-900/50 hover:bg-zinc-900/75 transition-colors space-y-2"
+                className="space-y-2"
               >
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-sans font-semibold text-zinc-400">
                     {sec.number}
                   </span>
                   <span className="text-zinc-600">•</span>
-                  <h3 className="text-sm sm:text-base font-bold text-white">{sec.title}</h3>
+                  <h3 className="text-base sm:text-lg font-semibold text-white">{sec.title}</h3>
                 </div>
-                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+                <p className="text-[15px] sm:text-base text-zinc-300 leading-relaxed">
                   {sec.content}
                 </p>
               </div>
@@ -230,101 +167,94 @@ export default function TermsPage() {
 
         {/* ================= 4. DMCA TAKEDOWN PROCEDURE ================= */}
         <section className="space-y-6">
-          <div className="text-center sm:text-left">
+          <div className="text-left">
             <span className="inline-block text-zinc-400 text-xs font-semibold mb-1.5">
               Bảo vệ quyền sở hữu trí tuệ
             </span>
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-              Quy Trình Tiếp Nhận & Xử Lý Khiếu Nại Bản Quyền (DMCA Takedown)
+            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+              Quy trình tiếp nhận & xử lý khiếu nại bản quyền (DMCA Takedown)
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+            <p className="text-[15px] sm:text-base text-zinc-400 mt-1">
               Nếu bạn phát hiện nội dung liên kết nhúng vi phạm quyền sở hữu của mình, hãy gửi yêu cầu theo 4 bước sau:
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-7">
             {DMCA_REQUIREMENTS.map((req) => (
               <div
                 key={req.step}
-                className="p-5 rounded-2xl bg-zinc-900/55 flex items-start gap-3.5"
+                className="flex items-start gap-3.5"
               >
                 <span className="text-xs font-semibold font-sans tabular-nums text-zinc-400 pt-0.5 shrink-0">
                   {req.step}
                 </span>
                 <div className="space-y-1">
-                  <h3 className="text-sm font-bold text-white">{req.title}</h3>
-                  <p className="text-xs text-zinc-400 leading-relaxed">{req.desc}</p>
+                  <h3 className="text-base font-bold text-white">{req.title}</h3>
+                  <p className="text-zinc-300 leading-relaxed">{req.desc}</p>
                 </div>
               </div>
             ))}
           </div>
 
           {/* DMCA CONTACT BOX */}
-          <div className="p-6 sm:p-8 rounded-2xl sm:rounded-3xl bg-zinc-900/70 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="space-y-2 text-center md:text-left">
+          <div className="space-y-4 border-t border-white/10 pt-6">
+            <div className="space-y-2 text-left">
               <div className="text-red-400 font-semibold text-xs">
                 Hộp thư hỗ trợ bản quyền & pháp lý
               </div>
-              <h3 className="text-xl sm:text-2xl font-black text-white">
-                Gửi Thông Báo DMCA Tới Quản Trị Viên
+              <h3 className="text-xl sm:text-2xl font-bold text-white">
+                Gửi thông báo DMCA tới quản trị viên
               </h3>
-              <p className="text-xs sm:text-sm text-zinc-300 max-w-xl">
+              <p className="text-[15px] sm:text-base text-zinc-300 max-w-xl">
                 Chúng tôi sẽ xác thực và gỡ bỏ ngay lập tức đường dẫn nhúng nội dung bị ảnh hưởng trong vòng <strong>24 đến 48 giờ</strong> làm việc.
               </p>
             </div>
 
             <a
               href="mailto:contact@nanaflix.id.vn?subject=[DMCA%20Takedown%20Request]%20Yeu%20cau%20go%20bo%20noi%20dung"
-              className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-netflix-red hover:brightness-110 active:brightness-95 text-white font-bold text-sm transition-all shadow-lg shrink-0"
+              className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-netflix-red hover:brightness-110 active:brightness-95 text-white font-bold text-sm transition-colors shrink-0"
             >
-              <Mail className="w-4 h-4" />
               <span>Gửi thông báo DMCA</span>
             </a>
           </div>
         </section>
 
         {/* ================= 5. CROSS LINKS ================= */}
-        <section className="border-t border-white/[0.08] pt-10 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <section className="border-t border-white/[0.08] pt-10 space-y-7">
           <Link
             href="/privacy"
-            className="p-4 rounded-xl bg-zinc-900/50 hover:bg-zinc-900/80 transition-colors flex items-center justify-between group"
+            className="py-1 flex items-center justify-between group"
           >
             <div className="flex items-center gap-3">
-              <ShieldCheck className="w-5 h-5 text-emerald-400" />
               <div className="text-left">
-                <div className="text-xs font-bold text-white group-hover:text-emerald-300 transition-colors">Chính sách bảo mật</div>
-                <div className="text-[11px] text-zinc-400">Không lưu IP, mã hóa RLS</div>
+                <div className="text-base font-semibold text-white group-hover:underline transition-colors">Chính sách bảo mật</div>
+                <div className="text-sm text-zinc-400">Không lưu IP, mã hóa RLS</div>
               </div>
             </div>
-            <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:text-white transition-colors" />
           </Link>
 
           <Link
             href="/about"
-            className="p-4 rounded-xl bg-zinc-900/50 hover:bg-zinc-900/80 transition-colors flex items-center justify-between group"
+            className="py-1 flex items-center justify-between group"
           >
             <div className="flex items-center gap-3">
-              <Info className="w-5 h-5 text-netflix-red" />
               <div className="text-left">
-                <div className="text-xs font-bold text-white group-hover:text-red-300 transition-colors">Giới thiệu Nanaflix</div>
-                <div className="text-[11px] text-zinc-400">Câu chuyện & Đội ngũ sáng lập</div>
+                <div className="text-base font-semibold text-white group-hover:underline transition-colors">Giới thiệu Nanaflix</div>
+                <div className="text-sm text-zinc-400">Câu chuyện & đội ngũ sáng lập</div>
               </div>
             </div>
-            <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:text-white transition-colors" />
           </Link>
 
           <Link
             href="/about#contact"
-            className="p-4 rounded-xl bg-zinc-900/50 hover:bg-zinc-900/80 transition-colors flex items-center justify-between group"
+            className="py-1 flex items-center justify-between group"
           >
             <div className="flex items-center gap-3">
-              <MessageSquare className="w-5 h-5 text-rose-400" />
               <div className="text-left">
-                <div className="text-xs font-bold text-white group-hover:text-rose-300 transition-colors">Trợ giúp & Báo lỗi</div>
-                <div className="text-[11px] text-zinc-400">Báo lỗi link phim, góp ý</div>
+                <div className="text-base font-semibold text-white group-hover:underline transition-colors">Trợ giúp & báo lỗi</div>
+                <div className="text-sm text-zinc-400">Báo lỗi link phim, góp ý</div>
               </div>
             </div>
-            <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:text-white transition-colors" />
           </Link>
         </section>
 

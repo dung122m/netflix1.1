@@ -92,7 +92,7 @@ export function MyListCollectionsTab({
             <button
               type="button"
               onClick={onOpenAuth}
-              className="inline-flex items-center gap-2 rounded-xl bg-netflix-red px-5 py-2.5 text-xs sm:text-sm font-bold text-white transition hover:brightness-110 shadow-lg cursor-pointer active:scale-95"
+              className="inline-flex items-center gap-2 rounded-xl bg-netflix-red px-5 py-2.5 text-xs sm:text-sm font-bold text-white transition hover:brightness-110 cursor-pointer"
             >
               <LogIn className="w-4 h-4" />
               <span>Đăng nhập ngay</span>
@@ -109,7 +109,7 @@ export function MyListCollectionsTab({
             <button
               type="button"
               onClick={onOpenCreateCollection}
-              className="inline-flex items-center gap-2 rounded-xl bg-netflix-red px-5 py-2.5 text-xs sm:text-sm font-bold text-white transition hover:brightness-110 shadow-lg cursor-pointer active:scale-95"
+              className="inline-flex items-center gap-2 rounded-xl bg-netflix-red px-5 py-2.5 text-xs sm:text-sm font-bold text-white transition hover:brightness-110 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Tạo bộ sưu tập</span>
@@ -132,7 +132,7 @@ export function MyListCollectionsTab({
                   className="group/card relative flex flex-col w-full select-none cursor-pointer transition-colors duration-200"
                 >
                   {/* KHỐI POSTER DỌC 2:3 CHO BỘ SƯU TẬP (CHUẨN ĐỒNG BỘ TRANG CHỦ) */}
-                  <div className="relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-zinc-950 bg-gradient-to-br from-zinc-800/70 via-zinc-900 to-zinc-950 group-hover/card:shadow-[0_12px_28px_rgba(0,0,0,0.85)] transition-all duration-300">
+                  <div className="relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-zinc-900">
                     <Link
                       href={`/collection/${col.id}`}
                       prefetch={false}
@@ -175,25 +175,9 @@ export function MyListCollectionsTab({
                       <div className="absolute inset-0 bg-black/30 opacity-0 group-hover/card:opacity-100 transition-opacity duration-300 pointer-events-none" />
                     </Link>
 
-                    {/* BADGE CÔNG KHAI / RIÊNG TƯ (GÓC TRÊN TRÁI) */}
-                    <div className="absolute top-2 left-2 z-10 pointer-events-none">
-                      {col.isPublic ? (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/90 text-white backdrop-blur-md shadow-md">
-                          <Globe className="w-2.5 h-2.5" /> Công khai
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-zinc-900/90 text-zinc-300 backdrop-blur-md shadow-md">
-                          <Lock className="w-2.5 h-2.5" /> Riêng tư
-                        </span>
-                      )}
-                    </div>
-
-                    {/* SỐ LƯỢNG PHIM (GÓC DƯỚI PHẢI) */}
-                    <div className="absolute bottom-2 right-2 z-10 pointer-events-none">
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-black/80 backdrop-blur-md text-amber-300 shadow-sm">
-                        {col.movies?.length || 0} phim
-                      </span>
-                    </div>
+                    <span className="pointer-events-none absolute inset-x-2 bottom-2 text-xs font-medium text-white">
+                      {col.isPublic ? "Công khai" : "Riêng tư"}
+                    </span>
                   </div>
 
                   {/* THÔNG TIN BỘ SƯU TẬP DƯỚI POSTER */}
@@ -208,7 +192,7 @@ export function MyListCollectionsTab({
 
                     {/* Action icons row */}
                     <div className="flex items-center justify-between text-[11px] text-zinc-400">
-                      <span className="text-zinc-500 text-[10px] truncate max-w-[50%]">
+                      <span className="text-zinc-400 text-xs truncate max-w-[50%]">
                         {col.movies?.length || 0} phim
                       </span>
                       <div className="flex items-center gap-0.5">

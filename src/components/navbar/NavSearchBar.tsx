@@ -59,7 +59,7 @@ export const NavSearchBar: React.FC<NavSearchBarProps> = React.memo(
         {isSearchOpen && (
           <div
             ref={mobileSearchRef}
-            className="md:hidden absolute inset-0 bg-black/98 backdrop-blur-2xl px-2.5 sm:px-4 py-2 flex items-center gap-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] border-b border-white/[0.08] shadow-2xl"
+            className="md:hidden absolute inset-0 bg-black px-2.5 sm:px-4 py-2 flex items-center gap-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] border-b border-white/[0.08] shadow-lg"
           >
             <button
               type="button"
@@ -164,7 +164,7 @@ export const NavSearchBar: React.FC<NavSearchBarProps> = React.memo(
             onSubmit={handleSearchSubmit}
             className={`relative flex items-center h-9 sm:h-9.5 rounded-full transition-[width,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
               isSearchOpen
-                ? "w-[270px] lg:w-[310px] xl:w-[350px] border border-white/25 bg-black/95 shadow-[0_4px_24px_rgba(0,0,0,0.7)] backdrop-blur-md"
+                ? "w-[270px] lg:w-[310px] xl:w-[350px] border border-white/25 bg-black"
                 : "w-9 border border-transparent bg-transparent shadow-none"
             }`}
           >

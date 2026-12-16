@@ -1221,3 +1221,16 @@
     animation: heroFadeOnly 0.35s ease-out both;
   }
 }
+@layer components {
+  .reading-page {
+    @apply mx-auto w-full max-w-[52rem] flex-1 space-y-10 px-5 pt-24 pb-24 text-[15px] leading-relaxed text-zinc-300 sm:space-y-12 sm:px-8 sm:pt-32 sm:text-base;
+  }
+
+  .reading-page h2 {
+    @apply text-xl font-bold tracking-tight text-white sm:text-2xl;
+  }
+
+  .menu-surface {
+    @apply rounded-xl bg-[#181818] shadow-lg;
+  }
+}

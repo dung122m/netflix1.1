@@ -197,8 +197,7 @@ function CommunityTopTrendingInner({
 
   return (
     <RankedCarouselSection
-      title="Khán Giả Xem Nhiều Nhất"
-      subtitle="Bảng xếp hạng phim thịnh hành được cộng đồng khán giả xem nhiều nhất"
+      title="Xem nhiều nhất"
       theme="red"
       ariaLabel="Bảng xếp hạng cộng đồng"
       resetTrigger={timeframe}
@@ -211,10 +210,9 @@ function CommunityTopTrendingInner({
           ? "Chưa có lượt xem nào trong 7 ngày gần nhất."
           : "Chưa có dữ liệu lượt xem trên hệ thống."
       }
-      emptySubmessage="Xem phim để bình chọn và đưa tác phẩm yêu thích lên bảng xếp hạng."
       actions={
         <div className="flex items-center justify-between md:justify-end gap-3">
-          <div className="inline-flex p-1 rounded-xl bg-zinc-900/90 text-xs font-semibold backdrop-blur-md">
+          <div className="inline-flex p-1 rounded-xl bg-zinc-900 text-xs font-semibold">
             <button
               type="button"
               onClick={() => switchTab("total")}
@@ -224,7 +222,7 @@ function CommunityTopTrendingInner({
                   : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
               }`}
             >
-              Toàn Thời Gian
+              Mọi thời điểm
             </button>
             <button
               type="button"
@@ -235,7 +233,7 @@ function CommunityTopTrendingInner({
                   : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
               }`}
             >
-              Trong Tuần
+              7 ngày qua
             </button>
           </div>
         </div>

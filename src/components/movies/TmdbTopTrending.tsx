@@ -56,24 +56,24 @@ const TAB_CONFIG: Record<
   }
 > = {
   week: {
-    title: "Phim Thịnh Hành Trong Tuần",
-    subtitle: "Top 20 phim thịnh hành toàn cầu trên TMDB đã có bản xem tại Nanaflix",
+    title: "Thịnh hành tuần này",
+    subtitle: "Theo bảng xếp hạng toàn cầu của TMDB",
     badge: "TMDB Quốc Tế • Thịnh Hành Tuần",
     icon: Flame,
     badgeClass: "text-netflix-red bg-netflix-red/10 ",
     gradientClass: "from-netflix-red to-netflix-red/70 shadow-black/50",
   },
   month: {
-    title: "Phim Nổi Bật Trong Tháng",
-    subtitle: "Top 20 tác phẩm được đông đảo khán giả quốc tế quan tâm nhất trong tháng",
+    title: "Nổi bật trong tháng",
+    subtitle: "Theo mức độ quan tâm của khán giả quốc tế",
     badge: "TMDB Quốc Tế • Nổi Bật Tháng",
     icon: Calendar,
     badgeClass: "text-amber-400 bg-amber-500/10 ",
     gradientClass: "from-amber-500 to-orange-600 shadow-black/50",
   },
   top_rated: {
-    title: "Top Phim Hay Nhất Mọi Thời Đại",
-    subtitle: "Top 20 kiệt tác điện ảnh kinh điển theo bảng xếp hạng IMDb Top 250",
+    title: "Phim được đánh giá cao",
+    subtitle: "Từ danh sách IMDb Top 250",
     badge: "IMDb Top 250 • Kiệt Tác Điện Ảnh",
     icon: Crown,
     badgeClass: "text-yellow-400 bg-yellow-500/10 border-yellow-500/20",
@@ -305,7 +305,7 @@ function TmdbTopTrendingInner({
       emptyMessage="Chưa có phim phù hợp trong danh mục này."
       actions={
         <div className="flex items-center justify-between lg:justify-end gap-3 w-full lg:w-auto shrink-0">
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-zinc-900/90 text-xs font-semibold backdrop-blur-md overflow-x-auto scrollbar-none max-w-full w-full sm:w-auto justify-start">
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-zinc-900 text-xs font-semibold overflow-x-auto scrollbar-none max-w-full w-full sm:w-auto justify-start">
             <button
               type="button"
               onClick={() => switchTab("week")}
@@ -315,7 +315,7 @@ function TmdbTopTrendingInner({
                   : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
               }`}
             >
-              <span>Thịnh Hành Tuần</span>
+              <span>Tuần này</span>
             </button>
             <button
               type="button"
@@ -326,7 +326,7 @@ function TmdbTopTrendingInner({
                   : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
               }`}
             >
-              <span>Nổi Bật Tháng</span>
+              <span>Tháng này</span>
             </button>
             <button
               type="button"
@@ -337,7 +337,7 @@ function TmdbTopTrendingInner({
                   : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
               }`}
             >
-              <span>Mọi Thời Đại</span>
+              <span>Mọi thời đại</span>
             </button>
           </div>
         </div>

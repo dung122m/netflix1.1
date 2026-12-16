@@ -294,41 +294,29 @@ function MyListContent() {
                 : activeTab === "history"
                 ? "Lịch sử xem"
                 : activeTab === "comments"
-                ? "Bình luận & Đánh giá"
+                ? "Bình luận và đánh giá"
                 : activeTab === "actors"
                 ? "Nghệ sĩ yêu thích"
                 : "Bộ sưu tập của tôi",
           },
         ]}
-        icon={undefined}
         title={
           activeTab === "watchlist"
             ? "Danh sách của tôi"
             : activeTab === "history"
             ? "Lịch sử xem phim"
             : activeTab === "comments"
-            ? "Bình luận & Đánh giá"
+            ? "Bình luận và đánh giá"
             : activeTab === "actors"
             ? "Nghệ sĩ yêu thích"
             : "Bộ sưu tập của tôi"
-        }
-        subtitle={
-          activeTab === "watchlist"
-            ? "Các bộ phim bạn đã đánh dấu để xem lại bất cứ khi nào."
-            : activeTab === "history"
-            ? "Danh sách các bộ phim và tập phim bạn đã xem gần đây."
-            : activeTab === "comments"
-            ? "Tất cả các nhận xét và đánh giá bạn đã đăng trên Nanaflix."
-            : activeTab === "actors"
-            ? "Tuyển tập các diễn viên và đạo diễn bạn quan tâm theo dõi."
-            : "Các danh sách phim được tuyển chọn theo chủ đề riêng và có thể chia sẻ công khai."
         }
         actions={
           mounted ? (
             <>
               {activeTab === "watchlist" && watchlist.length > 0 && (
                 <div className="flex items-center gap-3">
-                  <span className="text-xs sm:text-sm text-zinc-300 bg-zinc-900/80 px-3 py-1.5 rounded-lg">
+                  <span className="text-xs sm:text-sm text-zinc-300 font-sans tabular-nums">
                     {watchlist.length} phim đã lưu
                   </span>
                   <button
@@ -345,7 +333,7 @@ function MyListContent() {
 
               {activeTab === "actors" && favoriteActors.length > 0 && (
                 <div className="flex items-center gap-3">
-                  <span className="text-xs sm:text-sm text-zinc-300 bg-zinc-900/80 px-3 py-1.5 rounded-lg">
+                  <span className="text-xs sm:text-sm text-zinc-300 font-sans tabular-nums">
                     {favoriteActors.length} nghệ sĩ
                   </span>
                   <button
@@ -362,7 +350,7 @@ function MyListContent() {
 
               {activeTab === "history" && history.length > 0 && (
                 <div className="flex items-center gap-3">
-                  <span className="text-xs sm:text-sm font-sans tabular-nums text-zinc-300 bg-zinc-900/80 px-3 py-1.5 rounded-lg">
+                  <span className="text-xs sm:text-sm font-sans tabular-nums text-zinc-300 font-sans tabular-nums">
                     {history.length} phim đã xem
                   </span>
                   <button
@@ -387,7 +375,7 @@ function MyListContent() {
                       setShowCreateCollectionModal(true);
                     }
                   }}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-netflix-red hover:brightness-110 text-white text-xs sm:text-sm font-bold shadow-md shadow-black/50 transition cursor-pointer active:scale-95"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-netflix-red hover:brightness-110 text-white text-xs sm:text-sm font-bold transition cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Tạo bộ sưu tập</span>

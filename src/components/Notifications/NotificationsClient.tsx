@@ -165,7 +165,7 @@ export function NotificationsClient() {
   if (!user) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center space-y-6">
-        <div className="w-20 h-20 rounded-full bg-zinc-900 flex items-center justify-center mx-auto shadow-2xl">
+        <div className="w-20 h-20 rounded-full bg-zinc-900 flex items-center justify-center mx-auto shadow-lg">
           <Bell className="w-10 h-10 text-netflix-red" />
         </div>
         <div className="space-y-2">
@@ -236,7 +236,7 @@ export function NotificationsClient() {
 
             {/* CONTEXT MENU */}
             {showGlobalMenu && (
-              <div className="absolute right-0 top-full mt-2 w-64 bg-zinc-950 border border-white/[0.08] rounded-xl shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 top-full mt-2 w-64 menu-surface p-1.5 z-50 animate-in fade-in duration-100">
                 <button
                   type="button"
                   onClick={handleMarkAllRead}
@@ -354,7 +354,7 @@ export function NotificationsClient() {
 
                           {/* ITEM DROPDOWN MENU */}
                           {isItemMenuOpen && (
-                            <div className="absolute right-0 top-full mt-1.5 w-48 bg-[#242526] rounded-xl shadow-2xl p-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+                            <div className="absolute right-0 top-full mt-1.5 w-48 bg-[#242526] rounded-xl shadow-lg p-1 z-50 animate-in fade-in duration-100">
                               <button
                                 type="button"
                                 onClick={(e) => {

@@ -517,7 +517,7 @@ function PlayerSettingsMenuInner({
         ref={settingsPanelRef}
         role="dialog"
         aria-label="Cài đặt trình phát"
-        className="pointer-events-auto absolute bottom-full right-0 mb-3 w-[270px] sm:w-[290px] max-h-[min(380px,calc(100dvh-100px))] bg-zinc-950/98 rounded-2xl shadow-2xl backdrop-blur-2xl text-white overflow-y-auto z-50 animate-in fade-in zoom-in-95 duration-150"
+        className="pointer-events-auto absolute bottom-full right-0 mb-3 w-[270px] sm:w-[290px] max-h-[min(380px,calc(100dvh-100px))] menu-surface text-white overflow-y-auto z-50 animate-in fade-in duration-150"
       >
         {renderSettingsInner(false)}
       </div>
@@ -538,7 +538,7 @@ function PlayerSettingsMenuInner({
       <div
         ref={settingsPanelRef}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-lg mx-auto bg-zinc-950/98 border-t border-white/[0.08] rounded-t-3xl shadow-[0_-15px_45px_rgba(0,0,0,0.95)] backdrop-blur-2xl text-white p-4 pb-[max(2rem,calc(env(safe-area-inset-bottom,0px)+1rem))] max-h-[82dvh] overflow-y-auto animate-in slide-in-from-bottom duration-250 transform-gpu will-change-transform"
+        className="relative w-full max-w-lg mx-auto bg-[#181818] rounded-t-2xl shadow-lg text-white p-4 pb-[max(2rem,calc(env(safe-area-inset-bottom,0px)+1rem))] max-h-[82dvh] overflow-y-auto animate-in slide-in-from-bottom duration-200 transform-gpu will-change-transform"
       >
         <div className="w-10 h-1 bg-white/25 rounded-full mx-auto mb-3" />
         <div className="flex items-center justify-between pb-3 mb-2 border-b border-white/[0.08]">

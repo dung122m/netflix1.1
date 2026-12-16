@@ -96,7 +96,7 @@ export const NavMobileMenu: React.FC<NavMobileMenuProps> = React.memo(function N
         data-mobile-menu
         role="navigation"
         aria-label="Menu điều hướng di động"
-        className="relative w-full z-50 lg:hidden bg-zinc-950/98 backdrop-blur-xl px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] animate-in slide-in-from-top-2 fade-in duration-200 transform-gpu will-change-transform overflow-y-auto shadow-[0_24px_48px_rgba(0,0,0,0.85)] overscroll-contain max-h-[calc(100dvh-3.5rem-env(safe-area-inset-top,0px))] scroll-momentum"
+        className="relative w-full z-50 lg:hidden bg-[#181818] px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] animate-in slide-in-from-top-2 fade-in duration-200 transform-gpu will-change-transform overflow-y-auto shadow-lg overscroll-contain max-h-[calc(100dvh-3.5rem-env(safe-area-inset-top,0px))] scroll-momentum"
         style={{ WebkitOverflowScrolling: "touch" }}
       >
         <div className="flex flex-col gap-3">

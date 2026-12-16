@@ -21,37 +21,32 @@ interface CuratedTabConfig {
   id: CuratedTabKey;
   label: string;
   tag: string;
-  subtitle: string;
   viewAllHref: string;
 }
 
 const CURATED_TABS: CuratedTabConfig[] = [
   {
     id: "trending",
-    label: "Thịnh Hành",
+    label: "Thịnh hành",
     tag: "Xem nhiều nhất",
-    subtitle: "Phim được khán giả xem nhiều nhất hôm nay",
     viewAllHref: "/browse?sort=views",
   },
   {
     id: "rating",
-    label: "Đánh Giá Cao",
+    label: "Đánh giá cao",
     tag: "Đánh giá cao nhất",
-    subtitle: "Tuyển chọn phim đạt điểm đánh giá cao từ khán giả và giới phê bình",
     viewAllHref: "/browse?sort=rating",
   },
   {
     id: "theaters",
-    label: "Chiếu Rạp",
+    label: "Chiếu rạp",
     tag: "Phim chiếu rạp",
-    subtitle: "Phim từng công chiếu tại các cụm rạp",
     viewAllHref: "/browse?type=phim-chieu-rap",
   },
   {
     id: "latest",
-    label: "Mới Cập Nhật",
+    label: "Mới cập nhật",
     tag: "Mới lên sóng",
-    subtitle: "Phim và tập phim mới cập nhật gần đây",
     viewAllHref: "/browse?sort=latest",
   },
 ];
@@ -282,7 +277,7 @@ export const CuratedMovieSection: React.FC<CuratedMovieSectionProps> = ({
     >
       {/* HEADER SECTION */}
       <SectionHeader
-        title="Tuyển Tập Phim Đặc Sắc"
+        title="Phim tuyển chọn"
         trailingBadge={
           isPending ? (
             <span className="text-xs text-zinc-400 flex items-center gap-1 animate-pulse">
@@ -291,15 +286,15 @@ export const CuratedMovieSection: React.FC<CuratedMovieSectionProps> = ({
             </span>
           ) : undefined
         }
-        subtitle={currentTabConfig.subtitle}
         actions={
           <Link
             href={currentTabConfig.viewAllHref}
+            aria-label={`Xem tất cả phim ${currentTabConfig.label.toLowerCase()}`}
             prefetch={false}
-            className="self-start md:self-auto inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold transition active:scale-95 group shrink-0"
+            className="self-start md:self-auto inline-flex items-center gap-1.5 py-2 text-zinc-300 hover:text-white text-xs sm:text-sm font-semibold transition-colors group shrink-0"
           >
-            <span>Xem tất cả {currentTabConfig.label}</span>
-            <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform text-netflix-red" />
+            <span>Xem tất cả</span>
+            <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </Link>
         }
       />

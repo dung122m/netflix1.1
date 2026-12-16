@@ -125,7 +125,7 @@ export const NavNotifications: React.FC = React.memo(function NavNotifications()
 
       {/* NOTIFICATION POPUP DROPDOWN */}
       {showNotifications && (
-        <div className="fixed sm:absolute top-[52px] sm:top-full mt-0 sm:mt-2 left-2 right-2 sm:left-auto sm:right-0 w-auto sm:w-[380px] md:w-[400px] max-w-sm sm:max-w-none mx-auto sm:mx-0 bg-zinc-950/98 border border-white/[0.08] backdrop-blur-2xl rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.95)] p-3.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed sm:absolute top-[52px] sm:top-full mt-0 sm:mt-2 left-2 right-2 sm:left-auto sm:right-0 w-auto sm:w-[380px] md:w-[400px] max-w-sm sm:max-w-none mx-auto sm:mx-0 menu-surface p-3.5 z-50 animate-in fade-in duration-150">
           {/* HEADER (TIÊU ĐỀ + NÚT 3 CHẤM ...) */}
           <div className="flex items-center justify-between px-1 pb-2">
             <h3 className="text-lg font-bold text-white tracking-tight">Thông báo</h3>
@@ -141,7 +141,7 @@ export const NavNotifications: React.FC = React.memo(function NavNotifications()
 
               {/* THREE-DOTS CONTEXT MENU */}
               {showOptionsMenu && (
-                <div className="absolute right-0 top-full mt-1.5 w-56 bg-zinc-900 border border-white/[0.08] rounded-xl shadow-2xl p-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+                <div className="absolute right-0 top-full mt-1.5 w-56 menu-surface p-1 z-50 animate-in fade-in duration-100">
                   <button
                     type="button"
                     onClick={async () => {
