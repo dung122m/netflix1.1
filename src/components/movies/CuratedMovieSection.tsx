@@ -279,7 +279,6 @@ export const CuratedMovieSection: React.FC<CuratedMovieSectionProps> = ({
       {/* HEADER SECTION */}
       <SectionHeader
         title="Phim tuyển chọn"
-        inlineActionsOnMobile
         trailingBadge={
           isPending ? (
             <span className="text-xs text-zinc-400 flex items-center gap-1 animate-pulse">
@@ -288,35 +287,35 @@ export const CuratedMovieSection: React.FC<CuratedMovieSectionProps> = ({
             </span>
           ) : undefined
         }
-        actions={
+        titleExtra={
           <Link
             href={currentTabConfig.viewAllHref}
             aria-label={`Xem tất cả phim ${currentTabConfig.label.toLowerCase()}`}
             prefetch={false}
-            className="inline-flex items-center gap-1.5 py-1 text-zinc-300 hover:text-white text-xs sm:text-sm font-semibold transition-colors group shrink-0"
+            className="inline-flex items-center gap-1 py-1 text-zinc-400 hover:text-white text-xs sm:text-sm font-semibold transition-colors group shrink-0"
           >
             <span>Xem tất cả</span>
-            <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </Link>
         }
+        actions={
+          <ScrollFadeContainer
+            className="max-w-full"
+            scrollClassName="py-0.5"
+            activeChildTrigger={activeTab}
+          >
+            <SegmentedTabs<CuratedTabKey>
+              variant="contained"
+              size="sm"
+              scrollable={false}
+              ariaLabel="Danh mục tuyển tập phim"
+              activeTab={activeTab}
+              onChange={handleSelectTab}
+              tabs={CURATED_TABS}
+            />
+          </ScrollFadeContainer>
+        }
       />
-
-      {/* THANH TAB TUYỂN CHỌN ĐA NĂNG */}
-      <ScrollFadeContainer
-        className="mb-4 sm:mb-6"
-        scrollClassName="py-0.5 pb-1"
-        activeChildTrigger={activeTab}
-      >
-        <SegmentedTabs<CuratedTabKey>
-          variant="contained"
-          size="sm"
-          scrollable={false}
-          ariaLabel="Danh mục tuyển tập phim"
-          activeTab={activeTab}
-          onChange={handleSelectTab}
-          tabs={CURATED_TABS}
-        />
-      </ScrollFadeContainer>
 
       {/* HORIZONTAL CAROUSEL */}
       {loading ? (

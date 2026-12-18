@@ -4,6 +4,7 @@ export interface SectionHeaderProps {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   trailingBadge?: React.ReactNode;
+  titleExtra?: React.ReactNode;
   actions?: React.ReactNode;
   className?: string;
   variant?: "default" | "compact";
@@ -14,6 +15,7 @@ export function SectionHeader({
   title,
   subtitle,
   trailingBadge,
+  titleExtra,
   actions,
   className = "",
   variant = "default",
@@ -43,11 +45,14 @@ export function SectionHeader({
           : "flex-col md:flex-row md:items-end gap-3"
       } justify-between mb-4 sm:mb-5 px-0 ${className}`}
     >
-      <div className="min-w-0">
-        <h2 className="text-xl sm:text-2xl md:text-[26px] font-black tracking-tight text-white flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-          <span className="truncate leading-[1.35] py-0.5">{title}</span>
-          {trailingBadge}
-        </h2>
+      <div className="min-w-0 w-full md:w-auto">
+        <div className="flex items-center justify-between md:justify-start gap-3 min-w-0">
+          <h2 className="text-xl sm:text-2xl md:text-[26px] font-black tracking-tight text-white flex items-center gap-2.5 flex-wrap sm:flex-nowrap min-w-0">
+            <span className="truncate leading-[1.35] py-0.5">{title}</span>
+            {trailingBadge}
+          </h2>
+          {titleExtra && <div className="shrink-0">{titleExtra}</div>}
+        </div>
         {subtitle && (
           <p className="mt-1 text-xs sm:text-sm text-zinc-400 max-w-[65ch] leading-relaxed line-clamp-2">
             {subtitle}
