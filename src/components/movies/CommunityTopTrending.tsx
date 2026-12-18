@@ -213,7 +213,7 @@ function CommunityTopTrendingInner({
       }
       actions={
         <SegmentedTabs<"total" | "week">
-          variant="contained"
+          variant="pills"
           size="sm"
           ariaLabel="Khoảng thời gian xem nhiều nhất"
           activeTab={timeframe}

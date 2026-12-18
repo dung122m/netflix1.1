@@ -306,7 +306,7 @@ function TmdbTopTrendingInner({
       emptyMessage="Chưa có phim phù hợp trong danh mục này."
       actions={
         <SegmentedTabs<TmdbTab>
-          variant="contained"
+          variant="pills"
           size="sm"
           ariaLabel="Khoảng thời gian thịnh hành TMDB"
           activeTab={activeTab}

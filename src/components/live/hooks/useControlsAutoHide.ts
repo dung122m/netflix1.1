@@ -221,10 +221,16 @@ export function useLiveStageClick({
         Math.abs(e.clientX - lastTap.x) < 130 &&
         Math.abs(e.clientY - lastTap.y) < 130
       ) {
+        if (singleTimerRef.current) {
+          clearTimeout(singleTimerRef.current);
+          singleTimerRef.current = null;
+        }
         lastTapRef.current = null;
         const xPct = (e.clientX - rect.left) / rect.width;
         onSeek(xPct < 0.5 ? -10 : 10);
-        resetControlsTimeout();
+        if (isPlaying) {
+          hideControlsImmediately();
+        }
         return;
       }
 
@@ -234,7 +240,21 @@ export function useLiveStageClick({
         resetControlsTimeout();
         return;
       }
-      if (!showControls) {
+      if (singleTimerRef.current) {
+        clearTimeout(singleTimerRef.current);
+        singleTimerRef.current = null;
+      }
+      if (onSeek) {
+        singleTimerRef.current = setTimeout(() => {
+          singleTimerRef.current = null;
+          if (!showControls) {
+            setShowControls(true);
+            resetControlsTimeout();
+          } else {
+            hideControlsImmediately();
+          }
+        }, 240);
+      } else if (!showControls) {
         setShowControls(true);
         resetControlsTimeout();
       } else {

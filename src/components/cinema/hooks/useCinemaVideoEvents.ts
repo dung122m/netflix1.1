@@ -79,7 +79,7 @@ interface UseCinemaVideoEventsOptions {
   setShowNextEpCountdown: React.Dispatch<React.SetStateAction<boolean>>;
   setNextEpCountdown: React.Dispatch<React.SetStateAction<number>>;
   showHud: (icon?: React.ReactNode, text?: string) => void;
-  resetControlsTimeout: () => void;
+  restartControlsTimeoutIfVisible: () => void;
   forceShowControls: () => void;
   cancelAdPreTrigger: () => void;
   getEffectiveDuration: () => number;
@@ -129,7 +129,7 @@ export function useCinemaVideoEvents({
   setShowNextEpCountdown,
   setNextEpCountdown,
   showHud,
-  resetControlsTimeout,
+  restartControlsTimeoutIfVisible,
   forceShowControls,
   cancelAdPreTrigger,
   getEffectiveDuration,
@@ -426,7 +426,7 @@ export function useCinemaVideoEvents({
       }
       hasStartedInitialPlaybackRef.current = true;
       setIsPlaying(true);
-      resetControlsTimeout();
+      restartControlsTimeoutIfVisible();
 
       // Dọn dẹp cờ ad skip, khôi phục âm thanh và hiển thị Toast khi video ĐÃ THỰC SỰ PHÁT TIẾP và ra khỏi quảng cáo
       checkAndCompleteAdTransition();
@@ -919,7 +919,7 @@ export function useCinemaVideoEvents({
     targetProgress,
     getEffectiveDuration,
     playerSettings.autoNextEpisode,
-    resetControlsTimeout,
+    restartControlsTimeoutIfVisible,
     cancelAdPreTrigger,
   ]);
 }

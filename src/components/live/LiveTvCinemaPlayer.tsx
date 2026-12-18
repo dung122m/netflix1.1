@@ -282,7 +282,7 @@ export function LiveTvCinemaPlayer({
         {/* 2. CENTER PLAYBACK CONTROLS (CHỈ HIỆN TRÊN MOBILE; FADE ĐỒNG BỘ 300MS CÙNG THANH DƯỚI) */}
         <div
           className={`sm:hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center z-20 transition-opacity duration-300 ${
-            showControls && !isLoading && !hasError
+            showControls && !isLoading && !hasError && actionFeedback?.icon !== "seek"
               ? "opacity-100 pointer-events-auto"
               : "opacity-0 pointer-events-none"
           }`}

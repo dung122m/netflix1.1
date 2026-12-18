@@ -186,12 +186,15 @@ export const CinemaPlayer: React.FC<CinemaPlayerProps> = ({
     lastControlsShownTimeRef,
     desktopFeedback,
     desktopFeedbackRef,
+    suppressCenterControls,
+    suppressCenterControlsForSeek,
     volumeOsd,
     hudNotification,
     triggerDesktopFeedback,
     triggerVolumeOsd,
     showHud,
     resetControlsTimeout,
+    restartControlsTimeoutIfVisible,
     hideControlsImmediately,
     forceShowControls,
   } = useCinemaOsdAndControls({
@@ -503,7 +506,7 @@ export const CinemaPlayer: React.FC<CinemaPlayerProps> = ({
     setShowNextEpCountdown,
     setNextEpCountdown,
     showHud,
-    resetControlsTimeout,
+    restartControlsTimeoutIfVisible,
     forceShowControls,
     cancelAdPreTrigger,
     getEffectiveDuration,
@@ -624,6 +627,7 @@ export const CinemaPlayer: React.FC<CinemaPlayerProps> = ({
               videoFit={videoFit}
               isAdTransitioning={isAdTransitioning}
               desktopFeedback={desktopFeedback}
+              suppressCenterControls={suppressCenterControls}
               volumeOsd={volumeOsd}
               hudNotification={hudNotification}
               isBuffering={isBuffering}
@@ -673,6 +677,7 @@ export const CinemaPlayer: React.FC<CinemaPlayerProps> = ({
                 if (switchEpisode) switchEpisode(slug);
               }}
               onUserInteraction={resetControlsTimeout}
+              onSeekStart={suppressCenterControlsForSeek}
               onSeek={requestPlayerSeek}
               onToggleAutoNextEpisode={() => {
                 const nextVal = playerSettings.autoNextEpisode === false;

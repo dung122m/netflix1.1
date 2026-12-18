@@ -29,6 +29,7 @@ export interface CinemaNativeVideoStageProps {
   videoFit: VideoFit;
   isAdTransitioning: boolean;
   desktopFeedback: DesktopFeedbackState | null;
+  suppressCenterControls?: boolean;
   volumeOsd: VolumeOsdState | null;
   hudNotification: HudNotificationState | null;
   isBuffering: boolean;
@@ -67,6 +68,7 @@ export interface CinemaNativeVideoStageProps {
   onToggleFullscreen: () => void;
   onSwitchEpisode: (slug: string) => void;
   onUserInteraction: () => void;
+  onSeekStart?: () => void;
   onSeek: (targetTime: number) => void;
   onToggleAutoNextEpisode: () => void;
   onToggleAutoSubtitle: () => void;
@@ -83,6 +85,7 @@ export const CinemaNativeVideoStage: React.FC<CinemaNativeVideoStageProps> = ({
   videoFit,
   isAdTransitioning,
   desktopFeedback,
+  suppressCenterControls = false,
   volumeOsd: _volumeOsd,
   hudNotification: _hudNotification,
   isBuffering,
@@ -121,6 +124,7 @@ export const CinemaNativeVideoStage: React.FC<CinemaNativeVideoStageProps> = ({
   onToggleFullscreen,
   onSwitchEpisode,
   onUserInteraction,
+  onSeekStart,
   onSeek,
   onToggleAutoNextEpisode,
   onToggleAutoSubtitle,
@@ -215,6 +219,7 @@ export const CinemaNativeVideoStage: React.FC<CinemaNativeVideoStageProps> = ({
           desktopFeedback?.type === "seek-left" ||
           desktopFeedback?.type === "seek-right"
         }
+        suppressCenterControls={suppressCenterControls}
         isMuted={isMuted}
         volume={volume}
         playbackSpeed={playbackSpeed}
@@ -247,6 +252,7 @@ export const CinemaNativeVideoStage: React.FC<CinemaNativeVideoStageProps> = ({
         onToggleFullscreen={onToggleFullscreen}
         onSwitchEpisode={onSwitchEpisode}
         onUserInteraction={onUserInteraction}
+        onSeekStart={onSeekStart}
         onSeek={onSeek}
         autoNextEpisode={autoNextEpisode}
         onToggleAutoNextEpisode={onToggleAutoNextEpisode}

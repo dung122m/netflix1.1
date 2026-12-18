@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useTransition, useCallback, useMemo, useEffect } from "react";
-import Link from "next/link";
 import {
-  ChevronRight,
   Film,
   Loader2,
   RotateCcw,
@@ -279,6 +277,8 @@ export const CuratedMovieSection: React.FC<CuratedMovieSectionProps> = ({
       {/* HEADER SECTION */}
       <SectionHeader
         title="Phim tuyển chọn"
+        titleHref={currentTabConfig.viewAllHref}
+        titleAriaLabel={`Xem tất cả phim ${currentTabConfig.label.toLowerCase()}`}
         trailingBadge={
           isPending ? (
             <span className="text-xs text-zinc-400 flex items-center gap-1 animate-pulse">
@@ -287,17 +287,6 @@ export const CuratedMovieSection: React.FC<CuratedMovieSectionProps> = ({
             </span>
           ) : undefined
         }
-        titleExtra={
-          <Link
-            href={currentTabConfig.viewAllHref}
-            aria-label={`Xem tất cả phim ${currentTabConfig.label.toLowerCase()}`}
-            prefetch={false}
-            className="inline-flex items-center gap-1 py-1 text-zinc-400 hover:text-white text-xs sm:text-sm font-semibold transition-colors group shrink-0"
-          >
-            <span>Xem tất cả</span>
-            <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-          </Link>
-        }
         actions={
           <ScrollFadeContainer
             className="max-w-full"
@@ -305,7 +294,7 @@ export const CuratedMovieSection: React.FC<CuratedMovieSectionProps> = ({
             activeChildTrigger={activeTab}
           >
             <SegmentedTabs<CuratedTabKey>
-              variant="contained"
+              variant="pills"
               size="sm"
               scrollable={false}
               ariaLabel="Danh mục tuyển tập phim"

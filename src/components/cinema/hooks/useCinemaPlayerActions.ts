@@ -424,8 +424,11 @@ export function useCinemaPlayerActions({
         } else {
           triggerDesktopFeedback("seek-right", `+${nextSec}s`, nextSec);
         }
-        if (showControlsRef.current) {
-          resetControlsTimeout();
+        const isCurrentlyPaused = videoRef.current
+          ? videoRef.current.paused
+          : !isPlaying;
+        if (!isCurrentlyPaused) {
+          hideControlsImmediately();
         }
       } else {
         lastTouchSeekRef.current = null;
@@ -435,21 +438,21 @@ export function useCinemaPlayerActions({
           singleTapTimerRef.current = null;
         }
 
-        if (!showControlsRef.current) {
-          // Trình điều khiển đang ẩn -> Chạm 1 cái vào màn hình để hiển thị
-          lastControlsShownTimeRef.current = now;
-          resetControlsTimeout();
-        } else {
-          // Trình điều khiển đang hiện -> Chạm 1 cái vào màn hình để ẩn ngay lập tức!
-          if (now - lastControlsShownTimeRef.current < 250) {
-            return;
+        // Chờ 240ms phân biệt chạm đơn/đúp để chạm đúp tua nhanh không làm nháy thanh điều khiển & nút Play/Pause
+        singleTapTimerRef.current = setTimeout(() => {
+          singleTapTimerRef.current = null;
+          if (!showControlsRef.current) {
+            lastControlsShownTimeRef.current = Date.now();
+            resetControlsTimeout();
+          } else {
+            hideControlsImmediately();
           }
-          hideControlsImmediately();
-        }
+        }, 240);
       }
     },
     [
       isMobile,
+      isPlaying,
       togglePlayPause,
       toggleFullscreen,
       resetControlsTimeout,

@@ -49,6 +49,7 @@ interface PlayerNativeControlsProps {
   isPlaying: boolean;
   isBuffering?: boolean;
   isSeeking?: boolean;
+  suppressCenterControls?: boolean;
   isMuted: boolean;
   volume: number;
   playbackSpeed: number;
@@ -79,6 +80,7 @@ interface PlayerNativeControlsProps {
   onToggleFullscreen: () => void;
   onSwitchEpisode?: (slug: string) => void;
   onUserInteraction?: () => void;
+  onSeekStart?: () => void;
   onSeek?: (targetTime: number) => void;
   autoNextEpisode?: boolean;
   onToggleAutoNextEpisode?: () => void;
@@ -92,6 +94,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
     isPlaying,
     isBuffering = false,
     isSeeking = false,
+    suppressCenterControls = false,
     isMuted,
     volume,
     playbackSpeed,
@@ -120,6 +123,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
     onToggleFullscreen,
     onSwitchEpisode,
     onUserInteraction,
+    onSeekStart,
     onSeek,
     autoNextEpisode = true,
     onToggleAutoNextEpisode,
@@ -128,6 +132,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
   }) {
     const [showSettings, setShowSettings] = useState(false);
     const [loopVideo, setLoopVideo] = useState(false);
+    const [isScrubbingBar, setIsScrubbingBar] = useState(false);
     const settingsBtnRef = useRef<HTMLButtonElement>(null);
 
     // Nhận diện thiết bị cảm ứng / điện thoại (đảm bảo không bị ảnh hưởng bởi độ phân giải khi xoay ngang)
@@ -160,6 +165,8 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
 
     // Controls hiển thị khi showControls=true hoặc khi đang mở bảng cài đặt
     const isOverlayVisible = showControls || showSettings;
+    const hideCenterForSeek =
+      isSeeking || isScrubbingBar || (isPlaying && suppressCenterControls);
 
     // Nhãn chất lượng hiện tại
     const currentQualityLabel =
@@ -178,7 +185,7 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none z-10 flex flex-col items-center justify-center">
             <div className="w-12 h-12 sm:w-14 sm:h-14 border-[3px] border-white/20 border-t-white rounded-full animate-spin shadow-2xl" />
           </div>
-        ) : isMobileDevice && !isSeeking ? (
+        ) : isMobileDevice && !hideCenterForSeek ? (
           <div
             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-10"
           >
@@ -232,8 +239,15 @@ export const PlayerNativeControls: React.FC<PlayerNativeControlsProps> = React.m
             isNativeVideo={isNativeVideo}
             knownDuration={knownDuration}
             onSeekFeedback={onSeekFeedback}
-            onScrubStart={onUserInteraction}
-            onScrubEnd={onUserInteraction}
+            onScrubStart={() => {
+              setIsScrubbingBar(true);
+              onSeekStart?.();
+              onUserInteraction?.();
+            }}
+            onScrubEnd={() => {
+              setIsScrubbingBar(false);
+              onUserInteraction?.();
+            }}
             onSeek={onSeek}
           />
 

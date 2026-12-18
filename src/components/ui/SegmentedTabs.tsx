@@ -64,7 +64,7 @@ export function SegmentedTabs<T extends string = string>({
         } else {
           buttonStyle = isActive
             ? "bg-white text-zinc-950 font-semibold"
-            : "bg-white/[0.04] text-zinc-400 hover:text-white hover:bg-white/10 font-medium";
+            : "bg-zinc-900/90 text-zinc-300 hover:text-white hover:bg-zinc-800 font-medium";
         }
 
         const sizeStyle = isContained
@@ -72,8 +72,8 @@ export function SegmentedTabs<T extends string = string>({
             ? "px-3 sm:px-3.5 py-1.5 min-h-[34px] text-xs rounded-lg"
             : "px-3.5 sm:px-4 py-2 min-h-[38px] text-xs sm:text-sm rounded-lg"
           : isSm
-            ? "px-3 py-1.5 min-h-[34px] sm:px-3.5 text-xs rounded-full sm:rounded-xl"
-            : "px-3.5 py-2 min-h-[38px] sm:px-4 text-xs sm:text-sm rounded-full sm:rounded-xl";
+            ? "px-3 py-1.5 min-h-[34px] sm:px-3.5 text-xs rounded-xl"
+            : "px-3.5 py-2 min-h-[38px] sm:px-4 text-xs sm:text-sm rounded-xl";
 
         return (
           <button
