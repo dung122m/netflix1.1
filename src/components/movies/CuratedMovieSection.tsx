@@ -14,6 +14,7 @@ import { ScrollFadeContainer } from "@/components/ui/ScrollFadeContainer";
 import { CarouselContainer } from "@/components/ui/CarouselContainer";
 import { MovieCardSkeleton } from "@/components/ui/MovieCardSkeleton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 
 export type CuratedTabKey = "trending" | "rating" | "theaters" | "latest";
 
@@ -278,6 +279,7 @@ export const CuratedMovieSection: React.FC<CuratedMovieSectionProps> = ({
       {/* HEADER SECTION */}
       <SectionHeader
         title="Phim tuyển chọn"
+        inlineActionsOnMobile
         trailingBadge={
           isPending ? (
             <span className="text-xs text-zinc-400 flex items-center gap-1 animate-pulse">
@@ -291,7 +293,7 @@ export const CuratedMovieSection: React.FC<CuratedMovieSectionProps> = ({
             href={currentTabConfig.viewAllHref}
             aria-label={`Xem tất cả phim ${currentTabConfig.label.toLowerCase()}`}
             prefetch={false}
-            className="self-start md:self-auto inline-flex items-center gap-1.5 py-2 text-zinc-300 hover:text-white text-xs sm:text-sm font-semibold transition-colors group shrink-0"
+            className="inline-flex items-center gap-1.5 py-1 text-zinc-300 hover:text-white text-xs sm:text-sm font-semibold transition-colors group shrink-0"
           >
             <span>Xem tất cả</span>
             <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -302,29 +304,18 @@ export const CuratedMovieSection: React.FC<CuratedMovieSectionProps> = ({
       {/* THANH TAB TUYỂN CHỌN ĐA NĂNG */}
       <ScrollFadeContainer
         className="mb-4 sm:mb-6"
-        scrollClassName="gap-2 sm:gap-3 py-1 pb-2"
+        scrollClassName="py-0.5 pb-1"
         activeChildTrigger={activeTab}
       >
-        <div role="tablist" aria-label="Danh mục tuyển tập phim" className="flex items-center gap-2 sm:gap-3">
-          {CURATED_TABS.map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => handleSelectTab(tab.id)}
-                className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors duration-150 cursor-pointer select-none shrink-0 ${
-                  isActive
-                    ? "bg-white text-zinc-950"
-                    : "bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 hover:text-white"
-                }`}
-              >
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedTabs<CuratedTabKey>
+          variant="contained"
+          size="sm"
+          scrollable={false}
+          ariaLabel="Danh mục tuyển tập phim"
+          activeTab={activeTab}
+          onChange={handleSelectTab}
+          tabs={CURATED_TABS}
+        />
       </ScrollFadeContainer>
 
       {/* HORIZONTAL CAROUSEL */}

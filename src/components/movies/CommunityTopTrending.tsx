@@ -7,6 +7,7 @@ import {
 import type { MovieViewStatItem } from "@/services/supabaseService";
 import { formatGenreName } from "@/lib/movieMedia";
 import { RankedCarouselSection, RankedMovieData } from "@/components/movies/RankedCarouselSection";
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 
 const TRENDING_CACHE_KEY = "nanaflix_trending_community_cache_v5";
 
@@ -211,32 +212,17 @@ function CommunityTopTrendingInner({
           : "Chưa có dữ liệu lượt xem trên hệ thống."
       }
       actions={
-        <div className="flex items-center justify-between md:justify-end gap-3">
-          <div className="inline-flex p-1 rounded-xl bg-zinc-900 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => switchTab("total")}
-              className={`px-3 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer ${
-                timeframe === "total"
-                  ? "bg-white/[0.12] text-white font-semibold"
-                  : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
-              }`}
-            >
-              Mọi thời điểm
-            </button>
-            <button
-              type="button"
-              onClick={() => switchTab("week")}
-              className={`px-3 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer ${
-                timeframe === "week"
-                  ? "bg-white/[0.12] text-white font-semibold"
-                  : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
-              }`}
-            >
-              7 ngày qua
-            </button>
-          </div>
-        </div>
+        <SegmentedTabs<"total" | "week">
+          variant="contained"
+          size="sm"
+          ariaLabel="Khoảng thời gian xem nhiều nhất"
+          activeTab={timeframe}
+          onChange={switchTab}
+          tabs={[
+            { id: "total", label: "Mọi thời điểm" },
+            { id: "week", label: "7 ngày qua" },
+          ]}
+        />
       }
     />
   );

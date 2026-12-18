@@ -9,6 +9,7 @@ export interface MovieReviewsContainerProps {
   movieTitle: string;
   currentEpisodeSlug?: string;
   currentEpisodeName?: string;
+  isSeries?: boolean;
   tmdbId?: string | number | null;
   tmdbType?: string | null;
 }
@@ -18,10 +19,14 @@ export const MovieReviewsContainer: React.FC<MovieReviewsContainerProps> = ({
   movieTitle,
   currentEpisodeSlug: propEpisodeSlug,
   currentEpisodeName: propEpisodeName,
+  isSeries: propIsSeries,
 }) => {
   const watchContext = useWatchController();
   const currentEpisodeSlug = watchContext?.activeEpisode?.slug || propEpisodeSlug;
   const currentEpisodeName = watchContext?.activeEpisode?.name || propEpisodeName;
+  const isSeries =
+    watchContext?.isSeries ??
+    ((watchContext?.episodes?.length ?? 0) > 1 || Boolean(propIsSeries));
 
   return (
     <div className="py-6 sm:py-8 space-y-6">
@@ -39,6 +44,7 @@ export const MovieReviewsContainer: React.FC<MovieReviewsContainerProps> = ({
         movieTitle={movieTitle}
         currentEpisodeSlug={currentEpisodeSlug}
         currentEpisodeName={currentEpisodeName}
+        isSeries={isSeries}
         hideOuterCard={true}
       />
     </div>

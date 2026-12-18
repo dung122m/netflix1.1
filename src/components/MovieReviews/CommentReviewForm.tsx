@@ -3,13 +3,11 @@
 import React from "react";
 import {
   Send,
-  AlertTriangle,
   Loader2,
   CheckCircle2,
 } from "lucide-react";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { MovieComment } from "@/types/comment";
-import { detectSpoiler } from "@/lib/contentModeration";
 
 const QUICK_TAGS = [
   "Siêu phẩm đáng xem",
@@ -24,11 +22,10 @@ interface CommentReviewFormProps {
   formRef: React.RefObject<HTMLFormElement | null>;
   content: string;
   setContent: React.Dispatch<React.SetStateAction<string>>;
-  isSpoiler: boolean;
-  setIsSpoiler: (s: boolean) => void;
   scopeEpisode: "all" | "episode";
   setScopeEpisode: (s: "all" | "episode") => void;
   currentEpisodeName?: string;
+  isSeries?: boolean;
   isSubmitting: boolean;
   editingComment: MovieComment | null;
   effectiveAvatar?: string;
@@ -41,11 +38,10 @@ export const CommentReviewForm: React.FC<CommentReviewFormProps> = ({
   formRef,
   content,
   setContent,
-  isSpoiler,
-  setIsSpoiler,
   scopeEpisode,
   setScopeEpisode,
   currentEpisodeName,
+  isSeries = false,
   isSubmitting,
   editingComment,
   effectiveAvatar,
@@ -53,6 +49,7 @@ export const CommentReviewForm: React.FC<CommentReviewFormProps> = ({
   onSubmit,
   onCancelEdit,
 }) => {
+  const showEpisodeScope = Boolean(isSeries && currentEpisodeName);
   return (
     <form
       ref={formRef}
@@ -94,15 +91,9 @@ export const CommentReviewForm: React.FC<CommentReviewFormProps> = ({
       <div className="relative">
         <textarea
           value={content}
-          onChange={(e) => {
-            const val = e.target.value;
-            setContent(val);
-            if (!isSpoiler && detectSpoiler(val)) {
-              setIsSpoiler(true);
-            }
-          }}
+          onChange={(e) => setContent(e.target.value)}
           placeholder={
-            scopeEpisode === "episode" && currentEpisodeName
+            showEpisodeScope && scopeEpisode === "episode" && currentEpisodeName
               ? `Viết cảm nhận của bạn về ${currentEpisodeName}...`
               : "Viết cảm nhận của bạn về bộ phim..."
           }
@@ -136,49 +127,38 @@ export const CommentReviewForm: React.FC<CommentReviewFormProps> = ({
         ))}
       </div>
 
-      {/* Options Row: Episode scope, Spoil toggle, Submit button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-3 pt-3 border-t border-white/[0.08]">
-        <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap w-full sm:w-auto">
-          {/* Episode scope toggle */}
-          {currentEpisodeName && (
-            <div className="inline-flex items-center p-0.5 rounded-xl bg-black/40 text-xs shrink-0">
-              <button
-                type="button"
-                onClick={() => setScopeEpisode("all")}
-                className={`px-2.5 py-1.5 rounded-lg font-medium transition cursor-pointer ${scopeEpisode === "all"
-                  ? "bg-zinc-800 text-white shadow-sm font-semibold"
-                  : "text-zinc-400 hover:text-zinc-200"
-                  }`}
-              >
-                Cả bộ phim
-              </button>
-              <button
-                type="button"
-                onClick={() => setScopeEpisode("episode")}
-                className={`px-2.5 py-1.5 rounded-lg font-medium transition cursor-pointer ${scopeEpisode === "episode"
-                  ? "bg-white text-zinc-950 font-semibold"
-                  : "text-zinc-400 hover:text-zinc-200"
-                  }`}
-              >
-                <span>{currentEpisodeName}</span>
-              </button>
-            </div>
-          )}
-
-          {/* Spoiler badge button */}
-          <button
-            type="button"
-            onClick={() => setIsSpoiler(!isSpoiler)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer select-none active:scale-95 ${isSpoiler
-              ? "bg-amber-500/20 text-amber-300 ring-1 ring-inset ring-amber-500/40"
-              : "bg-white/[0.05] text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.08]"
+      {/* Options Row: Episode scope (only for series) + Submit button */}
+      <div
+        className={`flex flex-col sm:flex-row sm:items-center gap-3 mt-3 pt-3 border-t border-white/[0.08] ${
+          showEpisodeScope ? "justify-between" : "sm:justify-end"
+        }`}
+      >
+        {showEpisodeScope && (
+          <div className="inline-flex items-center p-1 rounded-xl bg-zinc-900/90 text-xs w-fit max-w-full shrink-0">
+            <button
+              type="button"
+              onClick={() => setScopeEpisode("all")}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                scopeEpisode === "all"
+                  ? "bg-white/[0.12] text-white font-semibold"
+                  : "text-zinc-400 hover:text-zinc-200 font-medium"
               }`}
-            aria-pressed={isSpoiler}
-          >
-            <AlertTriangle className={`w-3.5 h-3.5 ${isSpoiler ? "text-amber-400" : "text-zinc-500"}`} />
-            <span>{isSpoiler ? "Có Spoil nội dung" : "Bình luận có Spoil?"}</span>
-          </button>
-        </div>
+            >
+              Cả bộ phim
+            </button>
+            <button
+              type="button"
+              onClick={() => setScopeEpisode("episode")}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                scopeEpisode === "episode"
+                  ? "bg-white/[0.12] text-white font-semibold"
+                  : "text-zinc-400 hover:text-zinc-200 font-medium"
+              }`}
+            >
+              <span>{currentEpisodeName}</span>
+            </button>
+          </div>
+        )}
 
         {/* Submit button */}
         <button

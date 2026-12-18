@@ -9,7 +9,7 @@ import {
   deleteMovieComment,
   reportCommentViolation,
 } from "@/services/commentService";
-import { checkContentModeration, detectSpoiler } from "@/lib/contentModeration";
+import { checkContentModeration } from "@/lib/contentModeration";
 import { toast } from "@/components/ui/Toast";
 import { showConfirmDialog } from "@/components/ui/ConfirmDialog";
 
@@ -202,7 +202,7 @@ export function useCommentReplies({
         userName: currentUserName,
         userAvatar: currentUserAvatar,
         content: trimmed,
-        isSpoiler: detectSpoiler(trimmed),
+        isSpoiler: false,
         rating: 0,
         likes: 0,
         likedBy: [],

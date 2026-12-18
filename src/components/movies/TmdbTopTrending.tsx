@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { formatGenreName, formatCountryName } from "@/lib/movieMedia";
 import { RankedCarouselSection, RankedMovieData } from "@/components/movies/RankedCarouselSection";
+import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 
 export interface TmdbTrendingCategoryItem {
   id?: string;
@@ -304,43 +305,18 @@ function TmdbTopTrendingInner({
       emptyIcon={<Film className="w-8 h-8 text-zinc-600 mb-2" />}
       emptyMessage="Chưa có phim phù hợp trong danh mục này."
       actions={
-        <div className="flex items-center justify-between lg:justify-end gap-3 w-full lg:w-auto shrink-0">
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-zinc-900 text-xs font-semibold overflow-x-auto scrollbar-none max-w-full w-full sm:w-auto justify-start">
-            <button
-              type="button"
-              onClick={() => switchTab("week")}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer flex items-center justify-center whitespace-nowrap shrink-0 text-[11px] sm:text-xs ${
-                activeTab === "week"
-                  ? "bg-white/[0.12] text-white font-semibold"
-                  : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
-              }`}
-            >
-              <span>Tuần này</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => switchTab("month")}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer flex items-center justify-center whitespace-nowrap shrink-0 text-[11px] sm:text-xs ${
-                activeTab === "month"
-                  ? "bg-white/[0.12] text-white font-semibold"
-                  : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
-              }`}
-            >
-              <span>Tháng này</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => switchTab("top_rated")}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer flex items-center justify-center whitespace-nowrap shrink-0 text-[11px] sm:text-xs ${
-                activeTab === "top_rated"
-                  ? "bg-white/[0.12] text-white font-semibold"
-                  : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
-              }`}
-            >
-              <span>Mọi thời đại</span>
-            </button>
-          </div>
-        </div>
+        <SegmentedTabs<TmdbTab>
+          variant="contained"
+          size="sm"
+          ariaLabel="Khoảng thời gian thịnh hành TMDB"
+          activeTab={activeTab}
+          onChange={switchTab}
+          tabs={[
+            { id: "week", label: "Tuần này" },
+            { id: "month", label: "Tháng này" },
+            { id: "top_rated", label: "Mọi thời đại" },
+          ]}
+        />
       }
     />
   );

@@ -3,8 +3,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import {
   Trash2,
-  Eye,
-  EyeOff,
   Pencil,
   Loader2,
   ChevronDown,
@@ -67,8 +65,6 @@ export const CommentItem: React.FC<CommentItemProps> = ({
   highlightCommentId,
   targetReplyId,
 }) => {
-  const [showSpoiler, setShowSpoiler] = useState(false);
-
   // --- Highlight & Scroll state ---
   const isTarget = Boolean(
     highlightCommentId && comment.id === highlightCommentId,
@@ -227,8 +223,6 @@ export const CommentItem: React.FC<CommentItemProps> = ({
         isCommentAuthorAdmin={isCommentAuthorAdmin}
         effectiveUserAvatar={effectiveUserAvatar || undefined}
         currentUserId={currentUserId}
-        showSpoiler={showSpoiler}
-        onShowSpoiler={() => setShowSpoiler(true)}
         onOpenProfile={handleOpenProfile}
         onDelete={onDelete}
         onReact={handleSelfReact}
@@ -311,12 +305,6 @@ export const CommentItem: React.FC<CommentItemProps> = ({
                   {comment.episodeName}
                 </span>
               )}
-
-              {comment.isSpoiler && (
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-white/[0.06] text-zinc-300 whitespace-nowrap shrink-0 leading-none">
-                  Spoil
-                </span>
-              )}
             </div>
 
             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
@@ -357,39 +345,9 @@ export const CommentItem: React.FC<CommentItemProps> = ({
 
       {/* CONTENT */}
       <div className="mt-2 sm:mt-2.5 sm:pl-12">
-        {comment.isSpoiler && !showSpoiler ? (
-          <div className="relative rounded-xl overflow-hidden bg-black/40 p-3 sm:p-4">
-            <p className="filter blur-md select-none text-zinc-400 text-xs sm:text-sm line-clamp-2">
-              {comment.content}
-            </p>
-            <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 text-center">
-              <button
-                type="button"
-                onClick={() => setShowSpoiler(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-white/10 hover:bg-white/15 text-zinc-200 transition-colors cursor-pointer"
-              >
-                <Eye className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-                <span>Nội dung có tiết lộ tình tiết. Bấm xem</span>
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="relative">
-            <p className="text-zinc-200 text-xs sm:text-sm md:text-[15px] leading-relaxed whitespace-pre-line break-words">
-              {renderCommentContent(comment.content, comment.replyToUserName)}
-            </p>
-            {comment.isSpoiler && (
-              <button
-                type="button"
-                onClick={() => setShowSpoiler(false)}
-                className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] text-zinc-500 hover:text-zinc-300 mt-1 transition-colors"
-              >
-                <EyeOff className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                <span>Ẩn lại nội dung spoil</span>
-              </button>
-            )}
-          </div>
-        )}
+        <p className="text-zinc-200 text-xs sm:text-sm md:text-[15px] leading-relaxed whitespace-pre-line break-words">
+          {renderCommentContent(comment.content, comment.replyToUserName)}
+        </p>
 
         {/* BOTTOM ACTIONS */}
         <div className="flex items-center gap-2 sm:gap-3 mt-2.5 sm:mt-3 flex-wrap">

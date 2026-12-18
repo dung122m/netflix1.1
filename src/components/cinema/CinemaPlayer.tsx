@@ -605,13 +605,13 @@ export const CinemaPlayer: React.FC<CinemaPlayerProps> = ({
         <div className="ambient-cinema-glow opacity-80" aria-hidden="true" />
 
         <div
-          className={`cinema-video-wrapper bg-zinc-950 relative overflow-hidden z-10 mx-auto select-none group ${isFullscreen
-            ? "w-full h-full max-h-dvh rounded-none border-none shadow-none aspect-auto"
+          className={`cinema-video-wrapper bg-zinc-950 relative overflow-hidden z-10 select-none group ${isFullscreen
+            ? "w-full h-full max-h-dvh rounded-none border-none shadow-none aspect-auto mx-auto"
             : isMobileStickyActive
-              ? "w-full aspect-video rounded-none max-h-[38svh] shadow-2xl"
+              ? "w-full aspect-video rounded-none max-h-[38svh] shadow-2xl mx-auto"
               : isTheaterMode
-                ? "aspect-video w-full rounded-xl sm:rounded-2xl md:rounded-3xl shadow-[0_30px_90px_rgba(0,0,0,0.85)] max-h-[calc(100svh-185px)]"
-                : "aspect-video -mx-2 w-[calc(100%+1rem)] sm:w-full sm:mx-0 rounded-none sm:rounded-2xl md:rounded-3xl shadow-[0_25px_70px_rgba(0,0,0,0.55)] max-md:landscape:rounded-none max-md:landscape:border-none"
+                ? "aspect-video w-full mx-auto rounded-xl sm:rounded-2xl md:rounded-3xl shadow-[0_30px_90px_rgba(0,0,0,0.85)] max-h-[calc(100svh-185px)]"
+                : "aspect-video -mx-2 w-[calc(100%+1rem)] sm:w-full sm:mx-auto rounded-none sm:rounded-2xl md:rounded-3xl shadow-[0_25px_70px_rgba(0,0,0,0.55)] max-md:landscape:rounded-none max-md:landscape:border-none"
             }`}
         >
           {isNativeVideo ? (

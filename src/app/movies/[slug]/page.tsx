@@ -332,6 +332,7 @@ export default async function MovieDetail({
                       movieTitle={title}
                       currentEpisodeSlug={activeEpisode?.slug}
                       currentEpisodeName={activeEpisode?.name}
+                      isSeries={isSeries}
                       tmdbId={movie.tmdb?.id}
                       tmdbType={movie.tmdb?.type || movie.type}
                     />

@@ -44,8 +44,8 @@ export function SegmentedTabs<T extends string = string>({
     : "flex items-center flex-wrap";
 
   const containerClass = isContained
-    ? `p-1 rounded-xl bg-zinc-900/90 flex items-center gap-1 sm:gap-1.5 shadow-md shadow-black/40 ${
-        scrollable ? "max-w-full overflow-x-auto scrollbar-none no-scrollbar touch-pan-x" : "flex-wrap"
+    ? `inline-flex w-fit p-1 rounded-xl bg-zinc-900/90 items-center gap-1 shadow-md shadow-black/40 ${
+        scrollable ? "max-w-full overflow-x-auto scrollbar-none no-scrollbar touch-pan-x" : ""
       } ${className}`
     : `${scrollWrapperClass} gap-2 ${className}`;
 
@@ -60,16 +60,20 @@ export function SegmentedTabs<T extends string = string>({
         if (isContained) {
           buttonStyle = isActive
             ? "bg-white/[0.12] text-white font-semibold"
-            : "text-zinc-400 hover:text-white hover:bg-white/[0.04] font-medium";
+            : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium";
         } else {
           buttonStyle = isActive
             ? "bg-white text-zinc-950 font-semibold"
             : "bg-white/[0.04] text-zinc-400 hover:text-white hover:bg-white/10 font-medium";
         }
 
-        const sizeStyle = isSm
-          ? "px-3 py-1.5 min-h-[34px] sm:px-3.5 text-xs rounded-full sm:rounded-xl"
-          : "px-3.5 py-2 min-h-[38px] sm:px-4 text-xs sm:text-sm rounded-full sm:rounded-xl";
+        const sizeStyle = isContained
+          ? isSm
+            ? "px-3 sm:px-3.5 py-1.5 min-h-[34px] text-xs rounded-lg"
+            : "px-3.5 sm:px-4 py-2 min-h-[38px] text-xs sm:text-sm rounded-lg"
+          : isSm
+            ? "px-3 py-1.5 min-h-[34px] sm:px-3.5 text-xs rounded-full sm:rounded-xl"
+            : "px-3.5 py-2 min-h-[38px] sm:px-4 text-xs sm:text-sm rounded-full sm:rounded-xl";
 
         return (
           <button

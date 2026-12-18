@@ -21,7 +21,7 @@ import {
   deleteMovieComment,
   reportCommentViolation,
 } from "@/services/commentService";
-import { checkContentModeration, detectSpoiler } from "@/lib/contentModeration";
+import { checkContentModeration } from "@/lib/contentModeration";
 import { subscribeUserProfile } from "@/services/userService";
 import { UserProfile } from "@/types/user";
 import { CommentItem } from "./CommentItem";
@@ -32,6 +32,7 @@ interface MovieCommentsSectionProps {
   movieTitle: string;
   currentEpisodeSlug?: string;
   currentEpisodeName?: string;
+  isSeries?: boolean;
   hideOuterCard?: boolean;
 }
 
@@ -40,6 +41,7 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
   movieTitle,
   currentEpisodeSlug,
   currentEpisodeName,
+  isSeries = false,
   hideOuterCard = false,
 }) => {
   const { user } = useAuth();
@@ -206,7 +208,6 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
 
   // Form states
   const [content, setContent] = useState("");
-  const [isSpoiler, setIsSpoiler] = useState(false);
   const [scopeEpisode, setScopeEpisode] = useState<"all" | "episode">("all");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingComment, setEditingComment] = useState<MovieComment | null>(null);
@@ -221,7 +222,6 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
     setComments([]);
     setEditingComment(null);
     setContent("");
-    setIsSpoiler(false);
     setScopeEpisode("all");
     const hasDeepLink = Boolean(
       searchParams?.get("highlightComment") ||
@@ -256,15 +256,13 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
   const handleEditComment = (item: MovieComment) => {
     setEditingComment(item);
     setContent(item.content || "");
-    setIsSpoiler(Boolean(item.isSpoiler));
-    setScopeEpisode(item.episodeSlug ? "episode" : "all");
+    setScopeEpisode(isSeries && item.episodeSlug ? "episode" : "all");
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
   const handleCancelEdit = () => {
     setEditingComment(null);
     setContent("");
-    setIsSpoiler(false);
     setScopeEpisode("all");
   };
 
@@ -338,14 +336,6 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
       return;
     }
 
-    // Tự động nhận diện Spoiler nếu người dùng chưa tích chọn
-    const autoSpoiler = detectSpoiler(trimmed);
-    const finalIsSpoiler = isSpoiler || autoSpoiler;
-    if (autoSpoiler && !isSpoiler) {
-      setIsSpoiler(true);
-      toast.info("Đã tự động bật cảnh báo Spoiler do bình luận chứa tình tiết/kết phim!");
-    }
-
     setIsSubmitting(true);
 
     // Timeout 10s: tránh UI bị kẹt "Đang lưu..." vô hạn nếu kết nối máy chủ chậm
@@ -355,15 +345,18 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
     }, 10000);
 
     try {
+      const attachedEpisodeSlug =
+        isSeries && scopeEpisode === "episode" && currentEpisodeSlug ? currentEpisodeSlug : undefined;
+      const attachedEpisodeName =
+        isSeries && scopeEpisode === "episode" && currentEpisodeName ? currentEpisodeName : undefined;
+
       if (editingComment) {
         const updatePayload = {
           rating: editingComment.rating || 0,
           content: trimmed,
-          episodeSlug:
-            scopeEpisode === "episode" && currentEpisodeSlug ? currentEpisodeSlug : undefined,
-          episodeName:
-            scopeEpisode === "episode" && currentEpisodeName ? currentEpisodeName : undefined,
-          isSpoiler: finalIsSpoiler,
+          episodeSlug: attachedEpisodeSlug,
+          episodeName: attachedEpisodeName,
+          isSpoiler: false,
         };
 
         const previousComments = comments;
@@ -402,11 +395,9 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
           userEmail: user.email || undefined,
           rating: 0,
           content: trimmed,
-          episodeSlug:
-            scopeEpisode === "episode" && currentEpisodeSlug ? currentEpisodeSlug : undefined,
-          episodeName:
-            scopeEpisode === "episode" && currentEpisodeName ? currentEpisodeName : undefined,
-          isSpoiler: finalIsSpoiler,
+          episodeSlug: attachedEpisodeSlug,
+          episodeName: attachedEpisodeName,
+          isSpoiler: false,
         });
         setComments((prev) => [
           {
@@ -419,11 +410,9 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
             userEmail: user.email || undefined,
             rating: 0,
             content: trimmed,
-            episodeSlug:
-              scopeEpisode === "episode" && currentEpisodeSlug ? currentEpisodeSlug : undefined,
-            episodeName:
-              scopeEpisode === "episode" && currentEpisodeName ? currentEpisodeName : undefined,
-            isSpoiler: finalIsSpoiler,
+            episodeSlug: attachedEpisodeSlug,
+            episodeName: attachedEpisodeName,
+            isSpoiler: false,
             likes: 0,
             dislikes: 0,
             likedBy: [],
@@ -437,7 +426,6 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
           ...prev.filter((c) => c.id !== createdId),
         ]);
         setContent("");
-        setIsSpoiler(false);
         setScopeEpisode("all");
         toast.success("Đã đăng bình luận thành công!");
       }
@@ -573,11 +561,10 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
             formRef={formRef}
             content={content}
             setContent={setContent}
-            isSpoiler={isSpoiler}
-            setIsSpoiler={setIsSpoiler}
             scopeEpisode={scopeEpisode}
             setScopeEpisode={setScopeEpisode}
             currentEpisodeName={currentEpisodeName}
+            isSeries={isSeries}
             isSubmitting={isSubmitting}
             editingComment={editingComment}
             effectiveAvatar={effectiveAvatar}

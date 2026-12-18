@@ -1,5 +1,5 @@
 import { MovieComment, MovieRatingStats, CommentReactionType } from "@/types/comment";
-import { checkContentModeration, detectSpoiler } from "@/lib/contentModeration";
+import { checkContentModeration } from "@/lib/contentModeration";
 import { sanitizeSafeText } from "@/lib/security";
 import {
   getMovieCommentsSupabase,
@@ -851,7 +851,7 @@ export async function addMovieComment(
     likedBy: [],
     reactions: {},
     replyCount: 0,
-    isSpoiler: Boolean(comment.isSpoiler || detectSpoiler(comment.content)),
+    isSpoiler: Boolean(comment.isSpoiler),
     isPinned: false,
     episodeSlug: comment.episodeSlug,
     episodeName: comment.episodeName,
@@ -974,7 +974,7 @@ export async function addReplyComment(params: {
       movieTitle: params.movieTitle,
       rating: 0,
       content: sanitizeSafeText(replyData.content, 2500),
-      isSpoiler: Boolean(params.isSpoiler || detectSpoiler(params.content)),
+      isSpoiler: Boolean(params.isSpoiler),
       parentId,
       parentOwnerId,
       replyToUserId,
@@ -1227,9 +1227,7 @@ export async function updateMovieComment(
     saveLocalUserComments(uid, userCommentsMemoryCache[uid]);
   });
 
-  const finalIsSpoiler = data.isSpoiler !== undefined 
-    ? (data.isSpoiler || (data.content ? detectSpoiler(data.content) : false))
-    : (data.content ? detectSpoiler(data.content) : undefined);
+  const finalIsSpoiler = data.isSpoiler !== undefined ? Boolean(data.isSpoiler) : undefined;
 
   // 2. Ghi qua Server API và kiểm tra kết quả trả về
   try {

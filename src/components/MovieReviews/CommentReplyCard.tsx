@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Eye, Reply, Trash2 } from "lucide-react";
+import { Reply, Trash2 } from "lucide-react";
 import type { MovieComment, CommentReactionType } from "@/types/comment";
 import { ReactionPicker } from "./ReactionPicker";
 import { UserAvatar } from "@/components/ui/UserAvatar";
@@ -15,8 +15,6 @@ export interface CommentReplyCardProps {
   isCommentAuthorAdmin: boolean;
   effectiveUserAvatar?: string;
   currentUserId?: string | null;
-  showSpoiler: boolean;
-  onShowSpoiler: () => void;
   onOpenProfile: (e: React.MouseEvent) => void;
   onDelete: (commentId: string) => void;
   onReact: (reactionType: CommentReactionType | null) => void;
@@ -35,8 +33,6 @@ export function CommentReplyCard({
   isCommentAuthorAdmin,
   effectiveUserAvatar,
   currentUserId,
-  showSpoiler,
-  onShowSpoiler,
   onOpenProfile,
   onDelete,
   onReact,
@@ -123,27 +119,9 @@ export function CommentReplyCard({
 
         {/* Reply Content */}
         <div className="mt-1">
-          {comment.isSpoiler && !showSpoiler ? (
-            <div className="relative rounded-lg overflow-hidden bg-black/40 p-2 sm:p-2.5">
-              <p className="filter blur-md select-none text-zinc-400 text-xs line-clamp-2">
-                {comment.content}
-              </p>
-              <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1 text-center">
-                <button
-                  type="button"
-                  onClick={onShowSpoiler}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/10 hover:bg-white/15 text-zinc-200 transition-colors cursor-pointer"
-                >
-                  <Eye className="w-2.5 h-2.5 shrink-0" />
-                  <span>Spoil. Bấm xem</span>
-                </button>
-              </div>
-            </div>
-          ) : (
-            <p className="text-zinc-200 text-xs sm:text-[13px] leading-relaxed whitespace-pre-line break-words">
-              {renderCommentContent(comment.content, comment.replyToUserName)}
-            </p>
-          )}
+          <p className="text-zinc-200 text-xs sm:text-[13px] leading-relaxed whitespace-pre-line break-words">
+            {renderCommentContent(comment.content, comment.replyToUserName)}
+          </p>
         </div>
 
         {/* Reply Actions: Reactions + Trả lời */}

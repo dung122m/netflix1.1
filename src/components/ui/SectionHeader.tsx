@@ -7,6 +7,7 @@ export interface SectionHeaderProps {
   actions?: React.ReactNode;
   className?: string;
   variant?: "default" | "compact";
+  inlineActionsOnMobile?: boolean;
 }
 
 export function SectionHeader({
@@ -16,6 +17,7 @@ export function SectionHeader({
   actions,
   className = "",
   variant = "default",
+  inlineActionsOnMobile = false,
 }: SectionHeaderProps) {
   const isCompact = variant === "compact";
 
@@ -35,7 +37,11 @@ export function SectionHeader({
 
   return (
     <div
-      className={`flex flex-col md:flex-row md:items-end justify-between gap-3 mb-5 px-0 ${className}`}
+      className={`flex ${
+        inlineActionsOnMobile
+          ? "flex-row items-center gap-3"
+          : "flex-col md:flex-row md:items-end gap-3"
+      } justify-between mb-4 sm:mb-5 px-0 ${className}`}
     >
       <div className="min-w-0">
         <h2 className="text-xl sm:text-2xl md:text-[26px] font-black tracking-tight text-white flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
@@ -49,7 +55,11 @@ export function SectionHeader({
         )}
       </div>
       {actions && (
-        <div className="flex items-center justify-between md:justify-end gap-3 shrink-0">
+        <div
+          className={`flex items-center justify-end gap-3 shrink-0 max-w-full ${
+            inlineActionsOnMobile ? "" : "self-start md:self-auto"
+          }`}
+        >
           {actions}
         </div>
       )}
