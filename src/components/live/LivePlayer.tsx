@@ -631,7 +631,7 @@ function LivePlayerInner({
         onDoubleClick={handleStageDoubleClick}
         className={`relative w-full mx-auto bg-black transition-[border-radius,box-shadow] duration-200 group select-none outline-none focus:outline-none focus-visible:outline-none contain-paint isolate ${isFullscreen
           ? "fixed inset-0 z-[80] w-full h-full max-w-none max-h-none rounded-none aspect-auto shadow-none p-0 m-0 overflow-hidden flex flex-col justify-center"
-          : "aspect-video lg:max-h-[calc(100dvh-210px)] lg:max-w-[calc((100dvh-210px)*16/9)] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl"
+          : "aspect-video rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl"
           } ${isFullscreen && isPlaying && !showControls ? "cursor-none" : "cursor-pointer"}`}
       >
         {isIframe ? (
