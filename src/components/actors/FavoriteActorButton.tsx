@@ -107,10 +107,10 @@ export const FavoriteActorButton: React.FC<FavoriteActorButtonProps> = ({
         onClick={handleClick}
         title={isFavorited ? `Bỏ yêu thích ${name}` : `Thêm ${name} vào yêu thích`}
         aria-label={isFavorited ? `Bỏ yêu thích ${name}` : `Thêm ${name} vào yêu thích`}
-        className={`group/btn relative inline-flex items-center justify-center p-2 rounded-full backdrop-blur-md transition-all duration-300 active:scale-90 cursor-pointer ${
+        className={`group/btn relative inline-flex items-center justify-center p-2 rounded-full transition-[opacity,background-color,color,transform] duration-200 active:scale-90 cursor-pointer ${
           isFavorited
-            ? "!opacity-100 bg-rose-500/30 text-rose-400 hover:bg-rose-500/50 ring-1 ring-rose-500/40"
-            : "bg-black/60 text-zinc-300 hover:bg-black/90 hover:text-white"
+            ? "!opacity-100 bg-black/80 text-rose-400 hover:bg-black/95 ring-1 ring-rose-500/40"
+            : "bg-black/75 text-zinc-300 hover:bg-black/95 hover:text-white"
         } ${className}`}
       >
         <Heart

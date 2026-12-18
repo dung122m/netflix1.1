@@ -177,12 +177,12 @@ export const MovieCastGallery: React.FC<MovieCastGalleryProps> = ({
             className="group/card relative flex-none w-[104px] sm:w-[116px] md:w-[126px] flex flex-col text-left snap-start select-none"
           >
             {/* ẢNH AVATAR CHÂN DUNG 3:4 VỚI FALLBACK CAO CẤP */}
-            <div className="relative aspect-[3/4] w-full rounded-xl bg-zinc-900 overflow-hidden">
+            <div className="relative isolate transform-gpu aspect-[3/4] w-full rounded-xl bg-zinc-900 overflow-hidden">
               <Link
                 href={actor.href}
                 prefetch={false}
                 aria-label={`Xem hồ sơ & phim của ${actor.name}${actor.character ? ` (Vai: ${actor.character})` : ""}`}
-                className="block relative w-full h-full rounded-xl cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                className="block absolute inset-0 z-0 rounded-xl cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 <ActorAvatar
                   name={actor.name}

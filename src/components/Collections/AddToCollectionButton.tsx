@@ -5,7 +5,6 @@ import { FolderPlus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { AuthModal } from "@/components/modals/AuthModal";
 import { AddToCollectionModal } from "./AddToCollectionModal";
-import { Tooltip } from "@/components/ui/Tooltip";
 
 interface AddToCollectionButtonProps {
   movie: {
@@ -53,11 +52,10 @@ export const AddToCollectionButton: React.FC<AddToCollectionButtonProps> = ({
 
   return (
     <>
-      <Tooltip content={label || "Thêm phim vào bộ sưu tập cá nhân"} side="top">
-        <button
-          type="button"
-          onClick={handleClick}
-          aria-label={label || "Bộ sưu tập"}
+      <button
+        type="button"
+        onClick={handleClick}
+        aria-label={label || "Bộ sưu tập"}
         className={`inline-flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer active:scale-95 shadow-sm flex-shrink-0 whitespace-nowrap ${
           variant === "player"
             ? "px-2.5 py-1.5 rounded-lg bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium"
@@ -71,8 +69,7 @@ export const AddToCollectionButton: React.FC<AddToCollectionButtonProps> = ({
         />
         <span className="whitespace-nowrap sm:hidden">{mobileLabel || "Sưu tập"}</span>
         <span className="whitespace-nowrap hidden sm:inline">{label || "Bộ sưu tập"}</span>
-        </button>
-      </Tooltip>
+      </button>
 
       {/* Modal danh sách bộ sưu tập */}
       <AddToCollectionModal

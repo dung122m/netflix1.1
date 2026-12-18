@@ -123,7 +123,7 @@ export const ActorAvatar: React.FC<ActorAvatarProps> = ({
         unoptimized={unoptimized}
         sizes={sizes}
         referrerPolicy="no-referrer"
-        className={`object-cover ${imageClassName.includes("object-") ? "" : "object-center"} transition-transform duration-500 ${imageClassName}`}
+        className={`object-cover ${imageClassName.includes("object-") ? "" : "object-center"} transform-gpu transition-transform duration-300 ease-out motion-reduce:transform-none ${imageClassName}`}
         onError={() => setImgError(true)}
       />
     );

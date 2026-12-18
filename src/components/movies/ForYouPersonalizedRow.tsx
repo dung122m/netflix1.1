@@ -11,7 +11,6 @@ import { UserProfile } from "@/types/user";
 import { getWatchHistory } from "@/lib/watchHistory";
 import { normalizeMovie, formatGenreName } from "@/lib/movieMedia";
 import MediaCard from "@/components/browse/MediaCard";
-import { Tooltip } from "@/components/ui/Tooltip";
 import { CarouselContainer } from "@/components/ui/CarouselContainer";
 import { MovieCardSkeleton } from "@/components/ui/MovieCardSkeleton";
 
@@ -547,18 +546,16 @@ function ForYouPersonalizedRowInner({
         subtitle={contextText}
         actions={
           <div className="flex items-center justify-between sm:justify-end gap-2">
-            <Tooltip content="Làm mới danh sách gợi ý" side="top">
-              <button
-                type="button"
-                onClick={handleRefreshClick}
-                disabled={isUpdating}
-                aria-label="Làm mới danh sách gợi ý"
-                className="px-3.5 py-1.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-md disabled:opacity-75"
-              >
+            <button
+              type="button"
+              onClick={handleRefreshClick}
+              disabled={isUpdating}
+              aria-label="Làm mới danh sách gợi ý"
+              className="px-3.5 py-1.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-md disabled:opacity-75"
+            >
               <RefreshCw className={`w-3.5 h-3.5 ${loading || isUpdating ? "animate-spin text-netflix-red" : ""}`} />
               <span>{isUpdating ? "Đang Cập Nhật..." : "Đổi Gợi Ý"}</span>
-              </button>
-            </Tooltip>
+            </button>
           </div>
         }
       />

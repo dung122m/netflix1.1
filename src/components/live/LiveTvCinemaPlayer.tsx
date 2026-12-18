@@ -503,40 +503,33 @@ export function LiveTvCinemaPlayer({
 
         <div className="flex items-center gap-1.5 shrink-0">
           <div className={isFullscreen ? "block" : "lg:hidden"}>
-            <Tooltip
-              content={showChannelRail ? "Đóng danh sách kênh (C)" : "Mở danh sách kênh (C)"}
-              side="top"
-            >
-              <button
-                type="button"
-                onClick={onToggleChannelRail}
-                aria-label={showChannelRail ? "Đóng danh sách kênh" : "Mở danh sách kênh"}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                  showChannelRail
-                    ? "bg-white text-zinc-950"
-                    : "bg-zinc-900 hover:bg-zinc-800 text-zinc-200 hover:text-white"
-                }`}
-              >
-                <Tv className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline">Danh sách kênh</span>
-              </button>
-            </Tooltip>
-          </div>
-          <Tooltip content={copied ? "Đã sao chép" : "Sao chép link stream HLS"} side="top" align="end">
             <button
               type="button"
-              onClick={onCopy}
-              aria-label="Sao chép link stream HLS"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+              onClick={onToggleChannelRail}
+              aria-label={showChannelRail ? "Đóng danh sách kênh" : "Mở danh sách kênh"}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                showChannelRail
+                  ? "bg-white text-zinc-950"
+                  : "bg-zinc-900 hover:bg-zinc-800 text-zinc-200 hover:text-white"
+              }`}
             >
-              {copied ? (
-                <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              ) : (
-                <Copy className="w-3.5 h-3.5 shrink-0" />
-              )}
-              <span className="hidden sm:inline">{copied ? "Đã sao chép" : "Sao chép"}</span>
+              <Tv className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Danh sách kênh</span>
             </button>
-          </Tooltip>
+          </div>
+          <button
+            type="button"
+            onClick={onCopy}
+            aria-label="Sao chép link stream HLS"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+          >
+            {copied ? (
+              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            ) : (
+              <Copy className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span className="hidden sm:inline">{copied ? "Đã sao chép" : "Sao chép"}</span>
+          </button>
         </div>
       </div>
 

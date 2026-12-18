@@ -18,7 +18,6 @@ import {
 import { MovieComment } from "@/types/comment";
 import { MemberWithStats } from "@/types/user";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { Tooltip } from "@/components/ui/Tooltip";
 import { AdminTablePagination, useClientPagination } from "./AdminTablePagination";
 
 export type SortOption = "newest" | "oldest" | "most_liked";
@@ -439,38 +438,31 @@ export const AdminCommentsTab: React.FC<AdminCommentsTabProps> = React.memo(
                     </Link>
 
                     {item.isFlagged && (
-                      <Tooltip content="Gỡ cờ & duyệt bình luận này hợp lệ" side="top">
-                        <button
-                          type="button"
-                          onClick={() => onUnflagComment(item)}
-                          aria-label="Gỡ cờ & duyệt bình luận này hợp lệ"
-                          className="w-full px-3 py-1.5 rounded-lg bg-white/[0.07] hover:bg-emerald-500/20 text-zinc-200 hover:text-emerald-300 transition cursor-pointer text-xs font-medium flex items-center justify-center gap-1.5"
-                        >
-                          <ShieldCheck size={12} />
-                          <span>Gỡ cờ</span>
-                        </button>
-                      </Tooltip>
+                      <button
+                        type="button"
+                        onClick={() => onUnflagComment(item)}
+                        aria-label="Gỡ cờ & duyệt bình luận này hợp lệ"
+                        className="w-full px-3 py-1.5 rounded-lg bg-white/[0.07] hover:bg-emerald-500/20 text-zinc-200 hover:text-emerald-300 transition cursor-pointer text-xs font-medium flex items-center justify-center gap-1.5"
+                      >
+                        <ShieldCheck size={12} />
+                        <span>Gỡ cờ</span>
+                      </button>
                     )}
 
                     {itemUser && (
-                      <Tooltip
-                        content={isUserRestricted ? "Mở lại quyền bình luận" : "Khóa quyền bình luận thành viên"}
-                        side="top"
+                      <button
+                        type="button"
+                        onClick={() => onToggleUserCommentBan(itemUser)}
+                        aria-label={isUserRestricted ? "Mở lại quyền bình luận" : "Khóa quyền bình luận thành viên"}
+                        className={`w-full px-3 py-1.5 rounded-lg transition cursor-pointer text-xs font-medium flex items-center justify-center gap-1.5 ${
+                          isUserRestricted
+                            ? "bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300"
+                            : "bg-white/[0.07] hover:bg-white/[0.14] text-zinc-300 hover:text-amber-300"
+                        }`}
                       >
-                        <button
-                          type="button"
-                          onClick={() => onToggleUserCommentBan(itemUser)}
-                          aria-label={isUserRestricted ? "Mở lại quyền bình luận" : "Khóa quyền bình luận thành viên"}
-                          className={`w-full px-3 py-1.5 rounded-lg transition cursor-pointer text-xs font-medium flex items-center justify-center gap-1.5 ${
-                            isUserRestricted
-                              ? "bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300"
-                              : "bg-white/[0.07] hover:bg-white/[0.14] text-zinc-300 hover:text-amber-300"
-                          }`}
-                        >
-                          {isUserRestricted ? <ShieldCheck size={12} /> : <Ban size={12} />}
-                          <span>{isUserRestricted ? "Mở cmt" : "Khóa cmt"}</span>
-                        </button>
-                      </Tooltip>
+                        {isUserRestricted ? <ShieldCheck size={12} /> : <Ban size={12} />}
+                        <span>{isUserRestricted ? "Mở cmt" : "Khóa cmt"}</span>
+                      </button>
                     )}
 
                     <button

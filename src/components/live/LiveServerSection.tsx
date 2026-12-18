@@ -120,31 +120,26 @@ export function LiveServerSection({
 
         <div className="flex items-center gap-1 flex-shrink-0">
           {availableServers.length > 1 && (
-            <Tooltip
-              content={isGridView ? "Thu gọn dạng hàng" : "Mở rộng dạng lưới"}
-              side="top"
+            <button
+              type="button"
+              onClick={() => setIsGridView((prev) => !prev)}
+              className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+              aria-label={
+                isGridView ? "Thu gọn dạng hàng" : "Mở rộng dạng lưới"
+              }
             >
-              <button
-                type="button"
-                onClick={() => setIsGridView((prev) => !prev)}
-                className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-                aria-label={
-                  isGridView ? "Thu gọn dạng hàng" : "Mở rộng dạng lưới"
-                }
-              >
-                {isGridView ? (
-                  <>
-                    <ChevronUp className="w-3.5 h-3.5" />
-                    <span>Dạng hàng</span>
-                  </>
-                ) : (
-                  <>
-                    <LayoutGrid className="w-3.5 h-3.5" />
-                    <span>Dạng lưới</span>
-                  </>
-                )}
-              </button>
-            </Tooltip>
+              {isGridView ? (
+                <>
+                  <ChevronUp className="w-3.5 h-3.5" />
+                  <span>Dạng hàng</span>
+                </>
+              ) : (
+                <>
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  <span>Dạng lưới</span>
+                </>
+              )}
+            </button>
           )}
 
           {!isGridView && availableServers.length > 3 && (
@@ -174,32 +169,26 @@ export function LiveServerSection({
             </div>
           )}
 
-          <Tooltip
-            content="Sao chép link stream trực tiếp"
-            side="top"
-            align="end"
+          <button
+            type="button"
+            onClick={onCopyStream}
+            aria-label="Sao chép link stream trực tiếp"
+            className="h-8 px-2.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium"
           >
-            <button
-              type="button"
-              onClick={onCopyStream}
-              aria-label="Sao chép link stream trực tiếp"
-              className="h-8 px-2.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium"
-            >
-              {copied ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="text-emerald-400 hidden sm:inline">
-                    Đã chép
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Sao chép</span>
-                </>
-              )}
-            </button>
-          </Tooltip>
+            {copied ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="text-emerald-400 hidden sm:inline">
+                  Đã chép
+                </span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Sao chép</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
 
