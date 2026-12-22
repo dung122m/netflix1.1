@@ -57,25 +57,25 @@ const TAB_CONFIG: Record<
   }
 > = {
   week: {
-    title: "Thịnh hành",
-    subtitle: "Nguồn TMDB",
+    title: "Top TMDB",
+    subtitle: "Toàn cầu",
     badge: "TMDB Quốc Tế • Thịnh Hành Tuần",
     icon: Flame,
     badgeClass: "text-netflix-red bg-netflix-red/10 ",
     gradientClass: "from-netflix-red to-netflix-red/70 shadow-black/50",
   },
   month: {
-    title: "Nổi bật",
-    subtitle: "Nguồn TMDB",
+    title: "Top TMDB",
+    subtitle: "Toàn cầu",
     badge: "TMDB Quốc Tế • Nổi Bật Tháng",
     icon: Calendar,
     badgeClass: "text-amber-400 bg-amber-500/10 ",
     gradientClass: "from-amber-500 to-orange-600 shadow-black/50",
   },
   top_rated: {
-    title: "Đánh giá cao",
-    subtitle: "IMDb Top 250",
-    badge: "IMDb Top 250 • Kiệt Tác Điện Ảnh",
+    title: "Top TMDB",
+    subtitle: "Toàn cầu",
+    badge: "TMDB Quốc Tế • Đánh Giá Cao",
     icon: Crown,
     badgeClass: "text-yellow-400 bg-yellow-500/10 border-yellow-500/20",
     gradientClass: "from-amber-400 to-yellow-600 shadow-black/50",
@@ -314,7 +314,7 @@ function TmdbTopTrendingInner({
           tabs={[
             { id: "week", label: "Tuần này" },
             { id: "month", label: "Tháng này" },
-            { id: "top_rated", label: "Mọi thời đại" },
+            { id: "top_rated", label: "Đánh giá cao" },
           ]}
         />
       }
