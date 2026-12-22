@@ -57,24 +57,24 @@ const TAB_CONFIG: Record<
   }
 > = {
   week: {
-    title: "Thịnh hành tuần này",
-    subtitle: "Theo bảng xếp hạng toàn cầu của TMDB",
+    title: "Thịnh hành",
+    subtitle: "Nguồn TMDB",
     badge: "TMDB Quốc Tế • Thịnh Hành Tuần",
     icon: Flame,
     badgeClass: "text-netflix-red bg-netflix-red/10 ",
     gradientClass: "from-netflix-red to-netflix-red/70 shadow-black/50",
   },
   month: {
-    title: "Nổi bật trong tháng",
-    subtitle: "Theo mức độ quan tâm của khán giả quốc tế",
+    title: "Nổi bật",
+    subtitle: "Nguồn TMDB",
     badge: "TMDB Quốc Tế • Nổi Bật Tháng",
     icon: Calendar,
     badgeClass: "text-amber-400 bg-amber-500/10 ",
     gradientClass: "from-amber-500 to-orange-600 shadow-black/50",
   },
   top_rated: {
-    title: "Phim được đánh giá cao",
-    subtitle: "Từ danh sách IMDb Top 250",
+    title: "Đánh giá cao",
+    subtitle: "IMDb Top 250",
     badge: "IMDb Top 250 • Kiệt Tác Điện Ảnh",
     icon: Crown,
     badgeClass: "text-yellow-400 bg-yellow-500/10 border-yellow-500/20",

@@ -19,12 +19,12 @@ const LOCAL_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 giờ
 
 const TAB_CONFIG: Record<NetflixRegion, { title: string; subtitle: string }> = {
   vn: {
-    title: "Top Netflix tuần này",
-    subtitle: "Các phim thuộc Top Netflix Việt Nam có sẵn trên Nanaflix",
+    title: "Top Netflix",
+    subtitle: "Việt Nam",
   },
   global: {
-    title: "Top Netflix tuần này",
-    subtitle: "Các phim thuộc Top Netflix Toàn cầu có sẵn trên Nanaflix",
+    title: "Top Netflix",
+    subtitle: "Toàn cầu",
   },
 };
 

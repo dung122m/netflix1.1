@@ -199,6 +199,7 @@ function CommunityTopTrendingInner({
   return (
     <RankedCarouselSection
       title="Xem nhiều nhất"
+      subtitle="Trên Nanaflix"
       theme="red"
       ariaLabel="Bảng xếp hạng cộng đồng"
       resetTrigger={timeframe}
