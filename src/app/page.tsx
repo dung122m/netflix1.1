@@ -6,6 +6,8 @@ import { getTmdbRankedMovies, getTmdbBackdropUrl } from "@/services/tmdbService"
 import { getTopTrendingCommunitySupabase } from "@/services/communityWatchService";
 import { CuratedMovieSection } from "@/components/movies/CuratedMovieSection";
 import { TmdbTopTrending, type TmdbTrendingMovieItem } from "@/components/movies/TmdbTopTrending";
+import { NetflixTopTrending } from "@/components/movies/NetflixTopTrending";
+import { getNetflixTop10 } from "@/services/netflix/netflixTop10Service";
 import { CommunityTopTrending } from "@/components/movies/CommunityTopTrending";
 import { ForYouPersonalizedRow } from "@/components/movies/ForYouPersonalizedRow";
 import { generateForYouRecommendations } from "@/services/movies/forYouService";
@@ -306,7 +308,7 @@ function selectFeaturedMovies(pool: AnyMovie[], count: number = 7): AnyMovie[] {
 // ==========================================
 export default async function HomePage() {
   // TRANG CHỦ THUẦN TÚY (LANDING PAGE) — giới hạn timeout SSR để không bao giờ kẹt loading.tsx
-  const [response, weekTrending, communityTrending, forYouInitialResult] = await Promise.all([
+  const [response, weekTrending, communityTrending, forYouInitialResult, netflixVnSnapshot] = await Promise.all([
     movieApi.getMovies({
       page: 1,
       limit: 24,
@@ -325,6 +327,10 @@ export default async function HomePage() {
     Promise.race([
       generateForYouRecommendations({ refreshSeed: 0 }).catch(() => null),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+    ]),
+    Promise.race([
+      getNetflixTop10("vn").catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
     ]),
   ]);
 
@@ -416,9 +422,12 @@ export default async function HomePage() {
             />
           </div>
 
-          {/* 6. BẢNG XẾP HẠNG PHIM THỊNH HÀNH & TOP 10 CỘNG ĐỒNG */}
+          {/* 6. BẢNG XẾP HẠNG PHIM THỊNH HÀNH, TOP NETFLIX & TOP 10 CỘNG ĐỒNG */}
           <div className="cv-auto-section">
             <TmdbTopTrending initialItems={compactTrendingWeek} />
+          </div>
+          <div className="cv-auto-section">
+            <NetflixTopTrending initialSnapshot={netflixVnSnapshot} />
           </div>
           <div className="cv-auto-section">
             <CommunityTopTrending initialItems={communityTrending} />
