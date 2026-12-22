@@ -38,28 +38,13 @@ const HTML_ENTITY_MAP: Record<string, string> = {
   "&#174;": "®",
 };
 
-/**
- * Giải mã HTML Entities và lọc sạch thẻ HTML, ký tự rác
- */
-export function cleanHtmlText(rawText: string | null | undefined): string {
-  if (!rawText) return "";
-  let str = String(rawText);
+const HTML_ENTITY_REGEX = new RegExp(Object.keys(HTML_ENTITY_MAP).join("|"), "gi");
 
-  // 1. Loại bỏ các thẻ HTML (<p>, <br>, <em>, <span>, <div>, <b>, <i>, <a>...)
-  str = str.replace(/<[^>]*>/g, " ");
+function decodeHtmlEntities(input: string): string {
+  let str = input
+    .replace(/&nbsp;\s*-\s*&nbsp;/gi, " - ")
+    .replace(HTML_ENTITY_REGEX, (match) => HTML_ENTITY_MAP[match.toLowerCase()] ?? match);
 
-  // 2. Xử lý trường hợp dính liền như &nbsp;-&nbsp; hoặc &nbsp;
-  str = str.replace(/&nbsp;\s*-\s*&nbsp;/gi, " - ");
-  str = str.replace(/&nbsp;/gi, " ");
-
-  // 3. Giải mã các Named Entities phổ biến
-  for (const [entity, replacement] of Object.entries(HTML_ENTITY_MAP)) {
-    if (str.includes(entity) || str.toLowerCase().includes(entity)) {
-      str = str.replace(new RegExp(entity, "gi"), replacement);
-    }
-  }
-
-  // 4. Giải mã các mã số thập phân &#123; và hex &#x7b;
   str = str.replace(/&#(\d+);/g, (_, dec) => {
     try {
       const code = parseInt(dec, 10);
@@ -78,10 +63,33 @@ export function cleanHtmlText(rawText: string | null | undefined): string {
     }
   });
 
-  // 5. Thay thế ký tự non-breaking space Unicode (\u00A0, \u200B...) thành khoảng trắng thông thường
+  return str;
+}
+
+/**
+ * Giải mã HTML Entities và lọc sạch thẻ HTML (kể cả thẻ bị encode dạng &lt;p&gt; hoặc double-encoded)
+ */
+export function cleanHtmlText(rawText: string | null | undefined): string {
+  if (!rawText) return "";
+  let str = String(rawText);
+
+  // Chạy 2 vòng (strip HTML -> decode entities -> strip HTML) để triệt tiêu cả thẻ bọc &lt;p&gt; lẫn double-encoded &amp;lt;p&amp;gt;
+  for (let pass = 0; pass < 2; pass++) {
+    str = str
+      .replace(/<\/?[a-zA-Z!?][^>]*>/g, " ")
+      .replace(/<\/?[a-zA-Z!?][^>]*$/g, "");
+    str = decodeHtmlEntities(str);
+  }
+
+  // Lọc thẻ HTML lần cuối sau khi giải mã xong ở vòng cuối
+  str = str
+    .replace(/<\/?[a-zA-Z!?][^>]*>/g, " ")
+    .replace(/<\/?[a-zA-Z!?][^>]*$/g, "");
+
+  // Thay thế ký tự non-breaking space Unicode (\u00A0, \u200B...) thành khoảng trắng thông thường
   str = str.replace(/[\u00A0\u1680\u180E\u2000-\u200B\u202F\u205F\u3000\uFEFF]/g, " ");
 
-  // 6. Chuẩn hóa khoảng trắng & dấu ngắt câu
+  // Chuẩn hóa khoảng trắng & dấu ngắt câu
   str = str
     .replace(/\s+/g, " ")
     .replace(/\s*-\s*/g, " - ")

@@ -83,7 +83,7 @@ export function SegmentedTabs<T extends string = string>({
             aria-selected={isActive}
             disabled={tab.disabled}
             onClick={() => onChange(tab.id)}
-            className={`flex-none shrink-0 flex items-center gap-1.5 sm:gap-2 transition-all duration-200 cursor-pointer whitespace-nowrap active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-netflix-red select-none ${sizeStyle} ${buttonStyle} ${
+            className={`flex-none shrink-0 flex items-center gap-1.5 sm:gap-2 transition-all duration-200 cursor-pointer whitespace-nowrap active:scale-95 outline-none select-none ${sizeStyle} ${buttonStyle} ${
               tab.disabled ? "opacity-40 cursor-not-allowed pointer-events-none" : ""
             }`}
           >

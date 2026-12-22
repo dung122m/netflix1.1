@@ -172,7 +172,7 @@ export function MyListHistoryTab({
             type="button"
             onClick={() => handleSortChange("recent")}
             aria-pressed={sortOrder === "recent"}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-lg text-xs transition-colors cursor-pointer whitespace-nowrap active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-netflix-red ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-lg text-xs transition-colors cursor-pointer whitespace-nowrap active:scale-95 outline-none ${
               sortOrder === "recent"
                 ? "bg-white/[0.12] text-white font-semibold"
                 : "text-zinc-400 hover:text-white hover:bg-white/[0.04] font-medium"
@@ -185,7 +185,7 @@ export function MyListHistoryTab({
             type="button"
             onClick={() => handleSortChange("oldest")}
             aria-pressed={sortOrder === "oldest"}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-lg text-xs transition-colors cursor-pointer whitespace-nowrap active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-netflix-red ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-lg text-xs transition-colors cursor-pointer whitespace-nowrap active:scale-95 outline-none ${
               sortOrder === "oldest"
                 ? "bg-white/[0.12] text-white font-semibold"
                 : "text-zinc-400 hover:text-white hover:bg-white/[0.04] font-medium"

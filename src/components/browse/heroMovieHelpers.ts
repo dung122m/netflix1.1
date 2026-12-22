@@ -153,9 +153,10 @@ export function computeHeroMovieMeta(
     return `${raw} phút`;
   })();
 
-  const activeHeroSynopsis = currentSlug
+  const activeHeroSynopsisRaw = currentSlug
     ? synopsisMap[currentSlug] || clientSynopsisCache.get(currentSlug) || ""
     : "";
+  const activeHeroSynopsis = cleanHtmlText(activeHeroSynopsisRaw);
 
   const hasRealSynopsis = Boolean(
     (activeHeroSynopsis &&

@@ -49,7 +49,7 @@ export function MovieSynopsis({ synopsis: rawSynopsis, originName: _originName }
           onClick={() => setExpanded(!expanded)}
           aria-expanded={expanded}
           aria-controls="movie-synopsis-text"
-          className="mt-3 inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 min-h-[36px] sm:min-h-[38px] rounded-full bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-medium text-zinc-300 hover:text-white transition-all cursor-pointer active:scale-95 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-netflix-red/60"
+          className="mt-3 inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 min-h-[36px] sm:min-h-[38px] rounded-full bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-medium text-zinc-300 hover:text-white transition-all cursor-pointer active:scale-95 shadow-sm outline-none"
         >
           <span>{expanded ? "Thu gọn" : "Xem thêm"}</span>
           {expanded ? (

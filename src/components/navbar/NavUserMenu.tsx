@@ -143,7 +143,7 @@ export const NavUserMenu: React.FC<NavUserMenuProps> = React.memo(function NavUs
           type="button"
           onClick={() => setShowUserDropdown(!showUserDropdown)}
           aria-label={effectiveDisplayName || effectiveEmail || "Tài khoản"}
-          className="group flex items-center gap-1.5 py-1 px-1 rounded-full hover:bg-white/[0.06] transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+          className="group flex items-center gap-1.5 py-1 px-1 rounded-full hover:bg-white/[0.06] transition-colors cursor-pointer outline-none"
         >
           <UserAvatar
             src={effectiveAvatar || undefined}

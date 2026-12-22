@@ -133,7 +133,7 @@ const PaginationControlInner: React.FC<PaginationControlProps> = ({
           type="button"
           onClick={(e) => handlePageClick(e, prevPage)}
           disabled={safeCurrentPage <= 1}
-          className={`px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm rounded-xl font-semibold transition touch-target min-h-[40px] flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black focus-visible:scale-105 ${
+          className={`px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm rounded-xl font-semibold transition touch-target min-h-[40px] flex items-center justify-center outline-none ${
             safeCurrentPage <= 1
               ? "bg-zinc-900 text-zinc-600 pointer-events-none opacity-50 cursor-not-allowed"
               : "bg-zinc-800 text-white hover:bg-zinc-700 active:scale-95 cursor-pointer"
@@ -148,7 +148,7 @@ const PaginationControlInner: React.FC<PaginationControlProps> = ({
           onClick={(e) => handlePageClick(e, prevPage)}
           prefetch={false}
           tabIndex={safeCurrentPage <= 1 ? -1 : 0}
-          className={`px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm rounded-xl font-semibold transition touch-target min-h-[40px] flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black focus-visible:scale-105 cursor-pointer ${
+          className={`px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm rounded-xl font-semibold transition touch-target min-h-[40px] flex items-center justify-center outline-none cursor-pointer ${
             safeCurrentPage <= 1
               ? "bg-zinc-900 text-zinc-600 pointer-events-none cursor-not-allowed opacity-50"
               : "bg-zinc-800 text-white hover:bg-zinc-700 active:scale-95"
@@ -180,7 +180,7 @@ const PaginationControlInner: React.FC<PaginationControlProps> = ({
                 key={index}
                 type="button"
                 onClick={(e) => handlePageClick(e, pageNum)}
-                className={`w-9 h-9 sm:w-10 sm:h-10 text-xs sm:text-sm flex items-center justify-center rounded-lg font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black focus-visible:scale-110 cursor-pointer ${
+                className={`w-9 h-9 sm:w-10 sm:h-10 text-xs sm:text-sm flex items-center justify-center rounded-lg font-semibold transition-all outline-none cursor-pointer ${
                   isActive
                     ? "bg-white text-zinc-950 font-bold"
                     : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-white"
@@ -197,7 +197,7 @@ const PaginationControlInner: React.FC<PaginationControlProps> = ({
               href={buildPageUrl(pageNum)}
               onClick={(e) => handlePageClick(e, pageNum)}
               prefetch={false}
-              className={`w-9 h-9 sm:w-10 sm:h-10 text-xs sm:text-sm flex items-center justify-center rounded-lg font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black focus-visible:scale-110 cursor-pointer ${
+              className={`w-9 h-9 sm:w-10 sm:h-10 text-xs sm:text-sm flex items-center justify-center rounded-lg font-semibold transition-all outline-none cursor-pointer ${
                 isActive
                   ? "bg-white text-zinc-950 font-bold"
                   : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-white"
@@ -274,7 +274,7 @@ const PaginationControlInner: React.FC<PaginationControlProps> = ({
           type="button"
           onClick={(e) => handlePageClick(e, nextPage)}
           disabled={safeCurrentPage >= safeTotalPages}
-          className={`px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm rounded-xl font-semibold transition touch-target min-h-[40px] flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black focus-visible:scale-105 ${
+          className={`px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm rounded-xl font-semibold transition touch-target min-h-[40px] flex items-center justify-center outline-none ${
             safeCurrentPage >= safeTotalPages
               ? "bg-zinc-900 text-zinc-600 pointer-events-none opacity-50 cursor-not-allowed"
               : "bg-zinc-800 text-white hover:bg-zinc-700 active:scale-95 cursor-pointer"
@@ -289,7 +289,7 @@ const PaginationControlInner: React.FC<PaginationControlProps> = ({
           onClick={(e) => handlePageClick(e, nextPage)}
           prefetch={false}
           tabIndex={safeCurrentPage >= safeTotalPages ? -1 : 0}
-          className={`px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm rounded-xl font-semibold transition touch-target min-h-[40px] flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black focus-visible:scale-105 cursor-pointer ${
+          className={`px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm rounded-xl font-semibold transition touch-target min-h-[40px] flex items-center justify-center outline-none cursor-pointer ${
             safeCurrentPage >= safeTotalPages
               ? "bg-zinc-900 text-zinc-600 pointer-events-none cursor-not-allowed opacity-50"
               : "bg-zinc-800 text-white hover:bg-zinc-700 active:scale-95"

@@ -5,6 +5,7 @@ import {
   clientSynopsisCache,
   fetchMovieSynopsisShared,
 } from "@/services/synopsisService";
+import { cleanHtmlText } from "@/lib/cleanHtml";
 import {
   extractYoutubeId,
   getYoutubeTrailerEmbedUrl,
@@ -210,10 +211,12 @@ export function useHeroTrailerPlayer({
     if (clientSynopsisCache.has(currentSlug)) return;
 
     const currentMovie = slides[index];
-    const initialDesc = currentMovie?.content || currentMovie?.description || "";
+    const initialDesc = cleanHtmlText(
+      currentMovie?.content || currentMovie?.description || "",
+    );
     if (
       initialDesc &&
-      initialDesc.trim().length > 10 &&
+      initialDesc.length > 10 &&
       !initialDesc.startsWith("Tên gốc:")
     ) {
       clientSynopsisCache.set(currentSlug, initialDesc);
@@ -224,9 +227,10 @@ export function useHeroTrailerPlayer({
     fetchMovieSynopsisShared(currentSlug)
       .then((data) => {
         if (isCancelled) return;
-        if (data?.content) {
-          clientSynopsisCache.set(currentSlug, data.content);
-          setSynopsisMap((prev) => ({ ...prev, [currentSlug]: data.content }));
+        const cleanedContent = cleanHtmlText(data?.content);
+        if (cleanedContent) {
+          clientSynopsisCache.set(currentSlug, cleanedContent);
+          setSynopsisMap((prev) => ({ ...prev, [currentSlug]: cleanedContent }));
         }
         if (data?.trailer_url) {
           trailerUrlMapRef.current[currentSlug] = data.trailer_url;

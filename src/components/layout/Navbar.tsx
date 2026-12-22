@@ -142,7 +142,10 @@ const NavbarInner: React.FC = () => {
         <div className="flex items-center gap-4 sm:gap-7 lg:gap-8 flex-shrink-0 min-w-0">
           <Link
             href="/"
-            className="flex items-center group flex-shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black rounded-lg"
+            onClick={(e) => {
+              if (e.detail > 0) e.currentTarget.blur();
+            }}
+            className="flex items-center group flex-shrink-0 outline-none rounded-lg"
             aria-label="Nanaflix - Trang Chủ"
           >
             <NanaflixBrandLogo />
@@ -157,7 +160,10 @@ const NavbarInner: React.FC = () => {
                   key={link.name}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`transition-colors py-1 flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black rounded-md ${
+                  onClick={(e) => {
+                    if (e.detail > 0) e.currentTarget.blur();
+                  }}
+                  className={`transition-colors py-1 flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 outline-none rounded-md ${
                     active
                       ? "text-white font-bold light-nav-active"
                       : "text-zinc-300 hover:text-white font-semibold"

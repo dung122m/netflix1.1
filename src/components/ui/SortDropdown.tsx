@@ -144,7 +144,7 @@ export function SortDropdown<T extends string = string>({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={`${labelPrefix}: ${selectedOption?.label || "Mặc định"}`}
-        className={`inline-flex items-center gap-2 transition-all duration-150 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:ring-offset-2 focus-visible:ring-offset-black ${sizeButtonClasses} ${
+        className={`inline-flex items-center gap-2 transition-all duration-150 cursor-pointer select-none outline-none ${sizeButtonClasses} ${
           isCustomSort
             ? "bg-zinc-800 text-white font-bold"
             : isOpen

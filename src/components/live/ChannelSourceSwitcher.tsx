@@ -116,9 +116,7 @@ export const ChannelSourceSwitcher: React.FC<ChannelSourceSwitcherProps> = ({
         aria-label={listTitle}
         aria-expanded={isListOpen}
         aria-haspopup="listbox"
-        className={`h-8 sm:h-9 px-2.5 sm:px-3 rounded-full inline-flex items-center gap-1 sm:gap-1.5 text-xs sm:text-[13px] font-medium leading-none backdrop-blur-sm transition cursor-pointer shrink-0 select-none outline-none focus-visible:ring-2 touch-manipulation ${
-          isChannel ? "focus-visible:ring-netflix-red" : "focus-visible:ring-white/40"
-        } ${
+        className={`h-8 sm:h-9 px-2.5 sm:px-3 rounded-full inline-flex items-center gap-1 sm:gap-1.5 text-xs sm:text-[13px] font-medium leading-none backdrop-blur-sm transition cursor-pointer shrink-0 select-none outline-none touch-manipulation ${
           isListOpen
             ? isChannel
               ? "bg-netflix-red/85 text-white"

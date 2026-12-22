@@ -1760,10 +1760,10 @@ export function pruneMovieForClient<T extends Record<string, any>>(movie: T, inc
     pruned.backdropPath = movie.backdropPath;
     pruned.isTrending = movie.isTrending;
     if (typeof movie.content === "string" && movie.content) {
-      pruned.content = movie.content.slice(0, 420);
+      pruned.content = cleanHtmlText(movie.content).slice(0, 420);
     }
     if (typeof movie.description === "string" && movie.description) {
-      pruned.description = movie.description.slice(0, 420);
+      pruned.description = cleanHtmlText(movie.description).slice(0, 420);
     }
   }
 

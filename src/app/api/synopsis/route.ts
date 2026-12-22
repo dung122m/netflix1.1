@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
   }
 
   // 1.2 Kiểm tra L2 Upstash Redis Cache (1 GET)
-  const kvKey = `movie:synopsis:v1:${slug}`;
+  const kvKey = `movie:synopsis:v2:${slug}`;
   try {
     const redisCached = await cacheService.get<SynopsisDetailPayload>(kvKey);
     if (redisCached) {

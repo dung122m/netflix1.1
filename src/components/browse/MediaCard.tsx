@@ -444,7 +444,7 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
                   onClick={handleToggleList}
                   title={inList ? "Bỏ khỏi Yêu thích" : "Lưu vào Yêu thích"}
                   aria-label={inList ? `Bỏ lưu phim ${title} khỏi Yêu thích` : `Lưu phim ${title} vào Yêu thích`}
-                  className={`w-7 h-7 rounded-full flex items-center justify-center transition-transform transition-colors duration-150 hover:scale-110 active:scale-95 cursor-pointer shadow-md shadow-black/50 outline-none focus-visible:ring-2 focus-visible:ring-netflix-red ${
+                  className={`w-7 h-7 rounded-full flex items-center justify-center transition-transform transition-colors duration-150 hover:scale-110 active:scale-95 cursor-pointer shadow-md shadow-black/50 outline-none ${
                     inList
                       ? "bg-netflix-red text-white hover:brightness-110"
                       : "bg-black/85 hover:bg-netflix-red hover:text-white text-white"

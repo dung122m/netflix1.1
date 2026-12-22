@@ -60,7 +60,7 @@ export function MyListActorsTab({ actors, onRemove }: MyListActorsTabProps) {
                   href={actorHref}
                   prefetch={false}
                   aria-label={`Xem hồ sơ và tuyển tập phim của ${actor.name}`}
-                  className="absolute inset-0 z-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-netflix-red rounded-2xl"
+                  className="absolute inset-0 z-0 outline-none rounded-2xl"
                 >
                   <ActorAvatar
                     name={actor.name}

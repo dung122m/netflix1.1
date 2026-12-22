@@ -431,7 +431,7 @@ export function LiveTvChannelBrowser({
                 <button
                   type="button"
                   onClick={onToggleOnlyFhd}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-netflix-red focus-visible:outline-none ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer whitespace-nowrap outline-none ${
                     onlyFhd
                       ? "bg-emerald-600 text-white shadow-md shadow-black/50"
                       : "bg-zinc-900/90 text-zinc-300 hover:bg-zinc-800 hover:text-white"

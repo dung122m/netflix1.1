@@ -189,7 +189,7 @@ export const NavSearchBar: React.FC<NavSearchBarProps> = React.memo(
                       : "Đóng thanh tìm kiếm"
                     : "Mở thanh tìm kiếm"
                 }
-                className="w-9 h-9 flex items-center justify-center text-zinc-300 hover:text-white transition-colors shrink-0 cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-netflix-red"
+                className="w-9 h-9 flex items-center justify-center text-zinc-300 hover:text-white transition-colors shrink-0 cursor-pointer rounded-full outline-none"
               >
                 <Search size={17} />
               </button>
