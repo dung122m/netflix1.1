@@ -4,7 +4,11 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { useWatchController } from "@/components/cinema/WatchController";
-import { getWatchProgress } from "@/lib/watchHistory";
+import {
+  findEpisodeProgressEntry,
+  getMovieEpisodesProgress,
+  getWatchProgress,
+} from "@/lib/watchHistory";
 import { formatEpisodeName } from "@/lib/formatEpisode";
 import { useAuth } from "@/context/AuthContext";
 import { updatePlayerSettings } from "@/services/userService";
@@ -257,10 +261,27 @@ export const CinemaPlayer: React.FC<CinemaPlayerProps> = ({
       }
     }
     const currentMovieSlug = watchContext?.movieSlug || propMovieSlug;
-    const savedProgress =
-      currentMovieSlug && activeEpisodeSlug
-        ? getWatchProgress(currentMovieSlug, activeEpisodeSlug)
-        : 0;
+    if (!currentMovieSlug || !activeEpisodeSlug) return 0;
+
+    // Nếu tập này đã xem xong (isCompleted hoặc >= 95%), phát lại từ đầu 0:00 thay vì tua tới credit cuối
+    const epEntry = findEpisodeProgressEntry(
+      getMovieEpisodesProgress(currentMovieSlug),
+      activeEpisodeSlug
+    );
+    if (epEntry) {
+      const hasValidDur =
+        typeof epEntry.durationSeconds === "number" &&
+        Number.isFinite(epEntry.durationSeconds) &&
+        epEntry.durationSeconds > 0;
+      if (
+        epEntry.isCompleted ||
+        (hasValidDur && epEntry.progressSeconds / epEntry.durationSeconds! >= 0.95)
+      ) {
+        return 0;
+      }
+    }
+
+    const savedProgress = getWatchProgress(currentMovieSlug, activeEpisodeSlug);
     return savedProgress > 3 ? savedProgress : 0;
   }, [
     initialTime,

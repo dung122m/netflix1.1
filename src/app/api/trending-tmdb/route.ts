@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTmdbRankedMovies, TmdbRankType } from "@/services/tmdbService";
-import { cacheService } from "@/lib/cache";
 import { movieApi } from "@/services/movies/service";
 import { buildEdgeCacheHeaders } from "@/lib/cacheHeaders";
 import {
@@ -39,20 +38,8 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  // 1.5 Kiểm tra L2 Upstash Redis Cache (1 GET, chia sẻ giữa các Vercel instance)
-  const redisTrendingKey = `tmdb:trending:${cacheKey}`;
   try {
-    const redisCached = await cacheService.get<Record<string, unknown>>(redisTrendingKey);
-    if (redisCached) {
-      SERVER_CACHE.set(cacheKey, { data: redisCached, expireAt: Date.now() + CACHE_TTL });
-      return NextResponse.json(redisCached, {
-        headers: edgeHeaders,
-      });
-    }
-  } catch {}
-
-  try {
-    // 2. Lấy dữ liệu phim từ TMDB Ranking / IMDb Top 250 và đối chiếu catalog Nanaflix
+    // 2. Lấy dữ liệu phim từ TMDB Ranking (đã tự cache L1 RAM + Redis DB 3 tại tmdb:ranked_movies:*)
     let items = await getTmdbRankedMovies(type, limit);
 
     // Fallback: Nếu không có dữ liệu (local dev bị chặn TMDB hoặc timeout), lấy danh sách phim hot để luôn có dữ liệu
@@ -76,7 +63,6 @@ export async function GET(req: NextRequest) {
         items,
       };
       SERVER_CACHE.set(cacheKey, { data: responseData, expireAt: Date.now() + CACHE_TTL });
-      cacheService.set(redisTrendingKey, responseData, 6 * 3600).catch(() => {});
       return NextResponse.json(responseData, {
         headers: edgeHeaders,
       });

@@ -97,7 +97,7 @@ export async function GET(req: NextRequest) {
           );
         }
 
-        await cacheService.set(`comments:movie:${movieSlug}`, mapped, 60).catch(() => false);
+        await cacheService.set(`comments:movie:${movieSlug}`, mapped, 300).catch(() => false);
 
         return NextResponse.json(
           { success: true, items: mapped },
@@ -128,7 +128,7 @@ export async function GET(req: NextRequest) {
           );
           return sortComments(mapped);
         },
-        180
+        300
       );
 
       return NextResponse.json(

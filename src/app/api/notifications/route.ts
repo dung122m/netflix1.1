@@ -85,31 +85,40 @@ export async function GET(req: NextRequest) {
         }
       } catch {}
 
-      // Bổ sung các phim chưa tìm thấy qua cacheService / movieApi
-      const missingSlugs = movieSlugs.filter((s) => !movieTitleMap.has(s));
+      // Bổ sung các phim chưa tìm thấy qua 1 lệnh MGET gom nhóm trên Redis/L1 rồi fallback movieApi
+      const missingSlugs = movieSlugs.filter((s) => !movieTitleMap.has(s)).slice(0, 10);
       if (missingSlugs.length > 0) {
-        await Promise.allSettled(
-          missingSlugs.slice(0, 10).map(async (slug) => {
-            try {
-              // 1. Kiểm tra cache Redis/L1 trước (0ms)
-              const cachedTitle = await cacheService.get<string>(`movie:title:${slug}`);
-              if (cachedTitle) {
-                movieTitleMap.set(slug, cachedTitle);
-                return;
-              }
-              // 2. Fallback gọi movieApi với timeout 1.5s và lưu cache 7 ngày
-              const detail = await Promise.race([
-                movieApi.getMovieDetail(slug),
-                new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
-              ]);
-              const name = detail?.movie?.name || detail?.movie?.title;
-              if (name) {
-                movieTitleMap.set(slug, name);
-                await cacheService.set(`movie:title:${slug}`, name, 86400 * 7).catch(() => false);
-              }
-            } catch {}
-          })
-        );
+        const titleKeys = missingSlugs.map((slug) => `movie:title:${slug}`);
+        const cachedTitles = await cacheService.mget<string>(titleKeys).catch(() => missingSlugs.map(() => null));
+        const uncachedSlugs: string[] = [];
+
+        for (let i = 0; i < missingSlugs.length; i++) {
+          const slug = missingSlugs[i];
+          const cachedTitle = cachedTitles[i];
+          if (cachedTitle) {
+            movieTitleMap.set(slug, cachedTitle);
+          } else {
+            uncachedSlugs.push(slug);
+          }
+        }
+
+        if (uncachedSlugs.length > 0) {
+          await Promise.allSettled(
+            uncachedSlugs.map(async (slug) => {
+              try {
+                const detail = await Promise.race([
+                  movieApi.getMovieDetail(slug),
+                  new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+                ]);
+                const name = detail?.movie?.name || detail?.movie?.title;
+                if (name) {
+                  movieTitleMap.set(slug, name);
+                  await cacheService.set(`movie:title:${slug}`, name, 86400 * 7).catch(() => false);
+                }
+              } catch {}
+            })
+          );
+        }
       }
     }
 
