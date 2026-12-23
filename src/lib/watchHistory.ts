@@ -19,6 +19,99 @@ export function registerWatchHistorySyncHandler(handler: WatchHistorySyncHandler
   syncHandler = handler;
 }
 
+export interface CompactEpisodeProgress {
+  p: number; // progressSeconds
+  d?: number; // durationSeconds
+  u: number; // updatedAt (epoch ms)
+}
+
+export type CompactEpisodeProgressMap = Record<string, CompactEpisodeProgress>;
+
+export const MAX_CLOUD_EPISODE_PROGRESS_PER_MOVIE = 200;
+
+export function parseCompactEpisodeProgressMap(raw: unknown): CompactEpisodeProgressMap {
+  if (!raw) return {};
+  let obj: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      obj = JSON.parse(raw);
+    } catch {
+      return {};
+    }
+  }
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return {};
+
+  const out: CompactEpisodeProgressMap = {};
+  for (const [slug, val] of Object.entries(obj as Record<string, unknown>)) {
+    if (!slug || !val || typeof val !== "object") continue;
+    const entry = val as Record<string, unknown>;
+    const p = Math.max(0, Math.floor(Number(entry.p) || 0));
+    if (p < 10) continue;
+    const dRaw = Number(entry.d);
+    const d = Number.isFinite(dRaw) && dRaw > 0 ? Math.floor(dRaw) : undefined;
+    const u = Math.max(0, Math.floor(Number(entry.u) || 0));
+    out[slug] = d ? { p, d, u } : { p, u };
+  }
+  return out;
+}
+
+export function mergeCompactEpisodeProgressMaps(
+  prev?: CompactEpisodeProgressMap | null,
+  incoming?: CompactEpisodeProgressMap | null,
+  watchedEpisodes?: string[],
+): CompactEpisodeProgressMap {
+  const watchedSet = new Set((watchedEpisodes || []).filter(Boolean));
+  const merged = new Map<string, CompactEpisodeProgress>();
+
+  const applyMap = (map?: CompactEpisodeProgressMap | null) => {
+    if (!map || typeof map !== "object") return;
+    for (const [slug, entry] of Object.entries(map)) {
+      if (!slug || !entry || watchedSet.has(slug)) continue;
+      const p = Math.max(0, Math.floor(Number(entry.p) || 0));
+      if (p < 10) continue;
+      const dRaw = Number(entry.d);
+      const d = Number.isFinite(dRaw) && dRaw > 0 ? Math.floor(dRaw) : undefined;
+      if (d && p / d >= 0.9) continue; // Đã hoàn thành >= 90%, chỉ cần lưu ở watched_episodes
+      const u = Math.max(0, Math.floor(Number(entry.u) || 0));
+
+      const existing = merged.get(slug);
+      if (!existing || u >= existing.u) {
+        merged.set(slug, d ? { p, d, u } : { p, u });
+      }
+    }
+  };
+
+  applyMap(prev);
+  applyMap(incoming);
+
+  const sorted = Array.from(merged.entries())
+    .sort((a, b) => b[1].u - a[1].u)
+    .slice(0, MAX_CLOUD_EPISODE_PROGRESS_PER_MOVIE);
+
+  return Object.fromEntries(sorted);
+}
+
+export function buildCompactEpisodeProgressMap(
+  movieSlug: string,
+  watchedEpisodes?: string[],
+): CompactEpisodeProgressMap {
+  if (typeof window === "undefined" || !movieSlug) return {};
+  const epMap = getMovieEpisodesProgress(movieSlug);
+  const compact: CompactEpisodeProgressMap = {};
+  for (const [epSlug, data] of Object.entries(epMap)) {
+    if (!epSlug || !data || data.isCompleted) continue;
+    const p = Math.max(0, Math.floor(data.progressSeconds || 0));
+    if (p < 10) continue;
+    const d =
+      data.durationSeconds && Number.isFinite(data.durationSeconds) && data.durationSeconds > 0
+        ? Math.floor(data.durationSeconds)
+        : undefined;
+    if (d && p / d >= 0.9) continue;
+    compact[epSlug] = d ? { p, d, u: Math.floor(data.updatedAt || 0) } : { p, u: Math.floor(data.updatedAt || 0) };
+  }
+  return mergeCompactEpisodeProgressMaps(null, compact, watchedEpisodes);
+}
+
 export interface WatchHistoryItem {
   slug: string;
   title: string;
@@ -40,6 +133,7 @@ export interface WatchHistoryItem {
   progressSeconds?: number;
   durationSeconds?: number;
   watchedEpisodes?: string[];
+  episodeProgress?: CompactEpisodeProgressMap;
 }
 
 const HISTORY_KEY = "nanaflix_watch_history";
@@ -270,6 +364,36 @@ export function setWatchHistoryFromSync(items: WatchHistoryItem[]): void {
           hasEpProgressChange = true;
           if (isCompleted) {
             markEpisodeAsWatched(item.slug, item.episodeSlug);
+          }
+        }
+      }
+
+      // Khôi phục thanh tiến độ đỏ xem dở của các tập khác từ Supabase episode_progress
+      if (item.slug && item.episodeProgress && typeof item.episodeProgress === "object") {
+        if (!allProgress[item.slug]) {
+          allProgress[item.slug] = {};
+        }
+        for (const [epSlug, entry] of Object.entries(item.episodeProgress)) {
+          if (!epSlug || !entry || typeof entry !== "object") continue;
+          const p = Math.max(0, Math.floor(Number(entry.p) || 0));
+          if (p < 10) continue;
+          const d =
+            entry.d && Number.isFinite(entry.d) && entry.d > 0
+              ? Math.floor(entry.d)
+              : undefined;
+          const u = Math.max(0, Math.floor(Number(entry.u) || 0));
+          const existingEntry = allProgress[item.slug][epSlug];
+          if (!existingEntry || u > (existingEntry.updatedAt || 0)) {
+            allProgress[item.slug][epSlug] = {
+              progressSeconds: p,
+              durationSeconds: d ?? existingEntry?.durationSeconds,
+              updatedAt: u || Date.now(),
+              isCompleted: Boolean(existingEntry?.isCompleted || (d && p / d >= 0.9)),
+              episodeName: existingEntry?.episodeName,
+              seasonNumber: existingEntry?.seasonNumber,
+              episodeNumber: existingEntry?.episodeNumber,
+            };
+            hasEpProgressChange = true;
           }
         }
       }
@@ -582,12 +706,19 @@ export const saveWatchHistory = (
         ? existing.title
         : item.title || item.slug;
 
-    // Ưu tiên poster TMDb CDN chính hãng:
-    // 1. Nếu existing đã có link TMDb, giữ nguyên TMDb và TUYỆT ĐỐI không giáng cấp về link phimimg/nguonc chậm
-    // 2. Nếu item mới có poster thật (khác default-), dùng poster của item mới
-    // 3. Fallback về existing hoặc default-poster
+    // Ưu tiên poster mới hợp lệ từ server (TMDb hoặc R2 proxy):
+    // 1. Chỉ giữ existing TMDb nếu item mới thiếu, là default-, hoặc là link gốc chậm trực tiếp (phimimg/nguonc)
+    // 2. Nếu item mới là poster thật an toàn (TMDb mới hoặc /api/media/r2-proxy), luôn cho phép cập nhật
+    //    để tự sửa các bản ghi cũ từng bị lưu nhầm poster TMDb khác phim (vd: Hamlet -> Xóm Nhỏ)
+    const isDirectSlowUpstream = (url?: string) =>
+      Boolean(url && (url.includes("phimimg.com") || url.includes("nguonc.com")));
+
     let finalPoster = item.poster || existing?.poster || "/default-poster.jpg";
-    if (existing?.poster && existing.poster.includes("image.tmdb.org") && (!item.poster || !item.poster.includes("image.tmdb.org"))) {
+    if (
+      existing?.poster &&
+      existing.poster.includes("image.tmdb.org") &&
+      (!item.poster || item.poster.includes("default-") || isDirectSlowUpstream(item.poster))
+    ) {
       finalPoster = existing.poster;
     } else if (item.poster && !item.poster.includes("default-")) {
       finalPoster = item.poster;
@@ -596,7 +727,9 @@ export const saveWatchHistory = (
     }
 
     const finalThumb =
-      existing?.thumb && existing.thumb.includes("image.tmdb.org") && (!item.thumb || !item.thumb.includes("image.tmdb.org"))
+      existing?.thumb &&
+      existing.thumb.includes("image.tmdb.org") &&
+      (!item.thumb || item.thumb.includes("default-") || isDirectSlowUpstream(item.thumb))
         ? existing.thumb
         : item.thumb || existing?.thumb;
 

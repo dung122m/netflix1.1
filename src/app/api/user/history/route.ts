@@ -7,6 +7,11 @@ import {
   RATE_LIMIT_PRESETS,
 } from "@/lib/rateLimit";
 import { safeParseJson } from "@/lib/securityValidation";
+import {
+  mergeCompactEpisodeProgressMaps,
+  parseCompactEpisodeProgressMap,
+  type CompactEpisodeProgressMap,
+} from "@/lib/watchHistory";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -44,14 +49,27 @@ export async function GET(req: NextRequest) {
   try {
     const targetUserId = getEffectiveTargetUserId(auth, req) || auth.userId;
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("watch_history")
       .select(
-        "slug, title, poster, episode_name, episode_slug, progress_seconds, duration_seconds, year, quality, category, updated_at, synced_at, watched_episodes"
+        "slug, title, poster, episode_name, episode_slug, progress_seconds, duration_seconds, year, quality, category, updated_at, synced_at, watched_episodes, episode_progress"
       )
       .eq("user_id", targetUserId)
       .order("updated_at", { ascending: false })
       .limit(150);
+
+    if (error && (error.message?.includes("episode_progress") || (error as { code?: string })?.code === "42703")) {
+      const retry = await supabase
+        .from("watch_history")
+        .select(
+          "slug, title, poster, episode_name, episode_slug, progress_seconds, duration_seconds, year, quality, category, updated_at, synced_at, watched_episodes"
+        )
+        .eq("user_id", targetUserId)
+        .order("updated_at", { ascending: false })
+        .limit(150);
+      data = retry.data ? retry.data.map((r) => ({ ...r, episode_progress: {} })) : null;
+      error = retry.error;
+    }
 
     if (error) {
       return NextResponse.json({ success: false, error: error.message }, { status: 500 });
@@ -75,6 +93,9 @@ export async function GET(req: NextRequest) {
         : typeof row.watched_episodes === "string"
         ? (() => { try { return JSON.parse(row.watched_episodes); } catch { return []; } })()
         : [],
+      episodeProgress: parseCompactEpisodeProgressMap(
+        (row as { episode_progress?: unknown }).episode_progress
+      ),
     }));
 
     return NextResponse.json({ success: true, items }, { headers: CACHED_HISTORY_HEADERS });
@@ -144,53 +165,85 @@ export async function POST(req: NextRequest) {
         synced_at: now,
         updated_at: item.updatedAt ? Number(item.updatedAt) : now,
         watched_episodes: Array.isArray(item.watchedEpisodes) ? item.watchedEpisodes : [],
+        episode_progress: parseCompactEpisodeProgressMap(item.episodeProgress),
       }));
 
     if (rows.length === 0) {
       return NextResponse.json({ success: true, count: 0 });
     }
 
-    // Tối ưu hóa truy vấn: Nếu mọi item đều đã có watched_episodes (không rỗng),
-    // gộp thành 1 thao tác upsert duy nhất (bỏ qua select) để triệt tiêu race condition giữa các tab và giảm 50% CPU
-    const needsSelectWatchedEpisodes = rows.some(
-      (r) => !Array.isArray(r.watched_episodes) || r.watched_episodes.length === 0
-    );
-
+    // Luôn select và union-merge watched_episodes + episode_progress với dữ liệu hiện có trên Supabase
+    // để tránh ghi đè mất tích xanh hoặc thanh tiến độ đỏ khi client gửi dữ liệu cục bộ chưa đầy đủ
     let mergedRows = rows;
-    if (needsSelectWatchedEpisodes) {
-      const rowIds = rows.map((r) => r.id);
-      const { data: existingRows, error: existingErr } = await supabase
+    const rowIds = rows.map((r) => r.id);
+    let { data: existingRows, error: existingErr } = await supabase
+      .from("watch_history")
+      .select("id, watched_episodes, episode_progress")
+      .eq("user_id", userId)
+      .in("id", rowIds)
+      .limit(rowIds.length);
+
+    if (existingErr && (existingErr.message?.includes("episode_progress") || (existingErr as { code?: string })?.code === "42703")) {
+      const retry = await supabase
         .from("watch_history")
         .select("id, watched_episodes")
         .eq("user_id", userId)
         .in("id", rowIds)
         .limit(rowIds.length);
+      existingRows = retry.data ? retry.data.map((r) => ({ ...r, episode_progress: {} })) : null;
+      existingErr = retry.error;
+    }
 
-      if (!existingErr && Array.isArray(existingRows) && existingRows.length > 0) {
-        const existingMap = new Map<string, string[]>();
-        for (const ex of existingRows) {
-          const list = Array.isArray(ex.watched_episodes)
-            ? ex.watched_episodes
-            : typeof ex.watched_episodes === "string"
-            ? (() => { try { return JSON.parse(ex.watched_episodes); } catch { return []; } })()
-            : [];
-          existingMap.set(String(ex.id), list.filter(Boolean).map(String));
-        }
-        mergedRows = rows.map((row) => {
-          const prevWatched = existingMap.get(row.id) || [];
-          const incomingWatched = Array.isArray(row.watched_episodes) ? row.watched_episodes.filter(Boolean).map(String) : [];
-          return {
-            ...row,
-            watched_episodes: Array.from(new Set([...prevWatched, ...incomingWatched])),
-          };
-        });
+    if (!existingErr && Array.isArray(existingRows) && existingRows.length > 0) {
+      const existingWatchedMap = new Map<string, string[]>();
+      const existingProgressMap = new Map<string, CompactEpisodeProgressMap>();
+      for (const ex of existingRows) {
+        const list = Array.isArray(ex.watched_episodes)
+          ? ex.watched_episodes
+          : typeof ex.watched_episodes === "string"
+          ? (() => { try { return JSON.parse(ex.watched_episodes); } catch { return []; } })()
+          : [];
+        existingWatchedMap.set(String(ex.id), list.filter(Boolean).map(String));
+        existingProgressMap.set(
+          String(ex.id),
+          parseCompactEpisodeProgressMap((ex as { episode_progress?: unknown }).episode_progress)
+        );
       }
+      mergedRows = rows.map((row) => {
+        const prevWatched = existingWatchedMap.get(row.id) || [];
+        const incomingWatched = Array.isArray(row.watched_episodes) ? row.watched_episodes.filter(Boolean).map(String) : [];
+        const mergedWatched = Array.from(new Set([...prevWatched, ...incomingWatched]));
+        const mergedEpProgress = mergeCompactEpisodeProgressMaps(
+          existingProgressMap.get(row.id),
+          row.episode_progress,
+          mergedWatched
+        );
+        return {
+          ...row,
+          watched_episodes: mergedWatched,
+          episode_progress: mergedEpProgress,
+        };
+      });
+    } else {
+      mergedRows = rows.map((row) => {
+        const mergedWatched = Array.isArray(row.watched_episodes) ? row.watched_episodes.filter(Boolean).map(String) : [];
+        return {
+          ...row,
+          watched_episodes: mergedWatched,
+          episode_progress: mergeCompactEpisodeProgressMaps(null, row.episode_progress, mergedWatched),
+        };
+      });
     }
 
     let { error } = await supabase.from("watch_history").upsert(mergedRows, { onConflict: "id" });
+    if (error && (error.message?.includes("episode_progress") || (error as { code?: string })?.code === "42703")) {
+      const fallbackRows = mergedRows.map(({ episode_progress: _ep, ...rest }) => rest);
+      const retry = await supabase.from("watch_history").upsert(fallbackRows, { onConflict: "id" });
+      error = retry.error;
+    }
     if (error && (error.message?.includes("watched_episodes") || (error as { code?: string })?.code === "42703")) {
       // Graceful fallback nếu cột watched_episodes chưa được add trong Supabase Postgres
-      const fallbackRows = mergedRows.map(({ watched_episodes: _watchedEpisodes, ...rest }) => rest);
+      const fallbackRows = mergedRows.map(({ watched_episodes: _watchedEpisodes, episode_progress: _ep, ...rest }) => rest);
       const retry = await supabase.from("watch_history").upsert(fallbackRows, { onConflict: "id" });
       error = retry.error;
     }

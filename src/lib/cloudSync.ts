@@ -4,6 +4,8 @@ import {
   clearHistoryPendingSlugs,
   setWatchHistoryFromSync,
   registerWatchHistorySyncHandler,
+  buildCompactEpisodeProgressMap,
+  mergeCompactEpisodeProgressMaps,
   WatchHistoryItem,
 } from "./watchHistory";
 import { getWatchedEpisodes } from "./episodeTracker";
@@ -91,6 +93,12 @@ function mergeHistoryEntry(
     ),
   );
 
+  const mergedEpisodeProgress = mergeCompactEpisodeProgressMaps(
+    existingCloud.episodeProgress,
+    localCandidate.episodeProgress,
+    mergedWatched,
+  );
+
   const isLocalNewer =
     localTs > cloudTs || (preferOnTie && localTs >= cloudTs);
 
@@ -99,6 +107,7 @@ function mergeHistoryEntry(
       ...existingCloud,
       ...localCandidate,
       watchedEpisodes: mergedWatched,
+      episodeProgress: mergedEpisodeProgress,
     };
     return { merged: winner, needsUpload: true };
   }
@@ -115,10 +124,14 @@ function mergeHistoryEntry(
       ? existingCloud.nextEpisodeName || localCandidate.nextEpisodeName
       : existingCloud.nextEpisodeName,
     watchedEpisodes: mergedWatched,
+    episodeProgress: mergedEpisodeProgress,
   };
   const watchedGrew =
     mergedWatched.length > (existingCloud.watchedEpisodes?.length || 0);
-  return { merged: updatedCloud, needsUpload: watchedGrew };
+  const epProgressGrew =
+    Object.keys(mergedEpisodeProgress).length >
+    Object.keys(existingCloud.episodeProgress || {}).length;
+  return { merged: updatedCloud, needsUpload: watchedGrew || epProgressGrew };
 }
 
 /**
@@ -280,11 +293,20 @@ async function postWatchItemsToCloud(
       method: "POST",
       headers,
       body: JSON.stringify({
-        items: validItems.map((item) => ({
-          ...item,
-          watchedEpisodes: mergeWatchedEpisodesForCloud(item),
-          updatedAt: item.updatedAt || now,
-        })),
+        items: validItems.map((item) => {
+          const mergedWatched = mergeWatchedEpisodesForCloud(item);
+          const mergedEpProgress = mergeCompactEpisodeProgressMaps(
+            item.episodeProgress,
+            buildCompactEpisodeProgressMap(item.slug, mergedWatched),
+            mergedWatched,
+          );
+          return {
+            ...item,
+            watchedEpisodes: mergedWatched,
+            episodeProgress: mergedEpProgress,
+            updatedAt: item.updatedAt || now,
+          };
+        }),
       }),
       keepalive: useKeepalive,
       signal: AbortSignal.timeout(8000),
