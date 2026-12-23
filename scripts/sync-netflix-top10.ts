@@ -160,8 +160,61 @@ function parseCountriesTsvForRegion(
   return { week: latestWeek, candidates: deduped.slice(0, 20) };
 }
 
+function scoreTmdbSearchCandidate(
+  r: Record<string, unknown>,
+  candidate: NetflixCandidate,
+  region: NetflixRegion
+): number {
+  const targetRaw = candidate.title.toLowerCase().trim();
+  const targetNorm = normalizeForMatch(candidate.title);
+
+  const origRaw = String(r.original_title || r.original_name || "").toLowerCase().trim();
+  const locRaw = String(r.title || r.name || "").toLowerCase().trim();
+  const origNorm = normalizeForMatch(origRaw);
+  const locNorm = normalizeForMatch(locRaw);
+
+  let score = 0;
+  const exactRawMatch = origRaw === targetRaw || locRaw === targetRaw;
+  const exactNormMatch = origNorm === targetNorm || locNorm === targetNorm;
+
+  if (exactRawMatch) {
+    score += 50;
+  } else if (exactNormMatch) {
+    score += 35;
+  } else if (
+    (targetNorm.length >= 3 && origNorm.includes(targetNorm)) ||
+    (targetNorm.length >= 3 && locNorm.includes(targetNorm))
+  ) {
+    score += 10;
+  }
+
+  // On Netflix VN Top 10, prefer authentic Vietnamese originals when titles collide (e.g., "Bunny!" -> "Thỏ Ơi!!")
+  const origLang = String(r.original_language || "").toLowerCase();
+  if (region === "vn" && origLang === "vi" && exactNormMatch) {
+    score += 20;
+  }
+
+  // Prefer recent releases since Netflix weekly Top 10 strongly skews current
+  const relDate = String(r.release_date || r.first_air_date || "");
+  const year = relDate ? parseInt(relDate.slice(0, 4), 10) : 0;
+  const targetYear = parseInt(candidate.week.slice(0, 4), 10) || new Date().getFullYear();
+  if (year > 0 && exactNormMatch) {
+    const diff = targetYear - year;
+    if (diff === 0) score += 16;
+    else if (diff === 1) score += 10;
+    else if (diff >= 2 && diff <= 3) score += 4;
+    else if (diff > 10) score -= 4;
+  }
+
+  const popularity = Number(r.popularity || 0);
+  score += Math.min(popularity, 100) * 0.08;
+
+  return score;
+}
+
 async function resolveTmdbCreditForCandidate(
-  candidate: NetflixCandidate
+  candidate: NetflixCandidate,
+  region: NetflixRegion
 ): Promise<(TmdbMovieCredit & { _netflix: NetflixCandidate }) | null> {
   const isTv = candidate.category === "TV";
   const endpoint = isTv
@@ -173,13 +226,10 @@ async function resolveTmdbCreditForCandidate(
     const results = Array.isArray(res?.results) ? res.results : [];
     if (results.length === 0) return null;
 
-    const targetNorm = normalizeForMatch(candidate.title);
-    const best =
-      results.find((r: Record<string, unknown>) => {
-        const orig = normalizeForMatch(String(r.original_title || r.original_name || ""));
-        const loc = normalizeForMatch(String(r.title || r.name || ""));
-        return orig === targetNorm || loc === targetNorm;
-      }) || results[0];
+    const scored = (results as Record<string, unknown>[])
+      .map((r) => ({ r, score: scoreTmdbSearchCandidate(r, candidate, region) }))
+      .sort((a, b) => b.score - a.score);
+    const best = scored[0]?.r;
 
     if (!best?.id) return null;
 
@@ -211,7 +261,9 @@ async function buildSnapshot(
 
   for (let i = 0; i < candidates.length; i += batchSize) {
     const batch = candidates.slice(i, i + batchSize);
-    const results = await Promise.all(batch.map(resolveTmdbCreditForCandidate));
+    const results = await Promise.all(
+      batch.map((candidate) => resolveTmdbCreditForCandidate(candidate, region))
+    );
     for (const r of results) {
       if (r) resolved.push(r);
     }

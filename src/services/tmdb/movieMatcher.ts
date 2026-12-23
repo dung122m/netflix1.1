@@ -489,6 +489,16 @@ export async function matchTmdbMoviesWithSources(
 
           if (collected.length === 0) {
             for (const item of phimApiItems) {
+              const itemTmdbId = item?.tmdb?.id ? String(item.tmdb.id).trim() : "";
+              if (
+                tmdbIdStr &&
+                itemTmdbId &&
+                /^\d+$/.test(itemTmdbId) &&
+                itemTmdbId !== tmdbIdStr
+              ) {
+                continue;
+              }
+
               const isMatch = checkCandidateTitleMatch(
                 item.name,
                 item.origin_name,
@@ -509,6 +519,16 @@ export async function matchTmdbMoviesWithSources(
 
           if (collected.length === 0 && nguonCItems.length > 0) {
             for (const nc of nguonCItems) {
+              const ncTmdbId = nc?.tmdb?.id ? String(nc.tmdb.id).trim() : "";
+              if (
+                tmdbIdStr &&
+                ncTmdbId &&
+                /^\d+$/.test(ncTmdbId) &&
+                ncTmdbId !== tmdbIdStr
+              ) {
+                continue;
+              }
+
               const isMatch = checkCandidateTitleMatch(
                 nc.name,
                 nc.original_name,
