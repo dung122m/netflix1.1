@@ -26,14 +26,14 @@ export function WatchSidebarTabs({
 }: WatchSidebarTabsProps) {
   const [activeTab, setActiveTab] = useState<"episodes" | "recommendations">("episodes");
 
-  // VỚI PHIM LẺ: Nguồn phát phía trên (tự ẩn nếu 1 bản) + Đề xuất chiếm trọn chiều cao còn lại khớp màn hình laptop/desktop
+  // VỚI PHIM LẺ: Nguồn phát phía trên (tự ẩn nếu 1 bản) + Đề xuất chung 1 khung gọn gàng đồng bộ với phim bộ
   if (isSingleEpisode) {
     return (
-      <div className="flex flex-col gap-3.5 max-h-[calc(100svh-88px)]">
-        <div className="flex-shrink-0 rounded-2xl bg-zinc-950 p-3 sm:p-3.5 shadow-xl empty:hidden">
+      <div className="rounded-xl bg-zinc-900/60 p-3 sm:p-3.5 flex flex-col max-h-[calc(100svh-88px)] overflow-hidden">
+        <div className="flex-shrink-0 pb-2.5 mb-2.5 border-b border-white/[0.08] empty:hidden">
           {serverSelector}
         </div>
-        <div className="flex-1 min-h-0 rounded-xl bg-zinc-900/60 p-3.5 sm:p-4 overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-zinc-700 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-zinc-500 [&::-webkit-scrollbar-corner]:bg-transparent pr-1">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-zinc-700 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-zinc-500 [&::-webkit-scrollbar-corner]:bg-transparent pr-1">
           {recommendations}
         </div>
       </div>
@@ -41,7 +41,7 @@ export function WatchSidebarTabs({
   }
 
   const getTabButtonClass = (isActive: boolean) =>
-    `flex-1 min-w-0 min-h-9 flex items-center justify-center gap-2 py-1.5 px-2.5 rounded-xl text-xs transition-colors cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+    `flex-1 min-w-0 min-h-9 flex items-center justify-center gap-2 py-1.5 px-2.5 rounded-xl text-xs transition-colors cursor-pointer select-none outline-none ${
       isActive
         ? "bg-white/[0.12] text-white font-semibold"
         : "text-zinc-400 hover:text-white hover:bg-white/[0.05] font-medium"
