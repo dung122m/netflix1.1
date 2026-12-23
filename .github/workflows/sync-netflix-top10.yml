@@ -2,8 +2,8 @@ name: Sync Netflix Top 10
 
 on:
   schedule:
-    # 02:00 UTC every Wednesday (09:00 sáng thứ Tư giờ VN), after Netflix Tuesday update
-    - cron: "0 2 * * 3"
+    # 22:23 UTC every Tuesday (05:23 sáng thứ Tư giờ VN), off-peak minute after Netflix Tuesday update (~19:55 UTC)
+    - cron: "23 22 * * 2"
   workflow_dispatch:
 
 jobs:
