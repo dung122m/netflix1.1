@@ -188,10 +188,10 @@ function scoreTmdbSearchCandidate(
     score += 10;
   }
 
-  // On Netflix VN Top 10, prefer authentic Vietnamese originals when titles collide (e.g., "Bunny!" -> "Thỏ Ơi!!")
+  // Minimal tie-breaker only for Netflix VN when title match, year, and popularity are otherwise close
   const origLang = String(r.original_language || "").toLowerCase();
   if (region === "vn" && origLang === "vi" && exactNormMatch) {
-    score += 20;
+    score += 4;
   }
 
   // Prefer recent releases since Netflix weekly Top 10 strongly skews current
@@ -207,7 +207,9 @@ function scoreTmdbSearchCandidate(
   }
 
   const popularity = Number(r.popularity || 0);
-  score += Math.min(popularity, 100) * 0.08;
+  const voteCount = Number(r.vote_count || 0);
+  score += Math.min(popularity, 200) * 0.1;
+  score += Math.min(Math.log10(voteCount + 1) * 3, 12);
 
   return score;
 }
