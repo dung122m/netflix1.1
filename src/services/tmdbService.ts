@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { cacheService } from "@/lib/cache";
 import { normalizeForMatch } from "@/lib/stringUtils";
+import { translateToVietnamese } from "@/lib/translate";
 import {
   extractPartNumber,
   normalizeTitleCore,
@@ -224,6 +225,72 @@ export async function getTmdbBasicMetadata(
     // Graceful fallback nếu TMDb lỗi
   }
   return null;
+}
+
+const TMDB_OVERVIEW_VI_CACHE_TTL = 30 * 86400; // 30 ngày trên Redis DB 3 (tmdb:*)
+
+/**
+ * Lấy tóm tắt nội dung phim tiếng Việt từ TMDb khi nguồn PhimAPI/NguonC bỏ trống content.
+ * - Ưu tiên overview bản `vi-VN` của TMDb.
+ * - Nếu trống, lấy bản `en-US` và dịch 1 lần sang tiếng Việt rồi cache Redis 30 ngày.
+ */
+export async function getTmdbOverviewInVietnamese(
+  tmdbId: string | number | undefined | null,
+  type: string = "movie",
+  externalSignal?: AbortSignal
+): Promise<string | null> {
+  if (!tmdbId || externalSignal?.aborted) return null;
+  const cleanId = String(tmdbId).trim();
+  if (!cleanId || !/^\d+$/.test(cleanId) || cleanId === "0") return null;
+
+  const cleanType = normalizeTmdbLookupMediaType(type);
+  const kvKey = `tmdb:overview_vi:${cleanType}:${cleanId}:v1`;
+
+  try {
+    const cached = await cacheService.get<string>(kvKey);
+    if (typeof cached === "string" && cached.trim()) {
+      return cached.trim();
+    }
+  } catch {
+    // Graceful fallback
+  }
+
+  try {
+    const viData = await fetchTmdbEndpoint(
+      `/${cleanType}/${cleanId}?language=vi-VN`,
+      TMDB_OVERVIEW_VI_CACHE_TTL,
+      externalSignal
+    );
+    const viOverview =
+      typeof viData?.overview === "string" ? viData.overview.trim() : "";
+    if (viOverview) {
+      cacheService.set(kvKey, viOverview, TMDB_OVERVIEW_VI_CACHE_TTL).catch(() => {});
+      return viOverview;
+    }
+
+    const enData = await fetchTmdbEndpoint(
+      `/${cleanType}/${cleanId}?language=en-US`,
+      TMDB_OVERVIEW_VI_CACHE_TTL,
+      externalSignal
+    );
+    const enOverview =
+      typeof enData?.overview === "string" ? enData.overview.trim() : "";
+    if (!enOverview) return null;
+
+    try {
+      const translated = await translateToVietnamese(enOverview);
+      if (translated) {
+        cacheService.set(kvKey, translated, TMDB_OVERVIEW_VI_CACHE_TTL).catch(() => {});
+        return translated;
+      }
+    } catch {
+      // Nếu dịch lỗi tạm thời, fallback về bản gốc tiếng Anh (không cache đè bản dịch lỗi)
+    }
+
+    return enOverview;
+  } catch {
+    return null;
+  }
 }
 
 function awaitWithAbort<T>(promise: Promise<T>, signal?: AbortSignal, fallback?: T): Promise<T> {

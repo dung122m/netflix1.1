@@ -216,7 +216,7 @@ export function LiveServerSection({
                     isHiddenOnMobile ? "hidden sm:flex" : "flex"
                   } ${
                     isSelected
-                      ? "bg-white/[0.12] text-white font-semibold ring-1 ring-white/25"
+                      ? "bg-white/[0.12] text-white font-semibold ring-1 ring-inset ring-white/25"
                       : "bg-white/[0.04] text-zinc-300 font-medium hover:text-white hover:bg-white/[0.08]"
                   }`}
                 >
@@ -310,7 +310,7 @@ export function LiveServerSection({
                   onClick={() => onSelectServer(s)}
                   className={`px-3.5 py-2 rounded-xl text-xs whitespace-nowrap shrink-0 transition-colors flex items-center gap-2 cursor-pointer ${
                     isSelected
-                      ? "bg-white/[0.12] text-white font-semibold ring-1 ring-white/25"
+                      ? "bg-white/[0.12] text-white font-semibold ring-1 ring-inset ring-white/25"
                       : "bg-white/[0.04] text-zinc-300 font-medium hover:text-white hover:bg-white/[0.08]"
                   }`}
                 >

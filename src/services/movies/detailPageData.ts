@@ -27,6 +27,7 @@ import {
   getTmdbMediaImagesById,
   searchTmdbPosterByTitle,
   getTmdbBasicMetadata,
+  getTmdbOverviewInVietnamese,
   resolveTmdbIdFromImdbId,
   getTmdbMovieCredits,
   type TmdbCastMember,
@@ -550,8 +551,25 @@ async function buildMovieDetailPageDataInternal(
   const { actorList, directorList, categoryList, countryList, altNames } =
     extractPeopleAndTaxonomies(movie);
 
+  const rawContent = cleanHtmlText(movie.content || movie.description);
+  let resolvedTmdbOverview = "";
+  if (!rawContent && movie.tmdb?.id) {
+    try {
+      const fetchedOverview = await Promise.race([
+        getTmdbOverviewInVietnamese(movie.tmdb.id, movie.tmdb.type || movie.type),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+      ]);
+      if (fetchedOverview) {
+        resolvedTmdbOverview = cleanHtmlText(fetchedOverview);
+      }
+    } catch {
+      // Safe fallback to metadata description
+    }
+  }
+
   const description =
-    cleanHtmlText(movie.content || movie.description) ||
+    rawContent ||
+    resolvedTmdbOverview ||
     buildMovieDescriptionFallback({
       origin_name: movie.origin_name,
       year: movie.year,
