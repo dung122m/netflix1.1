@@ -54,6 +54,7 @@ export const LEAGUE_CANONICAL_MAP: Record<string, string> = {
   "uefa.champions": "UEFA Champions League",
   "uefa.europa": "UEFA Europa League",
   "uefa.europa.conf": "UEFA Conference League",
+  "afc.champions": "AFC Champions League",
   "ksa.1": "Saudi Pro League",
   "usa.1": "Major League Soccer",
   "ned.1": "Eredivisie",
@@ -112,6 +113,11 @@ export function isVerifiedScoreboardMatch(match: {
  */
 const TITLE_TOURNAMENT_PATTERNS: Array<{ regex: RegExp; name: string; sport?: "football" | "basketball" | "tennis" | "esports" }> = [
   { regex: /\b(?:uefa\s*youth\s*league|youth\s*league|c1\s*u\s*19|ucl\s*u\s*19)\b/i, name: "UEFA Youth League", sport: "football" },
+  { regex: /\b(?:afc\s*champions\s*league\s*elite|acl\s*elite)\b/i, name: "AFC Champions League Elite", sport: "football" },
+  { regex: /\b(?:afc\s*champions\s*league\s*(?:two|2)|acl\s*(?:two|2))\b/i, name: "AFC Champions League Two", sport: "football" },
+  { regex: /\b(?:afc\s*champions\s*league|asian\s*champions\s*league|acl)\b|(?:c[uú]p\s*)?\bc1\s*ch[aâ]u\s*[aá](?=$|[\s:,\-–.)])/i, name: "AFC Champions League", sport: "football" },
+  { regex: /\b(?:caf\s*champions\s*league)\b|(?:c[uú]p\s*)?\bc1\s*ch[aâ]u\s*phi(?=$|[\s:,\-–.)])/i, name: "CAF Champions League", sport: "football" },
+  { regex: /\b(?:concacaf\s*champions\s*(?:cup|league))\b/i, name: "CONCACAF Champions Cup", sport: "football" },
   { regex: /\b(?:champions\s*league|cúp\s*c1|cup\s*c1|\bucl\b)\b/i, name: "UEFA Champions League", sport: "football" },
   { regex: /\b(?:europa\s*league|cúp\s*c2|cup\s*c2|\buel\b)\b/i, name: "UEFA Europa League", sport: "football" },
   { regex: /\b(?:conference\s*league|cúp\s*c3|cup\s*c3|\buecl\b)\b/i, name: "UEFA Conference League", sport: "football" },
@@ -323,7 +329,16 @@ export function resolveCanonicalTournament(params: {
     if (/\b(?:premier\s*league|ngoại\s*hạng\s*anh|\bepl\b|wsl|fa\s*wsl)\b/i.test(fullCorpus)) {
       return "Nữ Ngoại Hạng Anh";
     }
-    if (/\b(?:champions\s*league|cúp\s*c1|ucl)\b/i.test(fullCorpus)) {
+    if (/\b(?:champions\s*league|cúp\s*c1|cup\s*c1|ucl)\b/i.test(fullCorpus)) {
+      if (/\b(?:afc|ch[aâ]u\s*[aá]|asian|acl)\b/i.test(fullCorpus)) {
+        return "AFC Women's Champions League";
+      }
+      if (/\b(?:caf|ch[aâ]u\s*phi|african)\b/i.test(fullCorpus)) {
+        return "CAF Women's Champions League";
+      }
+      if (/\bconcacaf\b/i.test(fullCorpus)) {
+        return "CONCACAF Women's Champions Cup";
+      }
       return "UEFA Women's Champions League";
     }
     if (/\b(?:la\s*liga|laliga|liga\s*f)\b/i.test(fullCorpus)) {

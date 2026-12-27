@@ -191,7 +191,44 @@ export function detectTournament(
     return "🏅 Asian Games / ASIAD";
   }
 
-  // 2. Kiểm tra cúp & giải đấu Châu Âu
+  // 2. Kiểm tra cúp châu lục (phân biệt rõ liên đoàn AFC / CAF / CONCACAF trước UEFA)
+  if (
+    normTitle.includes("afc champions league elite") ||
+    /\bacl\s*elite\b/.test(normTitle)
+  ) {
+    return "AFC Champions League Elite";
+  }
+  if (
+    normTitle.includes("afc champions league two") ||
+    normTitle.includes("afc champions league 2") ||
+    /\bacl\s*(?:two|2)\b/.test(normTitle)
+  ) {
+    return "AFC Champions League Two";
+  }
+  if (
+    normTitle.includes("afc champions league") ||
+    normTitle.includes("asian champions league") ||
+    normTitle.includes("cup c1 chau a") ||
+    normTitle.includes("c1 chau a") ||
+    /\bacl\b/.test(normTitle) ||
+    ((normTitle.includes("champions league") || normTitle.includes("cup c1") || /\bc1\b/.test(normTitle)) &&
+      (/\bafc\b/.test(normTitle) || normTitle.includes("chau a") || normTitle.includes("asia")))
+  ) {
+    return "AFC Champions League";
+  }
+  if (
+    normTitle.includes("caf champions league") ||
+    normTitle.includes("cup c1 chau phi") ||
+    normTitle.includes("c1 chau phi")
+  ) {
+    return "CAF Champions League";
+  }
+  if (
+    normTitle.includes("concacaf champions cup") ||
+    normTitle.includes("concacaf champions league")
+  ) {
+    return "CONCACAF Champions Cup";
+  }
   if (
     normTitle.includes("youth league") ||
     (/\b(?:u\s*(?:17|18|19|20|21)|youth)\b/i.test(`${normTitle} ${normT1} ${normT2}`) &&
@@ -282,9 +319,6 @@ export function detectTournament(
     (matchTeamInList(team1, SAUDI_TEAMS) && matchTeamInList(team2, SAUDI_TEAMS))
   ) {
     return "Saudi Pro League";
-  }
-  if (normTitle.includes("afc champions league") || /\bacl\b/.test(normTitle)) {
-    return "AFC Champions League";
   }
 
   // 5. Cúp quốc nội
