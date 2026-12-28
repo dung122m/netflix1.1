@@ -116,7 +116,7 @@ interface GenericCandidateMovie {
 }
 
 const MARTIAL_ARTS_REGEX = /võ thuật|kung fu|martial|quyền|kiếm hiệp/i;
-const REDIS_REC_PREFIX = "movie:recommendations:v16:";
+const REDIS_REC_PREFIX = "movie:recommendations:v17:";
 
 function hasMartialArtsSignal(body?: Partial<RecommendationsRequestPayload>): boolean {
   if (!body) return false;
@@ -302,16 +302,17 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
     // 2. Phát hiện tín hiệu võ thuật từ cờ truyền vào hoặc mô tả phim nguồn
     const srcHasMartialArts = hasMartialArtsSignal(body);
 
-    // 3. Truy vấn song song các nguồn với timeout gọn 1200ms và bỏ qua enrich poster đồng bộ
+    // 3. Truy vấn song song các nguồn: ưu tiên thời gian cho TMDb Recommendations (#1 độ chính xác cho tab Tương Tự)
+    //    và rút ngắn timeout actor/director (2400ms -> 1600ms) để giảm tổng độ trễ cache miss.
     const [tmdbRecs, genreResults, countryResults, actorResult, directorResult, martialArtsResult] = await Promise.all([
       tmdbId
-        ? withTimeout(getTmdbMovieRecommendations(tmdbId, tmdbType || type, currentMovieSlug).catch(() => []), 1200, [])
+        ? withTimeout(getTmdbMovieRecommendations(tmdbId, tmdbType || type, currentMovieSlug).catch(() => []), 2200, [])
         : Promise.resolve([]),
       Promise.all(
         targetCategories.map((c) =>
           withTimeout(
             movieApi
-              .getMovies({ category: c.slug, page: 1, limit: 16, posterEnrichmentBudgetMs: 0 })
+              .getMovies({ category: c.slug, page: 1, limit: 16, sort: "views", posterEnrichmentBudgetMs: 0 })
               .catch(() => null),
             1200,
             null
@@ -322,7 +323,7 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
         targetCountries.map((c) =>
           withTimeout(
             movieApi
-              .getMovies({ country: c.slug, page: 1, limit: 16, posterEnrichmentBudgetMs: 0 })
+              .getMovies({ country: c.slug, page: 1, limit: 16, sort: "views", posterEnrichmentBudgetMs: 0 })
               .catch(() => null),
             1200,
             null
@@ -330,15 +331,15 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
         )
       ),
       primaryActor
-        ? withTimeout(queryMoviesByActor(primaryActor, [], undefined, 8).catch(() => []), 2400, [])
+        ? withTimeout(queryMoviesByActor(primaryActor, [], undefined, 8).catch(() => []), 1600, [])
         : Promise.resolve([]),
       primaryDirector
-        ? withTimeout(getDirectorFilmographyFromTmdb(primaryDirector, 8).catch(() => []), 2400, [])
+        ? withTimeout(getDirectorFilmographyFromTmdb(primaryDirector, 8).catch(() => []), 1600, [])
         : Promise.resolve([]),
       srcHasMartialArts
         ? withTimeout(
             movieApi
-              .getMovies({ category: "vo-thuat", page: 1, limit: 16, posterEnrichmentBudgetMs: 0 })
+              .getMovies({ category: "vo-thuat", page: 1, limit: 16, sort: "views", posterEnrichmentBudgetMs: 0 })
               .catch(() => null),
             1200,
             null
@@ -499,28 +500,34 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
         Math.abs((parseInt(String(item.year), 10) || 0) - currentYearNum) <= 5
       );
 
+      const itemYearNum = item.year ? parseInt(String(item.year), 10) || 0 : 0;
+      const yearDiff =
+        currentYearNum && currentYearNum > 1900 && itemYearNum > 1900
+          ? Math.abs(itemYearNum - currentYearNum)
+          : 0;
+
+      // Xếp hạng ưu tiên: TMDb Recommendations thật (#1) > trùng nhiều thể loại > diễn viên/đạo diễn > cùng loại phim & quốc gia
       let score = 0;
-      if (isTmdbRec) score += 8;
-      if (hasActorMatch) score += 8;
-      if (hasDirectorMatch) score += 8;
-      score += matchedGenreCount * 3;
-      if (hasAnyCountryMatch) score += 4;
+      if (isTmdbRec) score += 18;
+      if (hasActorMatch) score += 6;
+      if (hasDirectorMatch) score += 5;
+      score += matchedGenreCount * 4;
+      if (hasAnyCountryMatch) score += 3;
       if (itemHasVoThuat) score += srcHasMartialArts ? 4 : 2;
-      if (sameType) score += 1;
-      if (closeYear) score += 1;
+      if (sameType) score += 3;
+      if (closeYear) score += 2;
+      else if (yearDiff > 15 && !isTmdbRec && !hasActorMatch && !hasDirectorMatch) score -= 2;
 
       let matchPercent = 50;
       if (score <= 2) matchPercent = 50;
       else if (score <= 5) matchPercent = 58;
       else if (score <= 8) matchPercent = 64;
       else if (score <= 11) matchPercent = 70;
-      else if (score <= 13) matchPercent = 74;
-      else if (score <= 15) matchPercent = 78;
-      else if (score <= 17) matchPercent = 82;
-      else if (score <= 19) matchPercent = 85;
-      else if (score <= 21) matchPercent = 88;
-      else if (score <= 23) matchPercent = 91;
-      else if (score <= 25) matchPercent = 94;
+      else if (score <= 14) matchPercent = 76;
+      else if (score <= 18) matchPercent = 82;
+      else if (score <= 22) matchPercent = 88;
+      else if (score <= 26) matchPercent = 92;
+      else if (score <= 30) matchPercent = 95;
       else matchPercent = 98;
 
       scoredItems.push({
@@ -582,7 +589,7 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
       new Set([...allMovies.slice(0, 12), ...genreMovies.slice(0, 6), ...countryMovies.slice(0, 6)])
     ).slice(0, 24);
     if (toEnrich.length > 0) {
-      await enrichMovieListPosters(toEnrich, { budgetMs: 250, stripProxyUrls: true });
+      await enrichMovieListPosters(toEnrich, { budgetMs: 150, stripProxyUrls: true });
     }
 
     return {

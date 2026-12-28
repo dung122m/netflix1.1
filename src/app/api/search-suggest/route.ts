@@ -107,10 +107,10 @@ export async function GET(req: NextRequest) {
           page: 1,
           limit: 8,
           skipKvCache: true,
-          posterEnrichmentBudgetMs: 500,
+          posterEnrichmentBudgetMs: 180,
         }),
         new Promise<{ items: SuggestMovieItem[]; pagination?: unknown }>((resolve) =>
-          setTimeout(() => resolve({ items: [] }), 1800)
+          setTimeout(() => resolve({ items: [] }), 1000)
         ),
       ]).catch(() => ({ items: [] })),
       shouldCheckActor

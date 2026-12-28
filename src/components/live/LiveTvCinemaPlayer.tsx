@@ -211,7 +211,13 @@ export function LiveTvCinemaPlayer({
             }
           }
         }}
-        onFocus={() => {
+        onFocus={(e) => {
+          // Chỉ hiện controls khi focus bằng bàn phím (:focus-visible); chạm/click không được kích hoạt để tránh đua với handleStageClick làm ẩn ngay trên mobile
+          try {
+            if (!e.target.matches(":focus-visible")) return;
+          } catch {
+            return;
+          }
           setShowControls(true);
           resetControlsTimeout();
         }}

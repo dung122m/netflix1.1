@@ -1,3 +1,5 @@
+import { calculateDamerauLevenshteinSimilarity } from "./stringUtils";
+
 /**
  * Search relevance evaluation and matching helpers.
  */
@@ -152,19 +154,47 @@ export function evaluateSearchRelevance(
     const normKwTokens = allNormWords.filter(
       (w) => w.length > 1 || /^\d+$/.test(w) || allNormWords.length <= 2
     );
+
+    const isFuzzyTokenMatch = (queryTok: string, candidateTokens: string[]): boolean => {
+      if (queryTok.length < 4) return false;
+      for (const ct of candidateTokens) {
+        if (ct.length < 4) continue;
+        if (ct.startsWith(queryTok)) return true;
+        if (
+          Math.abs(ct.length - queryTok.length) <= 2 &&
+          calculateDamerauLevenshteinSimilarity(queryTok, ct) >= 0.75
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
+
     if (normKwTokens.length > 1) {
-      const titleTokens = new Set(normTitle.split(/\s+/).filter(Boolean));
-      const origTokens = new Set(normOrig.split(/\s+/).filter(Boolean));
-      const slugTokens = new Set(normSlug.split(/\s+/).filter(Boolean));
+      const titleTokArr = normTitle.split(/\s+/).filter(Boolean);
+      const origTokArr = normOrig.split(/\s+/).filter(Boolean);
+      const slugTokArr = normSlug.split(/\s+/).filter(Boolean);
+      const allCandTokensSet = new Set([...titleTokArr, ...origTokArr, ...slugTokArr]);
+      const allCandTokensArr = Array.from(allCandTokensSet);
 
-      const matchedTokensCount = normKwTokens.filter(
-        (tok) => titleTokens.has(tok) || origTokens.has(tok) || slugTokens.has(tok)
-      ).length;
+      let exactMatchedCount = 0;
+      let fuzzyMatchedCount = 0;
+      for (const tok of normKwTokens) {
+        if (allCandTokensSet.has(tok)) {
+          exactMatchedCount++;
+        } else if (isFuzzyTokenMatch(tok, allCandTokensArr)) {
+          fuzzyMatchedCount++;
+        }
+      }
 
-      if (matchedTokensCount === normKwTokens.length) {
+      const totalMatched = exactMatchedCount + fuzzyMatchedCount;
+      if (exactMatchedCount === normKwTokens.length) {
         return { score: 65, matchType: "title" };
       }
-      if (matchedTokensCount / normKwTokens.length >= 0.75) {
+      if (totalMatched === normKwTokens.length) {
+        return { score: 55, matchType: "title" };
+      }
+      if (totalMatched / normKwTokens.length >= 0.75) {
         return { score: 45, matchType: "title" };
       }
     } else if (normKwTokens.length === 1) {
@@ -173,6 +203,18 @@ export function evaluateSearchRelevance(
       const wordRegex = new RegExp(`(?:^|\\s)${singleWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|\\s)`, "i");
       if (wordRegex.test(normTitle) || wordRegex.test(normOrig) || wordRegex.test(normSlug)) {
         return { score: 70, matchType: "title" };
+      }
+      if (singleWord.length >= 4) {
+        const allCandTokensArr = Array.from(
+          new Set([
+            ...normTitle.split(/\s+/).filter(Boolean),
+            ...normOrig.split(/\s+/).filter(Boolean),
+            ...normSlug.split(/\s+/).filter(Boolean),
+          ])
+        );
+        if (isFuzzyTokenMatch(singleWord, allCandTokensArr)) {
+          return { score: 52, matchType: "title" };
+        }
       }
     }
   }

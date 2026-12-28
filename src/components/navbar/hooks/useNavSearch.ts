@@ -136,7 +136,7 @@ export function useNavSearch({
         }
       }
     },
-    350,
+    200,
   );
 
   const abortPendingSearch = useCallback(() => {

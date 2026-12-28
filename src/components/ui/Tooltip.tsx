@@ -37,6 +37,7 @@ export function Tooltip({
   const [isOpen, setIsOpen] = useState(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const suppressUntilRef = useRef<number>(0);
   const [effectiveAlign, setEffectiveAlign] = useState<TooltipAlign>(align);
   const tooltipId = useId();
 
@@ -71,9 +72,19 @@ export function Tooltip({
 
   const handleMouseEnter = useCallback(() => {
     if (disabled || !content) return;
+    if (Date.now() < suppressUntilRef.current) return;
+    // Bỏ qua tooltip trên thiết bị cảm ứng (điện thoại xoay ngang vẫn >= 640px)
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      !window.matchMedia("(hover: hover) and (pointer: fine)").matches
+    ) {
+      return;
+    }
     clearTimer();
     updateAlignment();
     timerRef.current = setTimeout(() => {
+      if (Date.now() < suppressUntilRef.current) return;
       setIsOpen(true);
     }, delayMs);
   }, [disabled, content, clearTimer, delayMs, updateAlignment]);
@@ -85,6 +96,7 @@ export function Tooltip({
 
   const handleFocus = useCallback((e: React.FocusEvent<HTMLDivElement>) => {
     if (disabled || !content) return;
+    if (Date.now() < suppressUntilRef.current) return;
     try {
       const target = e.target as HTMLElement | null;
       if (!target || typeof target.matches !== "function" || !target.matches(":focus-visible")) {
@@ -98,9 +110,17 @@ export function Tooltip({
     setIsOpen(true);
   }, [disabled, content, clearTimer, updateAlignment]);
 
-  const handlePointerDown = useCallback(() => {
+  const handlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     clearTimer();
     setIsOpen(false);
+    // Sau khi chạm/click nút (đặc biệt là nút Toàn màn hình), chặn tooltip tự bật lại do browser relayout hoặc hover giả lập
+    suppressUntilRef.current = Date.now() + (e.pointerType === "touch" ? 700 : 400);
+  }, [clearTimer]);
+
+  const handleClick = useCallback(() => {
+    clearTimer();
+    setIsOpen(false);
+    suppressUntilRef.current = Date.now() + 500;
   }, [clearTimer]);
 
   const handleBlur = useCallback(() => {
@@ -115,7 +135,16 @@ export function Tooltip({
   }, []);
 
   useEffect(() => {
+    const handleFullscreenChange = () => {
+      clearTimer();
+      setIsOpen(false);
+      suppressUntilRef.current = Date.now() + 600;
+    };
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
     return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
       clearTimer();
     };
   }, [clearTimer]);
@@ -159,6 +188,7 @@ export function Tooltip({
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onPointerDown={handlePointerDown}
+      onClick={handleClick}
       onFocus={handleFocus}
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
