@@ -95,28 +95,13 @@ export function MovieInfoHeaderAndToolbar({
           )}
       </div>
 
-      {/* THÔNG TIN PHIM TINH GỌN (METADATA CHIPS) */}
-      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-medium">
+      {/* THÔNG TIN PHIM TINH GỌN (CHỈ GIỮ BADGE CHO CHẤT LƯỢNG & ĐIỂM SỐ) */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-zinc-300 font-medium">
         <span className="rounded bg-white/[0.12] px-2 py-0.5 text-[11px] font-bold text-white uppercase tracking-wider">
           {quality || "HD"}
         </span>
-        {year && (
-          <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[11px] text-zinc-200 font-semibold tabular-nums">
-            {year}
-          </span>
-        )}
-        {cleanDuration && (
-          <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[11px] text-zinc-300 tabular-nums">
-            {cleanDuration}
-          </span>
-        )}
-        {lang && (
-          <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[11px] text-zinc-300">
-            {lang}
-          </span>
-        )}
         {tmdbScore && tmdbScore > 0 ? (
-          <span className="inline-flex items-center gap-1 rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-zinc-200 tabular-nums">
+          <span className="inline-flex items-center gap-1 rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-zinc-200 font-sans tabular-nums">
             <span className="text-[10px] font-bold tracking-tight text-zinc-400">TMDB</span>
             <span>{tmdbScore.toFixed(1)}</span>
             {tmdbVotesText && (
@@ -125,7 +110,7 @@ export function MovieInfoHeaderAndToolbar({
           </span>
         ) : null}
         {imdbScore && imdbScore > 0 ? (
-          <span className="inline-flex items-center gap-1 rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-zinc-200 tabular-nums">
+          <span className="inline-flex items-center gap-1 rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-zinc-200 font-sans tabular-nums">
             <span className="text-[10px] font-bold tracking-tight text-zinc-400">IMDb</span>
             <span>{imdbScore.toFixed(1)}</span>
             {imdbVotesText && (
@@ -133,63 +118,51 @@ export function MovieInfoHeaderAndToolbar({
             )}
           </span>
         ) : null}
-        {isChieuRap && (
-          <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-zinc-300">
-            Chiếu Rạp
-          </span>
-        )}
-        {isCompleted && (
-          <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-zinc-300">
-            {totalEpNum > 0 ? `Trọn bộ ${totalEpNum} tập` : "Trọn bộ"}
-          </span>
-        )}
+        {[
+          year ? String(year) : "",
+          cleanDuration || "",
+          lang || "",
+          isChieuRap ? "Chiếu Rạp" : "",
+          isCompleted ? (totalEpNum > 0 ? `Trọn bộ ${totalEpNum} tập` : "Trọn bộ") : "",
+        ]
+          .filter(Boolean)
+          .map((meta, idx) => (
+            <span key={`${meta}-${idx}`} className="inline-flex items-center gap-2 text-zinc-300 font-sans tabular-nums">
+              {idx > 0 && <span className="text-zinc-600" aria-hidden="true">·</span>}
+              <span>{meta}</span>
+            </span>
+          ))}
         {viewCount !== undefined && viewCount > 500 && (
-          <span className="text-zinc-400 text-[11px] ml-auto sm:ml-0 font-normal tabular-nums">
+          <span className="text-zinc-400 text-[11px] ml-auto sm:ml-0 font-normal font-sans tabular-nums">
             {viewCount >= 1000 ? `${(viewCount / 1000).toFixed(1)}k` : viewCount} lượt xem
           </span>
         )}
       </div>
 
-      {/* THANH NÚT TÁC VỤ (ACTION TOOLBAR) - CO GIÃN THÔNG MINH, KHÔNG TRÀN CẮT CHỮ */}
-      <div className="mt-3 sm:mt-4 pt-3 border-t border-white/[0.08] w-full min-w-0">
-        <div
-          className={`grid ${effectiveTrailerUrl ? "grid-cols-2 min-[400px]:grid-cols-4" : "grid-cols-3"} gap-2 sm:flex sm:items-center sm:gap-2.5 w-full min-w-0`}
-        >
-          {/* Nút Xem Trailer (Dạng nút phụ tinh tế, không lấn át giao diện xem phim chính) */}
+      {/* THANH NÚT TÁC VỤ (1 HÀNG NGANG DUY NHẤT, ĐỒNG BỘ 1 KIỂU PILL) */}
+      <div className="mt-3 sm:mt-4 pt-3 border-t border-white/[0.06] w-full min-w-0">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar [scrollbar-width:none] [&::-webkit-scrollbar]:hidden w-full min-w-0">
           {effectiveTrailerUrl && (
             <TrailerModal
               trailerUrl={effectiveTrailerUrl}
               title={title}
-              triggerClassName="w-full sm:w-auto min-h-[40px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full sm:rounded-xl bg-zinc-900 text-zinc-200 hover:bg-zinc-800 hover:text-white px-3 sm:px-3.5 py-2 sm:py-1.5 text-xs sm:text-sm font-medium transition-all active:scale-95 cursor-pointer flex-shrink-0 whitespace-nowrap"
+              triggerClassName="inline-flex items-center justify-center gap-1.5 rounded-full bg-white/[0.06] text-zinc-200 hover:bg-white/[0.12] hover:text-white px-3 sm:px-3.5 h-9 text-xs sm:text-sm font-medium transition-colors active:scale-95 cursor-pointer flex-shrink-0 whitespace-nowrap"
             />
           )}
 
-          {/* Divider desktop giữa Trailer và nhóm tác vụ */}
-          {effectiveTrailerUrl && (
-            <div className="h-6 w-px bg-white/10 mx-0.5 flex-shrink-0 hidden sm:block" />
-          )}
-
-          {/* Nút Danh sách yêu thích */}
           <WatchlistButton
             movie={movieActionPayload}
             label={isSeries ? "Lưu phim" : undefined}
             mobileLabel="Lưu"
-            className="w-full sm:w-auto min-h-[40px] sm:min-h-[38px] justify-center rounded-full sm:rounded-xl"
           />
 
-          {/* Nút Thêm vào Bộ sưu tập */}
           <AddToCollectionButton
             movie={movieActionPayload}
             label={isSeries ? "Bộ sưu tập" : undefined}
             mobileLabel="Sưu tập"
-            className="w-full sm:w-auto min-h-[40px] sm:min-h-[38px] justify-center rounded-full sm:rounded-xl"
           />
 
-          {/* Cụm tiện ích: Chia sẻ (nằm liền kề tự nhiên trong hàng nút tác vụ) */}
-          <ShareButton
-            title={title}
-            className="w-full sm:w-auto min-h-[40px] sm:min-h-[38px] justify-center rounded-full sm:rounded-xl"
-          />
+          <ShareButton title={title} />
         </div>
       </div>
 

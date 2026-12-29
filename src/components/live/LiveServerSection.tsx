@@ -40,6 +40,24 @@ export function LiveServerSection({
   onCopyStream,
   onSelectServer,
 }: LiveServerSectionProps) {
+  const serverDisplayLabels = React.useMemo(() => {
+    const rawLabels = availableServers.map((s, idx) =>
+      parseServerDisplayLabel(s, idx),
+    );
+    const totalCounts = new Map<string, number>();
+    for (const label of rawLabels) {
+      totalCounts.set(label, (totalCounts.get(label) || 0) + 1);
+    }
+    const seenCounts = new Map<string, number>();
+    return rawLabels.map((label) => {
+      const total = totalCounts.get(label) || 0;
+      if (total <= 1) return label;
+      const next = (seenCounts.get(label) || 0) + 1;
+      seenCounts.set(label, next);
+      return `${label} #${next}`;
+    });
+  }, [availableServers]);
+
   const [isGridView, setIsGridView] = useState(true);
   const [showAllMobileServers, setShowAllMobileServers] = useState(false);
   const chipsContainerRef = useRef<HTMLDivElement | null>(null);
@@ -203,7 +221,7 @@ export function LiveServerSection({
             {availableServers.map((s, idx) => {
               const isSelected = currentServer?.url === s.url;
               const qualityBadge = getSourceQuality(s);
-              const cleanName = parseServerDisplayLabel(s, idx);
+              const cleanName = serverDisplayLabels[idx] || parseServerDisplayLabel(s, idx);
               const isHiddenOnMobile =
                 !showAllMobileServers && idx >= 6 && !isSelected;
 
@@ -300,7 +318,7 @@ export function LiveServerSection({
             {availableServers.map((s, idx) => {
               const isSelected = currentServer?.url === s.url;
               const qualityBadge = getSourceQuality(s);
-              const cleanName = parseServerDisplayLabel(s, idx);
+              const cleanName = serverDisplayLabels[idx] || parseServerDisplayLabel(s, idx);
 
               return (
                 <button

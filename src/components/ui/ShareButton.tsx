@@ -46,7 +46,7 @@ export function ShareButton({ title, align: _align = "end", className = "" }: Sh
       type="button"
       onClick={handleShare}
       aria-label="Chia sẻ phim"
-      className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-lg bg-zinc-900/80 px-2 min-[380px]:px-2.5 sm:px-3.5 py-2 sm:py-1.5 text-xs sm:text-sm font-medium text-zinc-300 hover:bg-white/10 hover:text-white transition-all cursor-pointer active:scale-95 flex-shrink-0 whitespace-nowrap ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-full bg-white/[0.06] px-3 sm:px-3.5 h-9 text-xs sm:text-sm font-medium text-zinc-200 hover:bg-white/[0.12] hover:text-white transition-colors cursor-pointer active:scale-95 flex-shrink-0 whitespace-nowrap ${className}`}
     >
       {copied ? (
         <>
@@ -55,7 +55,7 @@ export function ShareButton({ title, align: _align = "end", className = "" }: Sh
         </>
       ) : (
         <>
-          <Share2 className="h-3.5 w-3.5 text-zinc-400 flex-shrink-0" />
+          <Share2 className="h-3.5 w-3.5 text-zinc-300 flex-shrink-0" />
           <span className="whitespace-nowrap">Chia sẻ</span>
         </>
       )}

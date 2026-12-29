@@ -23,10 +23,6 @@ function sanitizePublicPlayerSettings(raw: unknown): Record<string, unknown> {
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
-const CACHED_PROFILE_HEADERS = {
-  "Cache-Control": "private, max-age=60, stale-while-revalidate=180",
-};
-
 /**
  * GET /api/user/profile
  * - ?userId=xxx: Lấy hồ sơ công khai của một người dùng
@@ -96,7 +92,7 @@ export async function GET(req: NextRequest) {
           uid: d.id,
           email: d.email || "",
           displayName: d.display_name || "Thành viên",
-          photoURL: d.photo_url || d.custom_avatar || "",
+          photoURL: d.custom_avatar || d.photo_url || "",
           customAvatar: d.custom_avatar,
           bio: d.bio,
           favoriteGenres: d.favorite_genres || [],
@@ -164,7 +160,7 @@ export async function GET(req: NextRequest) {
       uid: data.id,
       email: isSelfOrAdmin ? (data.email || "") : "",
       displayName: data.display_name || "Thành viên",
-      photoURL: data.photo_url || data.custom_avatar || "",
+      photoURL: data.custom_avatar || data.photo_url || "",
       customAvatar: data.custom_avatar,
       bio: data.bio,
       favoriteGenres: data.favorite_genres || [],
@@ -179,7 +175,7 @@ export async function GET(req: NextRequest) {
       updatedAt: Number(data.updated_at) || Date.now(),
     };
 
-    return NextResponse.json({ success: true, profile }, { headers: CACHED_PROFILE_HEADERS });
+    return NextResponse.json({ success: true, profile }, { headers: NO_CACHE_HEADERS });
   } catch (err) {
     console.error("[Profile API GET] Error:", err);
     return NextResponse.json({ success: false, error: "Internal error" }, { status: 500 });

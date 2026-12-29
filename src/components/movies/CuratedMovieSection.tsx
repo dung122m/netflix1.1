@@ -297,6 +297,7 @@ export const CuratedMovieSection: React.FC<CuratedMovieSectionProps> = ({
               variant="pills"
               size="sm"
               scrollable={false}
+              wrap={false}
               ariaLabel="Danh mục tuyển tập phim"
               activeTab={activeTab}
               onChange={handleSelectTab}

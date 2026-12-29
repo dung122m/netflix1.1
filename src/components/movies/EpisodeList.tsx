@@ -869,16 +869,16 @@ export const EpisodeList: React.FC<EpisodeListProps> = React.memo(
                 </div>
 
                 {!isSearching && displayEpisodes.length > 16 && (
-                  <div className="mt-2.5 px-1 text-center lg:hidden">
+                  <div className="mt-2 pt-1 text-center lg:hidden">
                     <button
                       type="button"
                       onClick={() => setIsMobileExpanded((prev) => !prev)}
-                      className="w-full py-2 px-3 rounded-xl bg-white/[0.07] hover:bg-white/12 active:bg-white/15 text-xs font-bold text-zinc-200 hover:text-white transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.99]"
+                      className="inline-flex items-center justify-center gap-1 py-1.5 px-3 text-xs font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer"
                     >
                       {isMobileExpanded ? (
                         <>
                           <span>Thu gọn danh sách tập</span>
-                          <ChevronUp className="w-3.5 h-3.5 text-zinc-400" />
+                          <ChevronUp className="w-3.5 h-3.5" />
                         </>
                       ) : (
                         <>
@@ -891,7 +891,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = React.memo(
                               ? ` (Đang xem: ${currentActiveEpisode.name || currentActiveEpisode.slug})`
                               : ""}
                           </span>
-                          <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                          <ChevronDown className="w-3.5 h-3.5" />
                         </>
                       )}
                     </button>

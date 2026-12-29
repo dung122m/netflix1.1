@@ -1,9 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { User, RefreshCw } from "lucide-react";
 import { UserAvatar } from "@/components/ui/UserAvatar";
+import { subscribeUserProfile, getCachedUserProfile } from "@/services/userService";
+import type { UserProfile } from "@/types/user";
 
 interface CloudBannerUser {
   uid?: string;
@@ -25,20 +27,48 @@ export function MyListCloudBanner({
   onSyncNow,
   onOpenAuth,
 }: MyListCloudBannerProps) {
+  const activeUid = user?.uid || null;
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(() => {
+    if (typeof window !== "undefined" && activeUid) {
+      return getCachedUserProfile(activeUid);
+    }
+    return null;
+  });
+
+  useEffect(() => {
+    setUserProfile(activeUid ? getCachedUserProfile(activeUid) : null);
+    if (!activeUid) return;
+    const unsub = subscribeUserProfile(activeUid, (p) => {
+      setUserProfile(p);
+    });
+    return () => unsub();
+  }, [activeUid]);
+
+  const effectiveAvatar =
+    userProfile?.customAvatar ||
+    userProfile?.photoURL ||
+    user?.photoURL ||
+    undefined;
+  const effectiveName =
+    userProfile?.displayName ||
+    user?.displayName ||
+    user?.email ||
+    "";
+
   return (
     <div className="mb-6 p-3.5 sm:p-4 rounded-2xl bg-white/[0.03] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
       {user ? (
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <UserAvatar
-            src={user.photoURL || undefined}
-            name={user.displayName || user.email}
-            seed={user.uid || user.displayName || user.email}
+            src={effectiveAvatar}
+            name={effectiveName}
+            seed={user.uid || effectiveName}
             sizeClassName="w-8 h-8 text-xs font-bold flex-shrink-0"
           />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-white flex items-center gap-1.5 truncate">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
-              <span className="truncate">Tài khoản: {user.displayName || user.email}</span>
+              <span className="truncate">Tài khoản: {effectiveName}</span>
             </p>
             <p className="text-[11px] text-zinc-400 leading-relaxed break-words line-clamp-2 sm:line-clamp-1">
               Danh sách xem sau, lịch sử xem và các bộ sưu tập đã được đồng bộ.

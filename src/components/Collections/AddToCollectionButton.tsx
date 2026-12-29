@@ -56,17 +56,13 @@ export const AddToCollectionButton: React.FC<AddToCollectionButtonProps> = ({
         type="button"
         onClick={handleClick}
         aria-label={label || "Bộ sưu tập"}
-        className={`inline-flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer active:scale-95 shadow-sm flex-shrink-0 whitespace-nowrap ${
+        className={`inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-95 flex-shrink-0 whitespace-nowrap ${
           variant === "player"
-            ? "px-2.5 py-1.5 rounded-lg bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium"
-            : "px-2 min-[380px]:px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-zinc-900/80 hover:bg-zinc-800 text-zinc-200 hover:text-white"
+            ? "px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 hover:text-white text-xs font-medium"
+            : "px-3 sm:px-3.5 h-9 rounded-full text-xs sm:text-sm font-medium bg-white/[0.06] hover:bg-white/[0.12] text-zinc-200 hover:text-white"
         } ${className}`}
       >
-        <FolderPlus
-          className={`flex-shrink-0 ${
-            variant === "player" ? "w-3.5 h-3.5" : "w-3.5 h-3.5 sm:w-4 sm:h-4"
-          } text-amber-400`}
-        />
+        <FolderPlus className="w-3.5 h-3.5 text-zinc-300 flex-shrink-0" />
         <span className="whitespace-nowrap sm:hidden">{mobileLabel || "Sưu tập"}</span>
         <span className="whitespace-nowrap hidden sm:inline">{label || "Bộ sưu tập"}</span>
       </button>

@@ -97,7 +97,7 @@ export const WatchlistButton: React.FC<WatchlistButtonProps> = ({
       <button
         type="button"
         disabled
-        className={`inline-flex items-center gap-1.5 rounded-lg  bg-zinc-900/60 px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium text-zinc-500 opacity-60 flex-shrink-0 whitespace-nowrap ${className}`}
+        className={`inline-flex items-center justify-center gap-1.5 rounded-full bg-white/[0.06] px-3 sm:px-3.5 h-9 text-xs sm:text-sm font-medium text-zinc-500 opacity-60 flex-shrink-0 whitespace-nowrap ${className}`}
       >
         <Bookmark className="h-3.5 w-3.5 flex-shrink-0" />
         <span className="whitespace-nowrap sm:hidden">{mobileLabel || "Lưu"}</span>
@@ -113,20 +113,20 @@ export const WatchlistButton: React.FC<WatchlistButtonProps> = ({
         type="button"
         onClick={handleToggle}
         aria-label={inList ? "Bỏ lưu khỏi danh sách yêu thích" : "Lưu vào danh sách yêu thích"}
-        className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg transition cursor-pointer text-xs active:scale-95 whitespace-nowrap ${
+        className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full transition-colors cursor-pointer text-xs active:scale-95 whitespace-nowrap ${
           inList
-            ? "bg-netflix-red/20 text-netflix-red font-semibold shadow-sm"
-            : "bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 hover:text-white"
+            ? "bg-netflix-red/20 text-netflix-red font-semibold"
+            : "bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 hover:text-white"
         } ${className}`}
       >
         {inList ? (
           <>
-            <Check className="w-3.5 h-3.5 text-amber-400" />
-            <span>{savedLabel || (label ? `Đã lưu` : "Đã lưu")}</span>
+            <Check className="w-3.5 h-3.5 text-netflix-red flex-shrink-0" />
+            <span>{savedLabel || "Đã lưu"}</span>
           </>
         ) : (
           <>
-            <Bookmark className="w-3.5 h-3.5 text-amber-400" />
+            <Bookmark className="w-3.5 h-3.5 text-zinc-300 flex-shrink-0" />
             <span>{label || "Lưu"}</span>
           </>
         )}
@@ -140,21 +140,21 @@ export const WatchlistButton: React.FC<WatchlistButtonProps> = ({
       type="button"
       onClick={handleToggle}
       aria-label={inList ? "Đã lưu vào danh sách yêu thích" : "Thêm vào danh sách yêu thích"}
-      className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-lg transition-all cursor-pointer active:scale-95 px-2 min-[380px]:px-2.5 sm:px-3.5 py-2 sm:py-1.5 text-xs sm:text-sm font-medium shadow-sm flex-shrink-0 whitespace-nowrap ${
+      className={`inline-flex items-center justify-center gap-1.5 rounded-full transition-colors cursor-pointer active:scale-95 px-3 sm:px-3.5 h-9 text-xs sm:text-sm font-medium flex-shrink-0 whitespace-nowrap ${
         inList
           ? "bg-netflix-red/20 text-netflix-red hover:bg-netflix-red/30"
-          : "bg-zinc-900/80 text-zinc-200 hover:bg-white/10 hover:text-white"
+          : "bg-white/[0.06] text-zinc-200 hover:bg-white/[0.12] hover:text-white"
       } ${className}`}
     >
       {inList ? (
         <>
-          <Check className="w-4 h-4 text-netflix-red flex-shrink-0" />
+          <Check className="w-3.5 h-3.5 text-netflix-red flex-shrink-0" />
           <span className="whitespace-nowrap sm:hidden">{savedMobileLabel || "Đã lưu"}</span>
           <span className="whitespace-nowrap hidden sm:inline">{savedLabel || (label ? "Đã lưu" : "Đã lưu")}</span>
         </>
       ) : (
         <>
-          <Bookmark className="h-3.5 w-3.5 text-amber-400 flex-shrink-0" />
+          <Bookmark className="h-3.5 w-3.5 text-zinc-300 flex-shrink-0" />
           <span className="whitespace-nowrap sm:hidden">{mobileLabel || "Lưu"}</span>
           <span className="whitespace-nowrap hidden sm:inline">{label || "Yêu thích"}</span>
         </>

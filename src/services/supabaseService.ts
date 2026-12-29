@@ -59,7 +59,7 @@ export async function getUserProfileSupabase(userId: string): Promise<UserProfil
             uid: d.uid,
             email: d.email || "",
             displayName: d.displayName || "Thành viên",
-            photoURL: d.photoURL || d.customAvatar || "",
+            photoURL: d.customAvatar || d.photoURL || "",
             customAvatar: d.customAvatar,
             bio: d.bio,
             favoriteGenres: d.favoriteGenres || [],

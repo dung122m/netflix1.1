@@ -22,7 +22,7 @@ import {
   reportCommentViolation,
 } from "@/services/commentService";
 import { checkContentModeration } from "@/lib/contentModeration";
-import { subscribeUserProfile } from "@/services/userService";
+import { subscribeUserProfile, getCachedUserProfile } from "@/services/userService";
 import { UserProfile } from "@/types/user";
 import { CommentItem } from "./CommentItem";
 import { CommentReviewForm } from "./CommentReviewForm";
@@ -83,16 +83,19 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
   }, [isCommentsActivated, hasCommentDeepLink, movieSlug]);
 
   useEffect(() => {
-    setUserProfile(null);
     if (!user?.uid) {
+      setUserProfile(null);
       return;
     }
-    if (!isCommentsActivated) return;
+    const cached = getCachedUserProfile(user.uid);
+    if (cached) {
+      setUserProfile(cached);
+    }
     const unsub = subscribeUserProfile(user.uid, (p) => {
       setUserProfile(p);
     });
     return () => unsub();
-  }, [user?.uid, isCommentsActivated]);
+  }, [user?.uid]);
 
   const effectiveAvatar = userProfile?.customAvatar || userProfile?.photoURL || user?.photoURL || "";
   const effectiveDisplayName = userProfile?.displayName || user?.displayName || "Thành viên Nanaflix";

@@ -22,6 +22,7 @@ export interface SegmentedTabsProps<T extends string = string> {
   size?: "sm" | "md";
   className?: string;
   scrollable?: boolean;
+  wrap?: boolean;
   ariaLabel?: string;
 }
 
@@ -33,6 +34,7 @@ export function SegmentedTabs<T extends string = string>({
   size = "md",
   className = "",
   scrollable = true,
+  wrap = true,
   ariaLabel = "Thanh điều hướng danh mục",
 }: SegmentedTabsProps<T>) {
   const isContained = variant === "contained";
@@ -41,7 +43,9 @@ export function SegmentedTabs<T extends string = string>({
 
   const scrollWrapperClass = scrollable
     ? "w-full min-w-0 max-w-full overflow-x-auto scrollbar-none pb-1 no-scrollbar flex items-center touch-pan-x touch-pan-y"
-    : "flex items-center flex-wrap";
+    : wrap
+      ? "flex items-center flex-wrap"
+      : "flex items-center flex-nowrap w-max";
 
   const containerClass = isContained
     ? `inline-flex w-fit p-1 rounded-xl bg-zinc-900/90 items-center gap-1 shadow-md shadow-black/40 ${
