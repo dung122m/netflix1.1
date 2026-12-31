@@ -19,7 +19,7 @@ export const ActiveEpisodeBadge: React.FC<ActiveEpisodeBadgeProps> = ({
   const epName = activeEpisode?.name || initialEpisodeName;
 
   return (
-    <span className="inline-flex items-center h-[22px] px-2 rounded bg-netflix-red/15 text-rose-200 font-bold text-[11px] flex-shrink-0">
+    <span className="text-rose-300 font-semibold text-xs sm:text-[13px] flex-shrink-0">
       {isTrailerOnly ? "Trailer" : formatEpisodeName(epName, "Tập 1")}
     </span>
   );

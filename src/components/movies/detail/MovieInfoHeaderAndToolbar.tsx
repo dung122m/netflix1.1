@@ -89,37 +89,42 @@ export function MovieInfoHeaderAndToolbar({
           )}
       </div>
 
-      {/* THÔNG TIN PHIM TINH GỌN (ĐỒNG BỘ CHIỀU CAO BADGE & TÁCH HÀNG TEXT) */}
-      <div className="space-y-2 text-xs text-zinc-300 font-medium">
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* THÔNG TIN PHIM PHẲNG (1 HÀNG TRÊN DESKTOP, 2 HÀNG GỌN KHÔNG RỚT DẤU · TRÊN MOBILE) */}
+      <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2 sm:gap-y-1 text-xs sm:text-[13px] text-zinc-300 font-sans tabular-nums">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <ActiveEpisodeBadge
             initialEpisodeName={activeEpisodeName}
             isTrailerOnly={isTrailerOnly}
           />
-          <span className="inline-flex items-center h-[22px] rounded bg-white/[0.12] px-2 text-[11px] font-bold text-white uppercase tracking-wider">
+          <span className="text-zinc-600" aria-hidden="true">·</span>
+          <span className="inline-flex items-center rounded-[3px] border border-white/25 px-1 py-px text-[10px] font-semibold leading-[14px] text-zinc-200 uppercase tracking-wide">
             {quality || "HD"}
           </span>
           {tmdbScore && tmdbScore > 0 ? (
-            <span className="inline-flex items-center h-[22px] gap-1 rounded bg-white/[0.06] px-2 text-[11px] font-semibold text-zinc-200 font-sans tabular-nums">
-              <span className="text-[10px] font-bold tracking-tight text-zinc-400">TMDB</span>
+            <span className="inline-flex items-center gap-1 text-zinc-200 font-medium">
+              <span className="text-zinc-600 mr-1" aria-hidden="true">·</span>
+              <span className="text-zinc-400 text-[11px] font-semibold">TMDB</span>
               <span>{tmdbScore.toFixed(1)}</span>
               {tmdbVotesText && (
-                <span className="text-zinc-500 text-[10px] font-normal">({tmdbVotesText})</span>
+                <span className="text-zinc-500 text-[11px] font-normal">({tmdbVotesText})</span>
               )}
             </span>
           ) : null}
           {imdbScore && imdbScore > 0 ? (
-            <span className="inline-flex items-center h-[22px] gap-1 rounded bg-white/[0.06] px-2 text-[11px] font-semibold text-zinc-200 font-sans tabular-nums">
-              <span className="text-[10px] font-bold tracking-tight text-zinc-400">IMDb</span>
+            <span className="inline-flex items-center gap-1 text-zinc-200 font-medium">
+              <span className="text-zinc-600 mr-1" aria-hidden="true">·</span>
+              <span className="text-zinc-400 text-[11px] font-semibold">IMDb</span>
               <span>{imdbScore.toFixed(1)}</span>
               {imdbVotesText && (
-                <span className="text-zinc-500 text-[10px] font-normal">({imdbVotesText})</span>
+                <span className="text-zinc-500 text-[11px] font-normal">({imdbVotesText})</span>
               )}
             </span>
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-zinc-300 font-sans tabular-nums">
+        <span className="hidden sm:inline text-zinc-600" aria-hidden="true">·</span>
+
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-zinc-300">
           {[
             year ? String(year) : "",
             cleanDuration || "",
