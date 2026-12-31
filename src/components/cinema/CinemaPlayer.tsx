@@ -12,7 +12,6 @@ import {
 import { formatEpisodeName } from "@/lib/formatEpisode";
 import { useAuth } from "@/context/AuthContext";
 import { updatePlayerSettings } from "@/services/userService";
-import { useWatchTimeHeartbeat } from "@/components/cinema/hooks/useWatchTimeHeartbeat";
 import {
   type EpisodeItem,
   extractYoutubeEmbedSrc,
@@ -333,12 +332,6 @@ export const CinemaPlayer: React.FC<CinemaPlayerProps> = ({
     videoLink ||
     embedSrc
   );
-
-  useWatchTimeHeartbeat({
-    userId: user?.uid,
-    isNativeVideo,
-    videoRef,
-  });
 
   const {
     isFullscreen,

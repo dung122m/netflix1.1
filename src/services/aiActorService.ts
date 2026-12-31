@@ -1,5 +1,4 @@
 import { movieApi } from "@/services/movies/service";
-import { generateFastAiChat } from "@/services/aiProviderService";
 import { getActorFilmographyFromTmdb, searchTmdbPerson } from "@/services/tmdbService";
 import { normalizeSinoVietnameseVariants } from "@/services/tmdb/personService";
 import { cacheService } from "@/lib/cache";
@@ -121,7 +120,7 @@ export async function resolveActorMovies(
 
   // 1.22 Kiểm tra TIER 2.2: Cache L2 Upstash Redis DB 3 (Aux / Metadata - actor:intent:*)
   const cleanKey = cleanRaw.replace(/[^a-z0-9_]/g, "_").slice(0, 80);
-  const redisActorKey = `actor:intent:v7${prefixCacheSuffix}:${cleanKey}`;
+  const redisActorKey = `actor:intent:v8${prefixCacheSuffix}:${cleanKey}`;
   try {
     const redisCached = await cacheService.get<{
       actorName: string;
@@ -284,155 +283,6 @@ export async function resolveActorMovies(
       }
     }
   } catch {}
-
-  // 1.3 TIER 3: Phân tích trực tiếp qua Fast AI (Smart Provider Router)
-  if (options?.skipAiFallback) {
-    return {
-      actorName: "",
-      aliases: [],
-      isActor: false,
-      source: "none",
-    };
-  }
-
-  try {
-    const promptText = `Bạn là Chuyên gia Bách khoa Toàn thư Điện ảnh thế giới (IMDb & TMDB Cast Directory Engine).
-Phân tích từ khóa tìm kiếm: "${keyword}" (tên rút gọn: "${normalizedQuery}").
-
-Nhiệm vụ:
-1. Xác định xem từ khóa này có phải là tên, biệt danh, hoặc vai diễn nổi tiếng của một DIỄN VIÊN, NGHỆ SĨ, hoặc ĐẠO DIỄN ĐIỆN ẢNH / TRUYỀN HÌNH CÓ THẬT trên thế giới (Ví dụ: "Người sắt" / "iron man" -> Robert Downey Jr, "A Xìn" -> Huỳnh Trấn Thành, "Thành Long" -> Jackie Chan).
-2. TRÍCH XUẤT VÀ CHUẨN HÓA VỀ TÊN CHUẨN DUY NHẤT (canonicalName) thường được lưu trữ trong Database (ưu tiên tên tiếng Anh gốc hoặc tên chính thống đầy đủ).
-
-Nếu ĐÚNG là diễn viên/nghệ sĩ/đạo diễn:
-- "isActor": true
-- "canonicalName": Tên chuẩn duy nhất trong Database (ví dụ: "Robert Downey Jr", "Jackie Chan", "Huỳnh Trấn Thành", "Stephen Chow", "Tom Cruise", "Cillian Murphy", "Song Joong-ki"...).
-- "country": Quốc gia / nền điện ảnh chính xác (vd: "Việt Nam", "Hàn Quốc", "Hồng Kông", "Trung Quốc", "Mỹ", "Anh Quốc", "Thái Lan", "Nhật Bản").
-- "aliases": Mảng các bí danh, tên gọi khác, tên tiếng Việt, nghệ danh phổ biến của nghệ sĩ.
-
-Nếu KHÔNG PHẢI là diễn viên/nghệ sĩ (ví dụ là tên một bộ phim cụ thể như "Titanic", "Inception", "Mai", "Avatar", một thể loại như "phim ma", hoặc từ ngắn/từ đơn thông dụng):
-- "isActor": false
-
-QUY TẮC BẮT BUỘC:
-- Các từ khóa ngắn hoặc từ đơn (như "Mai", "An", "Anh", "Hoa", "Nam", "Avatar", "Titanic") có thể là tên phim hoặc từ thông dụng, tuyệt đối TRẢ VỀ isActor: false.
-- Chỉ trả về isActor: true khi từ khóa là tên đầy đủ, nghệ danh rõ ràng của diễn viên/đạo diễn nổi tiếng (ví dụ: 'Trấn Thành', 'Thành Long', 'Châu Tinh Trì', 'Tom Cruise').
-
-BẮT BUỘC chỉ trả về DUY NHẤT một chuỗi JSON hợp lệ theo định dạng:
-{
-  "isActor": true,
-  "canonicalName": "Tên chuẩn duy nhất",
-  "country": "Quốc gia",
-  "aliases": ["tên 1", "tên 2", "tên 3"]
-}`;
-
-    const aiRes = await generateFastAiChat({
-      systemPrompt: "Bạn là chuyên gia bách khoa toàn thư điện ảnh thế giới. Bắt buộc chỉ trả về DUY NHẤT một chuỗi JSON hợp lệ.",
-      userPrompt: promptText,
-      temperature: 0.1,
-      maxTokens: 400,
-      jsonMode: true,
-      timeoutMs: 6500,
-    });
-
-    if (aiRes && aiRes.text) {
-      const cleaned = aiRes.text.replace(/```(?:json)?\s*/gi, "").replace(/\s*```/g, "").trim();
-      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0]);
-
-        if (parsed.isActor) {
-          const cleanQNorm = normalizeForMatch(keyword);
-          const rawAliases = Array.isArray(parsed.aliases) ? parsed.aliases : [];
-          const canonicalNorm = normalizeForMatch(parsed.canonicalName || parsed.actorName || "");
-          const sinoQNorm = normalizeSinoVietnameseVariants(cleanQNorm);
-          const sinoCanonicalNorm = normalizeSinoVietnameseVariants(canonicalNorm);
-
-          let hasVerifiedMatch = false;
-          if (cleanQNorm === canonicalNorm || sinoQNorm === sinoCanonicalNorm) {
-            hasVerifiedMatch = true;
-          } else {
-            const qWords = cleanQNorm.split(" ").filter((w) => w.length > 1);
-            const cWords = canonicalNorm.split(" ").filter((w) => w.length > 1);
-            if (
-              qWords.length >= 2 &&
-              cWords.length >= 2 &&
-              qWords.every((w) => cWords.includes(w))
-            ) {
-              hasVerifiedMatch = true;
-            }
-          }
-
-          if (!hasVerifiedMatch) {
-            const negEntry = { actorName: "", aliases: [], isActor: false };
-            setBoundedCache(ACTOR_AI_CACHE, `${cleanRaw}${prefixCacheSuffix}`, { ...negEntry, expireAt: Date.now() + 86400000 });
-            cacheService.set(redisActorKey, negEntry, 86400).catch(() => {});
-            return { actorName: "", aliases: [], isActor: false, source: "none" };
-          }
-
-          const hasVietnameseMarks = (s: string) =>
-            /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(s);
-
-          let actorName = parsed.canonicalName || parsed.actorName || keyword;
-          let englishName: string | undefined = undefined;
-
-          if (hasVietnameseMarks(keyword)) {
-            actorName = keyword;
-            if (parsed.canonicalName && parsed.canonicalName !== keyword) {
-              englishName = parsed.canonicalName;
-            }
-          } else {
-            const viAlias = rawAliases.find((a: string) => typeof a === "string" && hasVietnameseMarks(a));
-            if (viAlias) {
-              englishName = parsed.canonicalName;
-              actorName = viAlias;
-            } else if (parsed.canonicalName && parsed.canonicalName !== keyword) {
-              englishName = parsed.canonicalName;
-            }
-          }
-
-          const country = parsed.country || undefined;
-          const aliases = Array.from(new Set([actorName, keyword, englishName, ...rawAliases])).filter(
-            (s): s is string => typeof s === "string" && s.trim().length >= 2
-          );
-
-          const aiEntry = {
-            actorName,
-            englishName,
-            country,
-            aliases,
-            isActor: true,
-          };
-
-          setBoundedCache(ACTOR_AI_CACHE, `${cleanRaw}${prefixCacheSuffix}`, {
-            ...aiEntry,
-            expireAt: Date.now() + CACHE_7_DAYS,
-          });
-          cacheService.set(redisActorKey, aiEntry, 14 * 86400).catch(() => {});
-
-          return {
-            actorName,
-            englishName,
-            country,
-            aliases,
-            isActor: true,
-            source: "ai",
-          };
-        } else {
-          const negEntry = {
-            actorName: "",
-            aliases: [],
-            isActor: false,
-          };
-          setBoundedCache(ACTOR_AI_CACHE, `${cleanRaw}${prefixCacheSuffix}`, {
-            ...negEntry,
-            expireAt: Date.now() + 24 * 60 * 60 * 1000,
-          });
-          cacheService.set(redisActorKey, negEntry, 86400).catch(() => {});
-        }
-      }
-    }
-  } catch (err) {
-    console.warn("[aiActorService] Fast AI resolution error:", err);
-  }
 
   return {
     actorName: "",

@@ -9,15 +9,6 @@ import {
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { MovieComment } from "@/types/comment";
 
-const QUICK_TAGS = [
-  "Siêu phẩm đáng xem",
-  "Xúc động",
-  "Giải trí cuối tuần",
-  "Hài hước",
-  "Diễn xuất 10/10",
-  "Plot twist bất ngờ",
-];
-
 interface CommentReviewFormProps {
   formRef: React.RefObject<HTMLFormElement | null>;
   content: string;
@@ -99,25 +90,8 @@ export const CommentReviewForm: React.FC<CommentReviewFormProps> = ({
           />
 
           {isExpanded && (
-            <div className="mt-2 space-y-2.5">
-              {/* Quick Tag chips + character count */}
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none flex-nowrap sm:flex-wrap min-w-0">
-                  {QUICK_TAGS.map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() =>
-                        setContent((prev) =>
-                          prev ? `${prev} ${tag}` : tag,
-                        )
-                      }
-                      className="px-2.5 py-1 rounded-full text-xs bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 hover:text-white transition cursor-pointer shrink-0 whitespace-nowrap"
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
+            <div className="mt-2 space-y-2">
+              <div className="flex justify-end">
                 <span className="text-[11px] text-zinc-500 shrink-0 font-sans tabular-nums">
                   {content.length}/1000
                 </span>
