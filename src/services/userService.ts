@@ -140,7 +140,6 @@ export async function updatePlayerSettings(
 }
 import {
   getUserProfileSupabase,
-  getAllProfilesSupabase,
   updateUserProfileSupabase,
   setUserCommentRestrictionSupabase,
   deleteAllUserCommentsSupabase,
@@ -319,72 +318,6 @@ export async function recordUserProfile(user: BaseAuthUser): Promise<void> {
 
   inFlightRecordProfile.set(user.uid, task);
   return task;
-}
-
-/**
- * Lắng nghe danh sách tất cả thành viên theo thời gian thực (Dành cho Quản trị viên)
- */
-export function subscribeAllUsers(
-  onUpdate: (users: UserProfile[], totalCount: number) => void,
-  onError?: (err: Error) => void,
-  _maxLimit: number = 300
-): () => void {
-  void _maxLimit;
-  let isUnsubscribed = false;
-  let isFetching = false;
-
-  const fetchUsers = async () => {
-    if (isUnsubscribed || isFetching) return;
-    if (isSupabaseConfigured()) {
-      isFetching = true;
-      try {
-        const result = await getAllProfilesSupabase();
-        console.log("[AdminMembers] subscribeAllUsers", {
-          profilesLength: result.profiles.length,
-          totalCount: result.totalCount,
-        });
-        if (!isUnsubscribed) {
-          onUpdate(result.profiles, result.totalCount);
-        }
-      } catch (err) {
-        if (onError && err instanceof Error) onError(err);
-      } finally {
-        isFetching = false;
-      }
-    }
-  };
-
-  fetchUsers();
-
-  const handleUpdate = () => {
-    if (!isUnsubscribed) fetchUsers();
-  };
-
-  const handleVisibilityChange = () => {
-    if (!isUnsubscribed && typeof document !== "undefined" && !document.hidden) {
-      fetchUsers();
-    }
-  };
-
-  if (typeof window !== "undefined") {
-    window.addEventListener("user-profile-updated", handleUpdate);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-  }
-
-  const interval = setInterval(() => {
-    if (!isUnsubscribed && typeof document !== "undefined" && !document.hidden) {
-      fetchUsers();
-    }
-  }, 180000);
-
-  return () => {
-    isUnsubscribed = true;
-    clearInterval(interval);
-    if (typeof window !== "undefined") {
-      window.removeEventListener("user-profile-updated", handleUpdate);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    }
-  };
 }
 
 /**

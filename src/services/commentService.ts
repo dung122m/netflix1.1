@@ -295,20 +295,19 @@ export function subscribeMovieComments(
     }
   };
 
-  // 4. Polling dự phòng mỗi 5 phút (chỉ khi tab hoạt động) nếu kết nối WebSocket gián đoạn
+  // 4. Polling dự phòng mỗi 15 phút (chỉ khi tab hoạt động) nếu kết nối WebSocket gián đoạn
   const syncInterval = setInterval(() => {
     if (!isUnsubscribed && typeof document !== "undefined" && !document.hidden) {
-      if (Date.now() - lastFetchTime > 180000) {
+      if (Date.now() - lastFetchTime > 600000) {
         lastFetchTime = Date.now();
         fetchSupabase(false);
       }
     }
-  }, 300000);
+  }, 900000);
 
   if (typeof window !== "undefined") {
     window.addEventListener("comments-updated", handleCommentsUpdated);
     document.addEventListener("visibilitychange", handleVisibilityOrFocus);
-    window.addEventListener("focus", handleVisibilityOrFocus);
   }
 
   // 5. Lắng nghe bình luận mới qua Supabase Realtime WebSocket (< 50ms)
@@ -350,7 +349,6 @@ export function subscribeMovieComments(
     if (typeof window !== "undefined") {
       window.removeEventListener("comments-updated", handleCommentsUpdated);
       document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
-      window.removeEventListener("focus", handleVisibilityOrFocus);
     }
   };
 }
@@ -384,11 +382,11 @@ export function subscribeCommentReplies(
     onUpdate(replyCommentsMemoryCache[parentId].filter((r) => !isCommentDeleted(r.id)));
   }
 
-  const fetchReplies = async () => {
+  const fetchReplies = async (fresh = false) => {
     if (isUnsubscribed) return;
     if (isSupabaseConfigured()) {
       try {
-        const items = await getCommentRepliesSupabase(parentId);
+        const items = await getCommentRepliesSupabase(parentId, fresh);
         if (!isUnsubscribed) {
           handleNewReplies(items);
         }
@@ -398,15 +396,15 @@ export function subscribeCommentReplies(
     }
   };
 
-  fetchReplies();
+  fetchReplies(false);
 
   let lastReplyFetch = Date.now();
   const handleVisibilityOrFocus = () => {
     if (isUnsubscribed) return;
     if (typeof document !== "undefined" && !document.hidden) {
-      if (Date.now() - lastReplyFetch > 20000) {
+      if (Date.now() - lastReplyFetch > 60000) {
         lastReplyFetch = Date.now();
-        fetchReplies();
+        fetchReplies(false);
       }
     }
   };
@@ -441,24 +439,23 @@ export function subscribeCommentReplies(
         return;
       }
       lastReplyFetch = Date.now();
-      fetchReplies();
+      fetchReplies(true);
     }
   };
 
   if (typeof window !== "undefined") {
     window.addEventListener("comments-updated", handleLocalReplyUpdated);
     document.addEventListener("visibilitychange", handleVisibilityOrFocus);
-    window.addEventListener("focus", handleVisibilityOrFocus);
   }
 
   const interval = setInterval(() => {
     if (!isUnsubscribed && typeof document !== "undefined" && !document.hidden) {
-      if (Date.now() - lastReplyFetch > 180000) {
+      if (Date.now() - lastReplyFetch > 600000) {
         lastReplyFetch = Date.now();
-        fetchReplies();
+        fetchReplies(false);
       }
     }
-  }, 300000);
+  }, 900000);
 
   // Lắng nghe replies mới qua Supabase Realtime WebSocket (< 50ms)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -478,7 +475,7 @@ export function subscribeCommentReplies(
           () => {
             if (!isUnsubscribed) {
               lastReplyFetch = Date.now();
-              fetchReplies();
+              fetchReplies(true);
             }
           }
         )
@@ -537,70 +534,6 @@ export async function fetchAllCommentsDirect(): Promise<MovieComment[]> {
 }
 
 /**
- * Lắng nghe toàn bộ bình luận từ cộng đồng theo thời gian thực (Dành riêng cho Quản Trị Viên)
- */
-export function subscribeAllComments(
-  onUpdate: (comments: MovieComment[]) => void,
-  onError?: (err: Error) => void,
-  _maxLimit: number = 500,
-): () => void {
-  void _maxLimit;
-  let isUnsubscribed = false;
-  let isFetching = false;
-
-  const fetchAll = async () => {
-    if (isUnsubscribed || isFetching) return;
-    isFetching = true;
-    try {
-      if (isSupabaseConfigured()) {
-        try {
-          const items = await getAllCommentsSupabase();
-          if (!isUnsubscribed) {
-            onUpdate(items);
-            return;
-          }
-        } catch (err) {
-          if (onError && err instanceof Error) onError(err);
-        }
-      }
-      try {
-        const items = await fetchAllCommentsDirect();
-        if (!isUnsubscribed && items.length > 0) {
-          onUpdate(items);
-        }
-      } catch {}
-    } finally {
-      isFetching = false;
-    }
-  };
-
-  fetchAll();
-
-  const handleCommentsUpdated = () => {
-    if (!isUnsubscribed) fetchAll();
-  };
-
-  const handleVisibilityChange = () => {
-    if (!isUnsubscribed && typeof document !== "undefined" && !document.hidden) {
-      fetchAll();
-    }
-  };
-
-  if (typeof window !== "undefined") {
-    window.addEventListener("comments-updated", handleCommentsUpdated);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-  }
-
-  return () => {
-    isUnsubscribed = true;
-    if (typeof window !== "undefined") {
-      window.removeEventListener("comments-updated", handleCommentsUpdated);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    }
-  };
-}
-
-/**
  * Lắng nghe tất cả bình luận do một Người Dùng đăng theo thời gian thực (0ms Optimistic UI + Supabase/API Sync)
  */
 export function subscribeUserComments(
@@ -635,13 +568,13 @@ export function subscribeUserComments(
     onUpdate(validItems);
   };
 
-  const fetchUserComments = async () => {
+  const fetchUserComments = async (fresh = false) => {
     if (isUnsubscribed || isFetching) return;
     isFetching = true;
     try {
       let items: MovieComment[] = [];
       try {
-        items = await getUserCommentsSupabase(userId);
+        items = await getUserCommentsSupabase(userId, fresh);
       } catch {}
 
       if (!isUnsubscribed) {
@@ -654,7 +587,8 @@ export function subscribeUserComments(
     }
   };
 
-  fetchUserComments();
+  fetchUserComments(false);
+  let lastUserCommentsFetch = Date.now();
 
   // 2. Lắng nghe event comments-updated để cập nhật tức thời không có độ trễ
   const handleCommentsUpdated = (e: Event) => {
@@ -689,19 +623,22 @@ export function subscribeUserComments(
       onUpdate(updated);
     }
 
-    fetchUserComments();
+    lastUserCommentsFetch = Date.now();
+    fetchUserComments(true);
   };
 
   const handleVisibilityChange = () => {
     if (!isUnsubscribed && typeof document !== "undefined" && !document.hidden) {
-      fetchUserComments();
+      if (Date.now() - lastUserCommentsFetch > 120000) {
+        lastUserCommentsFetch = Date.now();
+        fetchUserComments(false);
+      }
     }
   };
 
   if (typeof window !== "undefined") {
     window.addEventListener("comments-updated", handleCommentsUpdated);
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener("focus", handleVisibilityChange);
   }
 
   // 3. Supabase Realtime cho user comments (< 50ms)
@@ -720,7 +657,10 @@ export function subscribeUserComments(
             filter: `user_id=eq.${userId}`,
           },
           () => {
-            if (!isUnsubscribed) fetchUserComments();
+            if (!isUnsubscribed) {
+              lastUserCommentsFetch = Date.now();
+              fetchUserComments(true);
+            }
           }
         )
         .subscribe();
@@ -731,9 +671,12 @@ export function subscribeUserComments(
 
   const interval = setInterval(() => {
     if (!isUnsubscribed && typeof document !== "undefined" && !document.hidden) {
-      fetchUserComments();
+      if (Date.now() - lastUserCommentsFetch > 600000) {
+        lastUserCommentsFetch = Date.now();
+        fetchUserComments(false);
+      }
     }
-  }, 300000);
+  }, 900000);
 
   return () => {
     isUnsubscribed = true;
@@ -746,7 +689,6 @@ export function subscribeUserComments(
     if (typeof window !== "undefined") {
       window.removeEventListener("comments-updated", handleCommentsUpdated);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("focus", handleVisibilityChange);
     }
   };
 }

@@ -200,8 +200,20 @@ export async function GET(req: NextRequest) {
       };
     }
 
+    const isPublicRepliesQuery = Boolean(
+      parentId &&
+      !movieSlug &&
+      !userId &&
+      all !== "true" &&
+      !isAdmin &&
+      !isFresh &&
+      !isPaginated
+    );
+
     return NextResponse.json(responsePayload, {
-      headers: NO_CACHE_HEADERS,
+      headers: isPublicRepliesQuery
+        ? buildEdgeCacheHeaders(120, 300, 30)
+        : NO_CACHE_HEADERS,
     });
   } catch (error) {
     console.error("Lỗi API get comments:", error);

@@ -210,7 +210,7 @@ export function mergeNormalizedSummaries(
   };
 }
 
-export const LIVE_MATCHES_MAX_SSR_AGE_MS = 120_000; // 2 phút: tránh hiển thị snapshot cũ khi quay lại /live
+export const LIVE_MATCHES_MAX_SSR_AGE_MS = 360_000; // 6 phút: khớp FOOTBALL_REDIS_TTL (5 phút) + biên an toàn tránh đánh dấu stale giả
 
 export interface LiveMatchesMountFreshnessParams {
   matches: Array<{

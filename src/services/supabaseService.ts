@@ -271,9 +271,7 @@ export async function getMovieCommentsSupabase(movieSlug: string, fresh = false)
       const url = fresh
         ? `${baseUrl}/api/comments?movieSlug=${encodeURIComponent(movieSlug)}&fresh=true`
         : `${baseUrl}/api/comments?movieSlug=${encodeURIComponent(movieSlug)}`;
-      const res = await fetch(url, {
-        cache: "no-store",
-      });
+      const res = await fetch(url, fresh ? { cache: "no-store" } : undefined);
       if (res.ok) {
         const data = await res.json();
         if (data.success && Array.isArray(data.items)) {
@@ -292,13 +290,14 @@ export async function getMovieCommentsSupabase(movieSlug: string, fresh = false)
   return fetchPromise;
 }
 
-export async function getUserCommentsSupabase(userId: string): Promise<MovieComment[]> {
+export async function getUserCommentsSupabase(userId: string, fresh = false): Promise<MovieComment[]> {
   if (!userId) return [];
   try {
     const baseUrl = typeof window !== "undefined" ? "" : (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000");
-    const res = await fetch(`${baseUrl}/api/comments?userId=${encodeURIComponent(userId)}&_t=${Date.now()}`, {
-      cache: "no-store",
-    });
+    const url = fresh
+      ? `${baseUrl}/api/comments?userId=${encodeURIComponent(userId)}&fresh=true`
+      : `${baseUrl}/api/comments?userId=${encodeURIComponent(userId)}`;
+    const res = await fetch(url, fresh ? { cache: "no-store" } : undefined);
     if (res.ok) {
       const data = await res.json();
       if (data.success && Array.isArray(data.items)) {
@@ -311,13 +310,14 @@ export async function getUserCommentsSupabase(userId: string): Promise<MovieComm
   return [];
 }
 
-export async function getCommentRepliesSupabase(parentId: string): Promise<MovieComment[]> {
+export async function getCommentRepliesSupabase(parentId: string, fresh = false): Promise<MovieComment[]> {
   if (!parentId) return [];
   try {
     const baseUrl = typeof window !== "undefined" ? "" : (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000");
-    const res = await fetch(`${baseUrl}/api/comments?parentId=${encodeURIComponent(parentId)}&_t=${Date.now()}`, {
-      cache: "no-store",
-    });
+    const url = fresh
+      ? `${baseUrl}/api/comments?parentId=${encodeURIComponent(parentId)}&fresh=true`
+      : `${baseUrl}/api/comments?parentId=${encodeURIComponent(parentId)}`;
+    const res = await fetch(url, fresh ? { cache: "no-store" } : undefined);
     if (res.ok) {
       const data = await res.json();
       if (data.success && Array.isArray(data.items)) {

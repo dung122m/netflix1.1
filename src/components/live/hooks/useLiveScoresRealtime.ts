@@ -7,7 +7,6 @@ import type {
   NormalizedMatchSummary,
 } from "@/services/live/football/types";
 import {
-  LIVE_MATCHES_MAX_SSR_AGE_MS,
   shouldRefreshOnTabFocus,
   shouldRefreshLiveMatchesOnMount,
 } from "@/services/live/football/matchCenterRealtime";
@@ -57,8 +56,8 @@ export interface UseLiveScoresRealtimeOptions {
 }
 
 /**
- * Manages live football match list polling (every 5m + tab-focus refresh),
- * live score polling (every 30s list / 60s theater when live, 5m idle + tab-focus refresh),
+ * Manages live football match list polling (10m list / 15m theater + stale-aware tab return),
+ * live score polling (30s list / 90s theater when live, 60s idle + tab-focus refresh),
  * and the 60s kickoff wall-clock tick.
  */
 export function useLiveScoresRealtime({
@@ -100,7 +99,7 @@ export function useLiveScoresRealtime({
   liveMatchesRef.current = liveMatches;
   const staleFallbackMatchesRef = useRef<FootballMatch[]>([]);
 
-  // Tự động làm mới ngay nếu snapshot SSR bị rỗng/stale, và định kỳ mỗi 5 phút
+  // Tự động làm mới ngầm nếu snapshot SSR bị rỗng/stale, và định kỳ mỗi 10-15 phút
   useEffect(() => {
     if (!isActive) {
       wasActiveMatchesRef.current = false;
@@ -118,7 +117,8 @@ export function useLiveScoresRealtime({
       }
       if (isMatchesFetchingRef.current) return;
       isMatchesFetchingRef.current = true;
-      if (isEffectActive) setIsMatchesRefreshing(true);
+      const isColdStartEmpty = liveMatchesRef.current.length === 0;
+      if (isEffectActive && isColdStartEmpty) setIsMatchesRefreshing(true);
       let gotMatches = false;
       try {
         const timeoutSignal = AbortSignal.timeout(12000);
@@ -127,7 +127,6 @@ export function useLiveScoresRealtime({
             ? AbortSignal.any([abortController.signal, timeoutSignal])
             : abortController.signal;
 
-        const isColdStartEmpty = liveMatchesRef.current.length === 0;
         const res = await fetch("/api/live-football/matches", {
           ...(isColdStartEmpty || forceNoStore ? { cache: "no-store" as const } : {}),
           signal,
@@ -191,13 +190,11 @@ export function useLiveScoresRealtime({
     const matchesPollIntervalMs = isTheaterMode ? 15 * 60 * 1000 : 10 * 60 * 1000;
 
     if (needsImmediateRefresh) {
-      // Tránh nháy hiển thị danh sách trận cũ từ Router Cache/ISR trong lúc đang tải danh sách mới
-      if (liveMatchesRef.current.length > 0) {
-        staleFallbackMatchesRef.current = liveMatchesRef.current;
-        setLiveMatches([]);
+      // Giữ nguyên danh sách cũ đang hiển thị và làm mới ngầm (chỉ bật skeleton khi thật sự rỗng)
+      if (liveMatchesRef.current.length === 0) {
+        setIsMatchesRefreshing(true);
       }
-      setIsMatchesRefreshing(true);
-      void refreshMatches(0, true);
+      void refreshMatches(0, false);
     } else {
       setIsMatchesRefreshing(false);
     }
@@ -211,16 +208,13 @@ export function useLiveScoresRealtime({
       if (typeof document !== "undefined" && document.hidden) return;
       const nowMs = Date.now();
       const lastMs = lastFetchedMatchesTimeRef.current;
-      if (shouldRefreshOnTabFocus(lastMs, matchesPollIntervalMs, nowMs)) {
-        // Nếu người dùng quay lại tab/bfcache sau khi dữ liệu đã cũ (> LIVE_MATCHES_MAX_SSR_AGE_MS), ẩn trận cũ trong lúc tải mới
-        if (lastMs <= 0 || nowMs - lastMs > LIVE_MATCHES_MAX_SSR_AGE_MS) {
-          if (liveMatchesRef.current.length > 0) {
-            staleFallbackMatchesRef.current = liveMatchesRef.current;
-            setLiveMatches([]);
-          }
-          if (isEffectActive) setIsMatchesRefreshing(true);
-        }
-        void refreshMatches(0, true);
+      // Chỉ gọi lại danh sách trận từ server khi danh sách rỗng hoặc đã quá chu kỳ polling (10-15 phút)
+      if (
+        liveMatchesRef.current.length === 0 ||
+        lastMs <= 0 ||
+        nowMs - lastMs >= matchesPollIntervalMs
+      ) {
+        void refreshMatches(0, false);
       }
     };
 
@@ -235,7 +229,6 @@ export function useLiveScoresRealtime({
     }
     if (typeof window !== "undefined") {
       window.addEventListener("pageshow", handlePageShow);
-      window.addEventListener("focus", handleReturnRefresh);
     }
 
     return () => {
@@ -248,7 +241,6 @@ export function useLiveScoresRealtime({
       }
       if (typeof window !== "undefined") {
         window.removeEventListener("pageshow", handlePageShow);
-        window.removeEventListener("focus", handleReturnRefresh);
       }
     };
   }, [isActive, isTheaterMode]);
