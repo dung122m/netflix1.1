@@ -169,8 +169,7 @@ export function _setMockRedisClientForTesting(client: Redis | null, purpose: Red
  *   + actor:*, wiki:* (Tiểu sử diễn viên, Wikipedia profiles)
  *   + movie:rec:*, movie:recommendations:*, foryou:* (Gợi ý phim AI & For-You)
  *   + search:* (Gợi ý tìm kiếm)
- *   + ai:roulette:* (Kho ứng viên vòng quay phim)
- *   + synopsis:*, ai:* (Tóm tắt AI & Embeddings)
+ *   + synopsis:*, ai:* (Tóm tắt phim & AI actor resolver)
  */
 export function getRedisPurposeForKey(key: string): RedisPurpose {
   // DB 3: Aux / Metadata

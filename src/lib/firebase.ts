@@ -7,8 +7,6 @@ export { firebaseConfig, isFirebaseConfigured };
 
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
-// Firestore has been completely removed in favor of Supabase PostgreSQL
-const db = null;
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
@@ -25,4 +23,4 @@ if (typeof window !== "undefined" && isFirebaseConfigured()) {
   }
 }
 
-export { app, auth, db, googleProvider };
+export { app, auth, googleProvider };

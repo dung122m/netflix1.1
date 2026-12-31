@@ -115,7 +115,7 @@ describe("Redis DB3 Storage & Commands Fix — Regression & Invariant Tests", ()
     assert.equal(getRedisPurposeForKey("wiki:actor:tom_hanks"), "aux");
 
     // DB1 Isolation
-    assert.equal(getRedisPurposeForKey("movie:detail:v4:avatar"), "default");
+    assert.equal(getRedisPurposeForKey("movie:detail:v7:avatar"), "default");
     assert.equal(getRedisPurposeForKey("movie:list:v16"), "default");
   });
 

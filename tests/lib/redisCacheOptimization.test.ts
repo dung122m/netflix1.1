@@ -41,7 +41,7 @@ describe("Redis Cache Optimization & Multi-DB Routing Suite", () => {
 
       // DB 1: Core Catalog & Defaults
       assert.equal(getRedisPurposeForKey("movie:list:v16"), "default");
-      assert.equal(getRedisPurposeForKey("movie:detail:v4:avatar"), "default");
+      assert.equal(getRedisPurposeForKey("movie:detail:v7:avatar"), "default");
       assert.equal(getRedisPurposeForKey("movie:stream:v2:avatar:s1:ep1"), "default");
       assert.equal(getRedisPurposeForKey("trending:community:summary:v1:total:10"), "default");
     });
@@ -51,8 +51,8 @@ describe("Redis Cache Optimization & Multi-DB Routing Suite", () => {
     it("movieApi.getMoviesDetailBatch returns batch details using MGET without N+1 calls", async () => {
       const testSlug1 = "test-movie-batch-1";
       const testSlug2 = "test-movie-batch-2";
-      const kv1 = `movie:detail:v6:${testSlug1}:any`;
-      const kv2 = `movie:detail:v6:${testSlug2}:any`;
+      const kv1 = `movie:detail:v7:${testSlug1}:any`;
+      const kv2 = `movie:detail:v7:${testSlug2}:any`;
 
       await cacheService.set(kv1, {
         status: true,

@@ -17,7 +17,7 @@ describe("Nanaflix Triple Redis Multi-Account Architecture", () => {
     assert.equal(getRedisPurposeForKey("wiki:actor:tran_thanh"), "aux");
     assert.equal(getRedisPurposeForKey("foryou:v3:pool"), "aux");
     assert.equal(getRedisPurposeForKey("movie:rec:v13:avatar"), "aux");
-    assert.equal(getRedisPurposeForKey("movie:recommendations:v13:123"), "aux");
+    assert.equal(getRedisPurposeForKey("movie:recommendations:v18:123"), "aux");
     assert.equal(getRedisPurposeForKey("recommendations:pool:v1"), "aux");
     assert.equal(getRedisPurposeForKey("rec:avatar"), "aux");
     assert.equal(getRedisPurposeForKey("search:suggest:conan"), "aux");
@@ -48,7 +48,7 @@ describe("Nanaflix Triple Redis Multi-Account Architecture", () => {
 
     // DB 1: Core Movie Catalog (finer-ray-284585)
     assert.equal(getRedisPurposeForKey("movie:list:v16:phim-le"), "default");
-    assert.equal(getRedisPurposeForKey("movie:detail:v4:avatar"), "default");
+    assert.equal(getRedisPurposeForKey("movie:detail:v7:avatar"), "default");
     assert.equal(getRedisPurposeForKey("movie:stream:v2:avatar:server:ep1"), "default");
     assert.equal(getRedisPurposeForKey("trending:community:summary:v1:week:10"), "default");
     assert.equal(getRedisPurposeForKey("custom:key:test"), "default");
