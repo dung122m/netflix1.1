@@ -18,6 +18,7 @@ import {
   MatchShootoutTeam,
 } from "./types";
 import { cacheService } from "@/lib/cache";
+import { setBoundedMap } from "@/lib/boundedMap";
 import { mergeNormalizedSummaries } from "./matchCenterRealtime";
 import { toDarkModeLogoUrl } from "./footballLogoService";
 
@@ -523,10 +524,10 @@ export const footballScoreService = {
         if (redisCached.status === "live") memTtl = SUMMARY_TTL_LIVE_MS;
         else if (redisCached.status === "finished") memTtl = SUMMARY_TTL_FINISHED_MS;
 
-        summaryMemoryCache.set(cacheKey, {
+        setBoundedMap(summaryMemoryCache, cacheKey, {
           data: redisCached,
           expireAt: now + memTtl,
-        });
+        }, 200);
         return { data: redisCached, cached: true };
       }
     } catch { }
@@ -579,10 +580,10 @@ export const footballScoreService = {
               redisTtlSeconds = 300; // 5 phút cho trận đã kết thúc
             }
 
-            summaryMemoryCache.set(cacheKey, {
+            setBoundedMap(summaryMemoryCache, cacheKey, {
               data: finalData,
               expireAt: Date.now() + ttl,
-            });
+            }, 200);
             cacheService.set(redisSummaryKey, finalData, redisTtlSeconds).catch(() => { });
 
             return finalData;

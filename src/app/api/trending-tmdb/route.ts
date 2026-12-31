@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getTmdbRankedMovies, TmdbRankType } from "@/services/tmdbService";
 import { movieApi } from "@/services/movies/service";
 import { buildEdgeCacheHeaders } from "@/lib/cacheHeaders";
+import { setBoundedMap } from "@/lib/boundedMap";
 import {
   enforceRateLimit,
   buildRateLimitResponse,
@@ -62,7 +63,7 @@ export async function GET(req: NextRequest) {
         source: type === "top_rated" ? "imdb_top250_matched" : `tmdb_${type}_matched`,
         items,
       };
-      SERVER_CACHE.set(cacheKey, { data: responseData, expireAt: Date.now() + CACHE_TTL });
+      setBoundedMap(SERVER_CACHE, cacheKey, { data: responseData, expireAt: Date.now() + CACHE_TTL }, 50);
       return NextResponse.json(responseData, {
         headers: edgeHeaders,
       });

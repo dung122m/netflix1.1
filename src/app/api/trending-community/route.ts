@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTopTrendingCommunitySupabase } from "@/services/communityWatchService";
 import { buildEdgeCacheHeaders } from "@/lib/cacheHeaders";
+import { setBoundedMap } from "@/lib/boundedMap";
 import {
   enforceRateLimit,
   buildRateLimitResponse,
@@ -50,7 +51,7 @@ export async function GET(req: NextRequest) {
         source: "analytics_views",
         items: realTrending,
       };
-      SERVER_CACHE.set(cacheKey, { data: responseData, expireAt: Date.now() + CACHE_TTL });
+      setBoundedMap(SERVER_CACHE, cacheKey, { data: responseData, expireAt: Date.now() + CACHE_TTL }, 50);
       return NextResponse.json(responseData, {
         headers: edgeHeaders,
       });

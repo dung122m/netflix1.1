@@ -360,9 +360,19 @@ export function useLiveScoresRealtime({
     if (!isActive) return;
     setNow(Date.now());
     const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
       setNow(Date.now());
     }, 60_000);
-    return () => clearInterval(timer);
+    const handleVisibility = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        setNow(Date.now());
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, [isActive]);
 
   // Theo dõi mọi trận bóng đá có dữ liệu ESPN (cả 16 giải lớn lẫn các giải toàn cầu như bol.1, arg.1... trong scorepanel)

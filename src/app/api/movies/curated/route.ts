@@ -7,6 +7,7 @@ import {
   RATE_LIMIT_PRESETS,
 } from "@/lib/rateLimit";
 import { buildEdgeCacheHeaders } from "@/lib/cacheHeaders";
+import { setBoundedMap } from "@/lib/boundedMap";
 
 export const revalidate = 7200; // CDN cache 2 giờ
 export const maxDuration = 10;
@@ -89,10 +90,10 @@ export async function GET(req: NextRequest) {
     }
 
     if (items.length > 0) {
-      SERVER_CACHE.set(cacheKey, {
+      setBoundedMap(SERVER_CACHE, cacheKey, {
         items,
         expireAt: Date.now() + CACHE_TTL_MS,
-      });
+      }, 50);
     }
 
     return NextResponse.json(
