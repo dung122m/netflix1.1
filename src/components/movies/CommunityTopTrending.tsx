@@ -136,11 +136,10 @@ function CommunityTopTrendingInner({
     if (cached && cached.length > 0) {
       setItems(cached);
       setTimeout(() => setIsFading(false), 100);
-    } else {
-      setLoading(true);
+      return;
     }
 
-    // Luôn gửi request lấy dữ liệu mới nhất cho tab được chọn
+    setLoading(true);
     fetch(`/api/trending-community?timeframe=${nextTf}&limit=10`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {

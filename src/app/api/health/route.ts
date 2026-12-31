@@ -5,9 +5,6 @@ import { isR2Configured } from "@/lib/r2";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-let lastAnalyticsPruneAt = 0;
-const ANALYTICS_PRUNE_INTERVAL_MS = 12 * 60 * 60 * 1000;
-
 /**
  * Health check & Keep-alive endpoint
  * 1. Giữ Supabase luôn ở trạng thái Active (ngăn chặn cơ chế tự động Pause sau 7 ngày của Supabase Free Tier)
@@ -31,25 +28,6 @@ export async function GET() {
           .limit(1);
 
         checks.supabase = error ? `warn: ${error.message}` : "ok";
-
-        // Tự động dọn dẹp log analytics cũ hơn 60 ngày tối đa 1 lần / 12 giờ
-        const now = Date.now();
-        if (now - lastAnalyticsPruneAt >= ANALYTICS_PRUNE_INTERVAL_MS) {
-          lastAnalyticsPruneAt = now;
-          const sixtyDaysAgo = now - 60 * 86400 * 1000;
-          const { error: pruneError } = await admin
-            .from("analytics_events")
-            .delete()
-            .lt("created_at", sixtyDaysAgo);
-
-          if (pruneError) {
-            console.warn("[Health Cron] Prune analytics_events skipped:", pruneError.message);
-          } else {
-            checks.analytics_pruned = "ok";
-          }
-        } else {
-          checks.analytics_pruned = "skipped_throttled";
-        }
       } else {
         checks.supabase = "unconfigured";
       }
