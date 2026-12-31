@@ -250,8 +250,7 @@ function EpisodeChunkSelectorInline({
             className="w-full flex items-center justify-between gap-2 bg-zinc-800/80 hover:bg-zinc-800 text-white text-xs font-bold py-2 sm:py-1.5 min-h-[36px] sm:min-h-[30px] pl-2.5 pr-2 rounded-md transition cursor-pointer text-left select-none"
           >
             <div className="flex items-center gap-1.5 min-w-0 truncate">
-              <span className="text-zinc-400 font-normal">Dải tập:</span>
-              <span className="text-white truncate">
+              <span className="text-white truncate font-sans tabular-nums">
                 {chunks[activeChunk]?.label || chunks[0]?.label}
               </span>
             </div>
@@ -671,9 +670,18 @@ export const EpisodeList: React.FC<EpisodeListProps> = React.memo(
       <div className="flex flex-col h-full min-h-0 space-y-2">
         {/* THANH ĐIỀU KHIỂN CỐ ĐỊNH */}
         <div className="flex-shrink-0 space-y-1.5">
-          {episodes.length > 12 && (
-            <div className="space-y-1.5">
-              <div className="relative group">
+          {episodes.length > 12 && !isSearching && chunks.length > 4 ? (
+            <div className="flex items-center gap-1.5">
+              <div className="flex-1 min-w-0">
+                <EpisodeChunkSelectorInline
+                  chunks={chunks}
+                  activeChunk={activeChunk}
+                  onSelectChunk={setActiveChunk}
+                  initialChunk={initialChunk}
+                  activeEpisodeIndex={activeEpisodeIndex}
+                />
+              </div>
+              <div className="relative group w-[112px] sm:w-[120px] shrink-0">
                 <Search
                   className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500 group-focus-within:text-zinc-200 transition-colors"
                   aria-hidden="true"
@@ -682,86 +690,116 @@ export const EpisodeList: React.FC<EpisodeListProps> = React.memo(
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm nhanh số tập (vd: 1, 59, 199)..."
+                  placeholder="Tìm tập..."
                   aria-label="Tìm nhanh số tập"
-                  className="w-full pl-8 pr-8 py-2 sm:py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-base sm:text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/25 focus:bg-white/[0.07] transition-colors"
+                  className="w-full pl-8 pr-6 py-2 sm:py-1.5 min-h-[38px] sm:min-h-[38px] rounded-lg bg-white/[0.04] border border-white/[0.08] text-base sm:text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/25 focus:bg-white/[0.07] transition-colors"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-white cursor-pointer"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-white cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
             </div>
-          )}
-
-          {!isSearching &&
-            currentActiveEpisode?.slug &&
-            episodes.length > 1 &&
-            chunks.length <= 4 && (
-              <div className="hidden lg:flex items-center justify-between gap-2 px-0.5 py-1 text-xs">
-                <span className="text-zinc-400 truncate text-[11px]">
-                  Đang phát:{" "}
-                  <span className="text-white font-semibold">
-                    {currentActiveEpisode.name || currentActiveEpisode.slug}
-                  </span>
-                </span>
-                <div className="flex items-center gap-1 flex-shrink-0">
-                  <WatchlistButton
-                    movie={{
-                      slug: `${movieSlug}__ep__${currentActiveEpisode.slug}`,
-                      title: `${movieTitle} - ${currentActiveEpisode.name || currentActiveEpisode.slug}`,
-                      poster: moviePoster,
-                      imageUrl: moviePoster,
-                      year: movieYear,
-                      quality: movieQuality,
-                      category: movieCategory,
-                      itemType: "episode",
-                      seriesSlug: movieSlug,
-                      seriesTitle: movieTitle,
-                      episodeSlug: currentActiveEpisode.slug,
-                      episodeName:
-                        currentActiveEpisode.name || currentActiveEpisode.slug,
-                    }}
-                    variant="player"
-                    className="!px-2 !py-1 !min-h-[26px] !text-[11px] !bg-white/[0.05] hover:!bg-white/[0.11] !shadow-none"
-                    label="Lưu tập"
-                  />
-                  <AddToCollectionButton
-                    movie={{
-                      slug: `${movieSlug}__ep__${currentActiveEpisode.slug}`,
-                      title: `${movieTitle} - ${currentActiveEpisode.name || currentActiveEpisode.slug}`,
-                      poster: moviePoster,
-                      year: movieYear,
-                      quality: movieQuality,
-                      category: movieCategory,
-                      itemType: "episode",
-                      seriesSlug: movieSlug,
-                      seriesTitle: movieTitle,
-                      episodeSlug: currentActiveEpisode.slug,
-                      episodeName:
-                        currentActiveEpisode.name || currentActiveEpisode.slug,
-                    }}
-                    variant="player"
-                    className="!px-2 !py-1 !min-h-[26px] !text-[11px] !bg-white/[0.05] hover:!bg-white/[0.11] !shadow-none"
-                    label="Bộ sưu tập"
-                  />
+          ) : (
+            <>
+              {episodes.length > 12 && (
+                <div className="space-y-1.5">
+                  <div className="relative group">
+                    <Search
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500 group-focus-within:text-zinc-200 transition-colors"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Tìm nhanh số tập..."
+                      aria-label="Tìm nhanh số tập"
+                      className="w-full pl-8 pr-8 py-2 sm:py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-base sm:text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/25 focus:bg-white/[0.07] transition-colors"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery("")}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-white cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-          {!isSearching && (
-            <EpisodeChunkSelectorInline
-              chunks={chunks}
-              activeChunk={activeChunk}
-              onSelectChunk={setActiveChunk}
-              initialChunk={initialChunk}
-              activeEpisodeIndex={activeEpisodeIndex}
-            />
+              {!isSearching &&
+                currentActiveEpisode?.slug &&
+                episodes.length > 1 &&
+                chunks.length <= 4 && (
+                  <div className="hidden lg:flex items-center justify-between gap-2 px-0.5 py-1 text-xs">
+                    <span className="text-zinc-400 truncate text-[11px]">
+                      Đang phát:{" "}
+                      <span className="text-white font-semibold">
+                        {currentActiveEpisode.name || currentActiveEpisode.slug}
+                      </span>
+                    </span>
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      <WatchlistButton
+                        movie={{
+                          slug: `${movieSlug}__ep__${currentActiveEpisode.slug}`,
+                          title: `${movieTitle} - ${currentActiveEpisode.name || currentActiveEpisode.slug}`,
+                          poster: moviePoster,
+                          imageUrl: moviePoster,
+                          year: movieYear,
+                          quality: movieQuality,
+                          category: movieCategory,
+                          itemType: "episode",
+                          seriesSlug: movieSlug,
+                          seriesTitle: movieTitle,
+                          episodeSlug: currentActiveEpisode.slug,
+                          episodeName:
+                            currentActiveEpisode.name || currentActiveEpisode.slug,
+                        }}
+                        variant="player"
+                        className="!px-2 !py-1 !min-h-[26px] !text-[11px] !bg-white/[0.05] hover:!bg-white/[0.11] !shadow-none"
+                        label="Lưu tập"
+                      />
+                      <AddToCollectionButton
+                        movie={{
+                          slug: `${movieSlug}__ep__${currentActiveEpisode.slug}`,
+                          title: `${movieTitle} - ${currentActiveEpisode.name || currentActiveEpisode.slug}`,
+                          poster: moviePoster,
+                          year: movieYear,
+                          quality: movieQuality,
+                          category: movieCategory,
+                          itemType: "episode",
+                          seriesSlug: movieSlug,
+                          seriesTitle: movieTitle,
+                          episodeSlug: currentActiveEpisode.slug,
+                          episodeName:
+                            currentActiveEpisode.name || currentActiveEpisode.slug,
+                        }}
+                        variant="player"
+                        className="!px-2 !py-1 !min-h-[26px] !text-[11px] !bg-white/[0.05] hover:!bg-white/[0.11] !shadow-none"
+                        label="Bộ sưu tập"
+                      />
+                    </div>
+                  </div>
+                )}
+
+              {!isSearching && (
+                <EpisodeChunkSelectorInline
+                  chunks={chunks}
+                  activeChunk={activeChunk}
+                  onSelectChunk={setActiveChunk}
+                  initialChunk={initialChunk}
+                  activeEpisodeIndex={activeEpisodeIndex}
+                />
+              )}
+            </>
           )}
         </div>
 

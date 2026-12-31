@@ -57,7 +57,7 @@ export function MovieInfoHeaderAndToolbar({
   hasProgress,
   currentEpNum,
   totalEpNum,
-  progressPercent,
+  progressPercent: _progressPercent,
   showtimes,
   notify,
 }: MovieInfoHeaderAndToolbarProps) {
@@ -129,7 +129,9 @@ export function MovieInfoHeaderAndToolbar({
               ? totalEpNum > 1
                 ? `Trọn bộ ${totalEpNum} tập`
                 : "Trọn bộ"
-              : "",
+              : hasProgress && !isCompleted && totalEpNum > 0
+                ? `${currentEpNum}/${totalEpNum} tập`
+                : "",
             viewCount !== undefined && viewCount > 500
               ? `${viewCount >= 1000 ? `${(viewCount / 1000).toFixed(1)}k` : viewCount} lượt xem`
               : "",
@@ -172,24 +174,6 @@ export function MovieInfoHeaderAndToolbar({
           <ShareButton title={title} />
         </div>
       </div>
-
-      {/* TIẾN ĐỘ PHÁT SÓNG (DÀNH CHO PHIM BỘ ĐANG CHIẾU) */}
-      {hasProgress && !isCompleted && (
-        <div className="mt-3 rounded-2xl bg-zinc-900/60 p-3.5 backdrop-blur-md">
-          <div className="flex items-center justify-between text-xs sm:text-sm mb-2">
-            <span className="text-zinc-300 font-medium">Tiến độ phát sóng:</span>
-            <span className="text-white font-bold">
-              {currentEpNum} / {totalEpNum} tập ({progressPercent}%)
-            </span>
-          </div>
-          <div className="w-full bg-zinc-800 h-2 rounded-full overflow-hidden">
-            <div
-              className="bg-netflix-red h-full rounded-full transition-all duration-500"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-        </div>
-      )}
 
       {/* LỊCH CHIẾU & THÔNG BÁO (CHỮ PHẲNG, ẨN LỊCH CHIẾU KHI PHIM ĐÃ TRỌN BỘ) */}
       {((!isCompleted && showtimes) || notify) && (
