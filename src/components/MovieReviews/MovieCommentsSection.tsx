@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import {
-  MessageSquare,
   LogIn,
   Loader2,
   Flame,
@@ -536,7 +535,7 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
       id="comments"
       className={
         hideOuterCard
-          ? "space-y-6"
+          ? "space-y-4"
           : "mt-8 sm:mt-12 bg-zinc-950/80 rounded-2xl sm:rounded-3xl  p-4 sm:p-6 md:p-8 backdrop-blur-md shadow-2xl"
       }
     >
@@ -558,7 +557,7 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
       )}
 
       {/* Main Comment Form */}
-      <div className="mt-6">
+      <div className={hideOuterCard ? "" : "mt-5"}>
         {user ? (
           <CommentReviewForm
             formRef={formRef}
@@ -603,7 +602,7 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
       </div>
 
       {/* Filter Tabs & Comments List */}
-      <div className="mt-8">
+      <div className="mt-5">
         {loading ? (
           <div className="py-12 flex flex-col items-center justify-center gap-3 text-zinc-500">
             <Loader2 className="w-5 h-5 animate-spin text-zinc-400" />
@@ -686,21 +685,10 @@ const MovieCommentsSectionContent: React.FC<MovieCommentsSectionProps> = ({
             )}
           </>
         ) : (
-          /* Empty State khi chưa có bình luận nào: Tinh gọn, không lặp tiêu đề thừa */
-          <div className="py-12 px-4 text-center rounded-2xl bg-zinc-900/30">
-            <div className="w-12 h-12 rounded-2xl bg-white/[0.04] flex items-center justify-center mx-auto mb-3 text-zinc-400">
-              <MessageSquare className="w-6 h-6 text-zinc-500" />
-            </div>
-            <div className="font-semibold text-zinc-200 text-sm sm:text-base">
-              Chưa có bình luận nào cho bộ phim này
-            </div>
-            <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 max-w-md mx-auto leading-relaxed">
-              Hãy là người đầu tiên viết bình luận cho{" "}
-              <span className="text-zinc-200 font-semibold inline-block">
-                &ldquo;{movieTitle}&rdquo;
-              </span>!
-            </p>
-          </div>
+          /* Empty State tinh gọn 1 dòng */
+          <p className="py-6 text-center text-xs sm:text-sm text-zinc-500">
+            Chưa có bình luận nào. Hãy là người đầu tiên chia sẻ cảm nhận.
+          </p>
         )}
       </div>
 

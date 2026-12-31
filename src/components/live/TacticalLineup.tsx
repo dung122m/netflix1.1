@@ -108,14 +108,11 @@ export function TacticalLineup({
 
   if (!hasLineupData) {
     return (
-      <div className="rounded-3xl bg-zinc-900/40 p-5 sm:p-12 text-center space-y-3">
-        <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center mx-auto text-zinc-500">
-          <Users className="w-6 h-6" />
+      <div className="rounded-3xl bg-zinc-900/40 p-6 sm:p-8 text-center space-y-2">
+        <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center mx-auto text-zinc-500">
+          <Users className="w-5 h-5" />
         </div>
-        <h4 className="text-sm font-bold text-white">Chưa có đội hình</h4>
-        <p className="text-xs text-zinc-400 max-w-sm mx-auto">
-          Đội hình sẽ được công bố trước giờ thi đấu.
-        </p>
+        <h4 className="text-xs sm:text-sm font-medium text-zinc-400">Chưa có đội hình</h4>
       </div>
     );
   }

@@ -366,13 +366,10 @@ export function MatchRecentForm({
 
   if (effectiveView === "recent" && !hasRecent) {
     return (
-      <div className="py-12 flex flex-col items-center justify-center gap-2.5 text-zinc-500 text-center">
-        <TrendingUp className="w-7 h-7 text-zinc-600" />
-        <p className="text-xs sm:text-sm font-semibold text-zinc-400">
+      <div className="py-8 flex flex-col items-center justify-center gap-2 text-zinc-500 text-center">
+        <TrendingUp className="w-6 h-6 text-zinc-600" />
+        <p className="text-xs text-zinc-400">
           Chưa có dữ liệu 5 trận gần nhất
-        </p>
-        <p className="text-[11px] text-zinc-500">
-          Dữ liệu kết quả các trận gần nhất sẽ tự động hiển thị khi ban tổ chức cập nhật.
         </p>
       </div>
     );
@@ -380,13 +377,10 @@ export function MatchRecentForm({
 
   if (effectiveView === "h2h" && !hasH2H) {
     return (
-      <div className="py-12 flex flex-col items-center justify-center gap-2.5 text-zinc-500 text-center">
-        <TrendingUp className="w-7 h-7 text-zinc-600" />
-        <p className="text-xs sm:text-sm font-semibold text-zinc-400">
-          Chưa có dữ liệu thành tích đối đầu
-        </p>
-        <p className="text-[11px] text-zinc-500">
-          Dữ liệu các trận đối đầu trực tiếp sẽ tự động hiển thị khi có thông tin.
+      <div className="py-8 flex flex-col items-center justify-center gap-2 text-zinc-500 text-center">
+        <TrendingUp className="w-6 h-6 text-zinc-600" />
+        <p className="text-xs text-zinc-400">
+          Chưa có đối đầu
         </p>
       </div>
     );
@@ -394,13 +388,10 @@ export function MatchRecentForm({
 
   if (!hasRecent && !hasH2H) {
     return (
-      <div className="py-12 flex flex-col items-center justify-center gap-2.5 text-zinc-500 text-center">
-        <TrendingUp className="w-7 h-7 text-zinc-600" />
-        <p className="text-xs sm:text-sm font-semibold text-zinc-400">
-          Chưa có dữ liệu phong độ và đối đầu của hai đội
-        </p>
-        <p className="text-[11px] text-zinc-500">
-          Dữ liệu kết quả 5 trận gần nhất sẽ tự động hiển thị khi ban tổ chức cập nhật.
+      <div className="py-8 flex flex-col items-center justify-center gap-2 text-zinc-500 text-center">
+        <TrendingUp className="w-6 h-6 text-zinc-600" />
+        <p className="text-xs text-zinc-400">
+          Chưa có phong độ và đối đầu
         </p>
       </div>
     );

@@ -19,8 +19,7 @@ export function MyListActorsTab({ actors, onRemove }: MyListActorsTabProps) {
     return (
       <EmptyState
         icon={<Users className="h-9 w-9 text-zinc-500" />}
-        title="Chưa có nghệ sĩ yêu thích"
-        description="Các diễn viên và đạo diễn bạn theo dõi sẽ hiển thị tại đây."
+        title="Chưa theo dõi nghệ sĩ nào"
         action={
           <Link
             href="/browse"

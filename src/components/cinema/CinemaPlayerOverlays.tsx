@@ -395,8 +395,8 @@ export const CinemaIframeOrFallbackStage: React.FC<
               </p>
               <p className="text-zinc-400 mt-2 text-sm md:text-base max-w-md">
                 {isTrailerOnly
-                  ? "Hiện chưa có tập phát chính thức. Vui lòng quay lại sau."
-                  : "Máy chủ tạm thời chưa phản hồi luồng phát. Vui lòng thử lại sau hoặc chuyển sang tập khác."}
+                  ? "Chưa có bản phát."
+                  : "Máy chủ tạm thời chưa phản hồi. Vui lòng thử lại sau hoặc đổi tập khác."}
               </p>
               {canPlayFallbackTrailer && onPlayFallbackTrailer && (
                 <button

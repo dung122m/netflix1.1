@@ -29,15 +29,10 @@ export const MovieReviewsContainer: React.FC<MovieReviewsContainerProps> = ({
     ((watchContext?.episodes?.length ?? 0) > 1 || Boolean(propIsSeries));
 
   return (
-    <div className="py-6 sm:py-8 space-y-6">
-      <div className="pb-5 sm:pb-6 border-b border-white/[0.08]">
-        <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-          Bình Luận
-        </h2>
-        <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-          Thảo luận và chia sẻ cảm nhận về &quot;{movieTitle}&quot;
-        </p>
-      </div>
+    <div className="py-5 sm:py-6 space-y-4">
+      <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
+        Bình Luận
+      </h2>
 
       <MovieCommentsSection
         movieSlug={movieSlug}

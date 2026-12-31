@@ -881,14 +881,9 @@ export const MatchTimelineSidebar: React.FC<MatchTimelineSidebarProps> = ({
               </button>
             </>
           ) : (
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-zinc-300 font-sans">
-                Chưa có diễn biến chính
-              </p>
-              <p className="text-[11px] text-zinc-500 font-sans leading-relaxed">
-                Bàn thắng, thẻ phạt và thay người sẽ tự cập nhật tại đây.
-              </p>
-            </div>
+            <p className="text-xs text-zinc-500 font-sans">
+              Chưa có diễn biến chính
+            </p>
           )}
         </div>
       ) : (

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   Send,
   Loader2,
@@ -49,140 +49,150 @@ export const CommentReviewForm: React.FC<CommentReviewFormProps> = ({
   onSubmit,
   onCancelEdit,
 }) => {
+  const [isFocused, setIsFocused] = useState(false);
   const showEpisodeScope = Boolean(isSeries && currentEpisodeName);
+  const isExpanded = Boolean(isFocused || editingComment || content.trim().length > 0);
+
   return (
     <form
       ref={formRef}
       onSubmit={onSubmit}
-      className="bg-zinc-900/50 rounded-2xl p-4 md:p-6 transition-all"
+      onFocusCapture={() => setIsFocused(true)}
+      className="transition-all"
     >
       {/* Existing Comment Editing Banner */}
       {editingComment && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white/[0.06] rounded-xl px-4 py-2.5 mb-4 text-xs text-zinc-200">
+        <div className="flex items-center justify-between gap-2 bg-white/[0.06] rounded-xl px-3.5 py-2 mb-3 text-xs text-zinc-200">
           <span>Đang chỉnh sửa bình luận của bạn.</span>
           <button
             type="button"
             onClick={onCancelEdit}
-            className="text-zinc-400 hover:text-white transition underline underline-offset-2 shrink-0 cursor-pointer self-end sm:self-auto"
+            className="text-zinc-400 hover:text-white transition underline underline-offset-2 shrink-0 cursor-pointer"
           >
-            Hủy chỉnh sửa
+            Hủy
           </button>
         </div>
       )}
 
-      {/* User Header */}
-      <div className="flex items-center gap-2.5 min-w-0 mb-3">
+      {/* Compact inline avatar + textarea */}
+      <div className="flex items-start gap-3">
         <UserAvatar
           src={effectiveAvatar || undefined}
           name={effectiveDisplayName}
-          sizeClassName="w-8 h-8 text-xs font-bold"
+          sizeClassName="w-8 h-8 sm:w-9 sm:h-9 text-xs font-bold shrink-0 mt-0.5"
         />
-        <div className="min-w-0">
-          <span className="text-sm font-semibold text-zinc-200 block leading-tight truncate">
-            {effectiveDisplayName}
-          </span>
-          <span className="text-[11px] text-zinc-500">
-            {editingComment ? "Chỉnh sửa bình luận của bạn" : "Viết bình luận công khai"}
-          </span>
-        </div>
-      </div>
 
-      {/* Textarea */}
-      <div className="relative">
-        <textarea
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          placeholder={
-            showEpisodeScope && scopeEpisode === "episode" && currentEpisodeName
-              ? `Viết cảm nhận của bạn về ${currentEpisodeName}...`
-              : "Viết cảm nhận của bạn về bộ phim..."
-          }
-          rows={3}
-          className="w-full min-h-[96px] bg-black/60 rounded-xl px-4 py-3 text-base sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-netflix-red focus:ring-1 focus:ring-netflix-red/30 resize-none transition-all"
-          maxLength={1000}
-        />
-        <div className="text-[11px] text-zinc-500 text-right mt-1 font-sans tabular-nums">
-          {content.length}/1000 ký tự
-        </div>
-      </div>
-
-      {/* Quick Tag chips */}
-      <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none flex-nowrap sm:flex-wrap pt-1 pb-1 -mx-1 px-1">
-        <span className="text-[11px] text-zinc-500 mr-1 shrink-0 whitespace-nowrap">
-          Gợi ý nhanh:
-        </span>
-        {QUICK_TAGS.map((tag) => (
-          <button
-            key={tag}
-            type="button"
-            onClick={() =>
-              setContent((prev) =>
-                prev ? `${prev} ${tag}` : tag,
-              )
+        <div className="flex-1 min-w-0">
+          <textarea
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            placeholder={
+              showEpisodeScope && scopeEpisode === "episode" && currentEpisodeName
+                ? `Viết bình luận về ${currentEpisodeName}...`
+                : "Viết bình luận..."
             }
-            className="px-2.5 py-1 rounded-lg text-xs bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 hover:text-white transition cursor-pointer shrink-0 whitespace-nowrap"
-          >
-            {tag}
-          </button>
-        ))}
-      </div>
+            rows={isExpanded ? 3 : 1}
+            className={`w-full bg-zinc-900/70 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/25 resize-none transition-all ${
+              isExpanded ? "min-h-[84px]" : "min-h-[42px]"
+            }`}
+            maxLength={1000}
+          />
 
-      {/* Options Row: Episode scope (only for series) + Submit button */}
-      <div
-        className={`flex flex-col sm:flex-row sm:items-center gap-3 mt-3 pt-3 border-t border-white/[0.08] ${
-          showEpisodeScope ? "justify-between" : "sm:justify-end"
-        }`}
-      >
-        {showEpisodeScope && (
-          <div className="inline-flex items-center p-1 rounded-xl bg-zinc-900/90 text-xs w-fit max-w-full shrink-0">
-            <button
-              type="button"
-              onClick={() => setScopeEpisode("all")}
-              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                scopeEpisode === "all"
-                  ? "bg-white/[0.12] text-white font-semibold"
-                  : "text-zinc-400 hover:text-zinc-200 font-medium"
-              }`}
-            >
-              Cả bộ phim
-            </button>
-            <button
-              type="button"
-              onClick={() => setScopeEpisode("episode")}
-              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                scopeEpisode === "episode"
-                  ? "bg-white/[0.12] text-white font-semibold"
-                  : "text-zinc-400 hover:text-zinc-200 font-medium"
-              }`}
-            >
-              <span>{currentEpisodeName}</span>
-            </button>
-          </div>
-        )}
+          {isExpanded && (
+            <div className="mt-2 space-y-2.5">
+              {/* Quick Tag chips + character count */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none flex-nowrap sm:flex-wrap min-w-0">
+                  {QUICK_TAGS.map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() =>
+                        setContent((prev) =>
+                          prev ? `${prev} ${tag}` : tag,
+                        )
+                      }
+                      className="px-2.5 py-1 rounded-full text-xs bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 hover:text-white transition cursor-pointer shrink-0 whitespace-nowrap"
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-[11px] text-zinc-500 shrink-0 font-sans tabular-nums">
+                  {content.length}/1000
+                </span>
+              </div>
 
-        {/* Submit button */}
-        <button
-          type="submit"
-          disabled={isSubmitting || !content.trim()}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm bg-netflix-red hover:brightness-110 text-white transition-all active:scale-95 w-full sm:w-auto shrink-0 cursor-pointer disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed"
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>{editingComment ? "Đang lưu..." : "Đang gửi..."}</span>
-            </>
-          ) : editingComment ? (
-            <>
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Cập nhật bình luận</span>
-            </>
-          ) : (
-            <>
-              <Send className="w-4 h-4" />
-              <span>Gửi bình luận</span>
-            </>
+              {/* Options Row: Episode scope (only for series) + Actions */}
+              <div
+                className={`flex flex-wrap items-center gap-2 ${
+                  showEpisodeScope ? "justify-between" : "justify-end"
+                }`}
+              >
+                {showEpisodeScope && (
+                  <div className="inline-flex items-center p-0.5 rounded-lg bg-zinc-900 text-xs w-fit shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setScopeEpisode("all")}
+                      className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                        scopeEpisode === "all"
+                          ? "bg-white/[0.12] text-white font-semibold"
+                          : "text-zinc-400 hover:text-zinc-200 font-medium"
+                      }`}
+                    >
+                      Cả bộ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setScopeEpisode("episode")}
+                      className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                        scopeEpisode === "episode"
+                          ? "bg-white/[0.12] text-white font-semibold"
+                          : "text-zinc-400 hover:text-zinc-200 font-medium"
+                      }`}
+                    >
+                      {currentEpisodeName}
+                    </button>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2">
+                  {!editingComment && !content.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => setIsFocused(false)}
+                      className="px-3 py-1.5 rounded-full text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition cursor-pointer"
+                    >
+                      Hủy
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={isSubmitting || !content.trim()}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full font-semibold text-xs sm:text-sm bg-netflix-red hover:brightness-110 text-white transition-all active:scale-95 shrink-0 cursor-pointer disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>{editingComment ? "Đang lưu..." : "Đang gửi..."}</span>
+                      </>
+                    ) : editingComment ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Cập nhật</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Gửi</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
-        </button>
+        </div>
       </div>
     </form>
   );

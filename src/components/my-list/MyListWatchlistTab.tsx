@@ -17,8 +17,7 @@ export function MyListWatchlistTab({ watchlist, onRemove }: MyListWatchlistTabPr
     return (
       <EmptyState
         icon={<Film className="h-9 w-9 text-zinc-500" />}
-        title="Danh sách xem sau trống"
-        description="Các bộ phim bạn lưu lại sẽ hiển thị tại đây."
+        title="Danh sách trống"
         action={
           <Link
             href="/browse"

@@ -112,8 +112,7 @@ export function MyListHistoryTab({
     return (
       <EmptyState
         icon={<Clock className="h-9 w-9 text-zinc-500" />}
-        title="Chưa có lịch sử xem phim"
-        description="Các bộ phim và tập phim bạn thưởng thức sẽ tự động xuất hiện tại đây để bạn có thể dễ dàng xem tiếp bất cứ lúc nào."
+        title="Chưa có lịch sử xem"
         action={
           <Link
             href="/"
