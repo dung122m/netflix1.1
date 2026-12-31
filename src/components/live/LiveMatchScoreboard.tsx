@@ -16,7 +16,7 @@ import {
 } from "@/data/live/teamAssets";
 import { toDarkModeLogoUrl } from "@/services/live/football/footballLogoService";
 import { CountryFlag } from "./CountryFlag";
-import { FotmobSoccerBallIcon } from "./icons/FotmobPitchIcons";
+import { FotmobSoccerBallIcon } from "./FotmobPitchIcons";
 
 export interface LiveMatchScoreboardProps {
   match?: FootballMatch;

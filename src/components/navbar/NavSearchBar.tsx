@@ -3,7 +3,7 @@
 import React from "react";
 import { ArrowLeft, Loader2, Search, X } from "lucide-react";
 import { Tooltip } from "@/components/ui/Tooltip";
-import { useNavSearch, type SearchSuggestion } from "./hooks/useNavSearch";
+import { useNavSearch, type SearchSuggestion } from "./useNavSearch";
 import { SearchDropdownPanel } from "./SearchDropdownPanel";
 
 export type { SearchSuggestion };

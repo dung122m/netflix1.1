@@ -1,7 +1,7 @@
 import {
   NGUONC_GENRE_MAP,
   NGUONC_COUNTRY_MAP,
-} from "@/data/movies/taxonomy";
+} from "@/data/taxonomy";
 import {
   formatGenreName,
   formatCountryName,

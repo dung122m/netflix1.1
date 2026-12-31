@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { isSafePublicMediaSegment } from "@/lib/live/proxySegmentCache";
+import { isSafePublicMediaSegment } from "@/services/live/shared/proxySegmentCache";
 import { handleHlsProxyGet, handleHlsProxyOptions } from "@/services/live/shared/hlsProxyRoute";
 
 export const dynamic = "force-dynamic";

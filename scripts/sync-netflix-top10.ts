@@ -22,7 +22,7 @@ import {
   type NetflixRegion,
   type NetflixTop10Item,
   type NetflixTop10Snapshot,
-} from "../src/services/netflix/netflixTop10Service";
+} from "../src/services/netflixTop10Service";
 
 const NETFLIX_GLOBAL_TSV_URL =
   "https://www.netflix.com/tudum/top10/data/all-weeks-global.tsv";

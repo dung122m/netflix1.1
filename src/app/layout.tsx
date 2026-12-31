@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import Script from "next/script";
-import { GoogleAnalyticsTracker } from "@/components/analytics/GoogleAnalyticsTracker";
+import { GoogleAnalyticsTracker } from "@/components/layout/GoogleAnalyticsTracker";
 import "./globals.css";
 import SmoothScroll from "@/components/layout/SmoothScroll";
 import { BackToTop } from "@/components/layout/BackToTop";

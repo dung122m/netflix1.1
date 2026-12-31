@@ -10,7 +10,7 @@ import {
   FotmobRedCardIcon,
   FotmobCaptainBadge,
   FotmobSubInIcon,
-} from "../icons/FotmobPitchIcons";
+} from "../FotmobPitchIcons";
 import {
   calculateTacticalCoordinates,
   getShortDisplayName,

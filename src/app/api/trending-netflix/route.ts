@@ -8,7 +8,7 @@ import {
 import {
   getNetflixTop10,
   type NetflixRegion,
-} from "@/services/netflix/netflixTop10Service";
+} from "@/services/netflixTop10Service";
 
 export const revalidate = 21600; // Edge cache 6 giờ
 export const maxDuration = 10;

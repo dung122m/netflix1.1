@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { isBlockedStreamUrl } from "@/services/live/shared/streamHealth";
 import { isSafePublicUrl } from "@/lib/security";
-import { isSafePublicMediaSegment } from "@/lib/live/proxySegmentCache";
+import { isSafePublicMediaSegment } from "@/services/live/shared/proxySegmentCache";
 import {
   handleHlsProxyGet,
   handleHlsProxyOptions,

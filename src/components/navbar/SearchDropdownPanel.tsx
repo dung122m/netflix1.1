@@ -8,7 +8,7 @@ import { MoviePosterImage } from "@/components/ui/MoviePosterImage";
 import {
   resolveSuggestionHref,
   type SearchSuggestion,
-} from "./hooks/useNavSearch";
+} from "./useNavSearch";
 
 export interface SearchDropdownPanelProps {
   variant: "mobile" | "desktop";

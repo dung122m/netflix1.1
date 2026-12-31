@@ -7,7 +7,7 @@
 
 import { cacheService } from "@/lib/cache";
 import { normalizeForMatch } from "@/lib/stringUtils";
-import { DEFAULT_GENRES, DEFAULT_COUNTRIES } from "@/data/movies/taxonomy";
+import { DEFAULT_GENRES, DEFAULT_COUNTRIES } from "@/data/taxonomy";
 
 export interface TaxonomyItem {
   name: string;

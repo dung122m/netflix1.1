@@ -10,7 +10,7 @@ import {
   formatAdminDate,
   formatWatchMinutes,
 } from "./adminUtils";
-import { useAdminDashboard } from "./hooks/useAdminDashboard";
+import { useAdminDashboard } from "./useAdminDashboard";
 import { AdminAccessDenied } from "./components/AdminAccessDenied";
 import { AdminHeader, AdminMetricsGrid } from "./components/AdminHeaderAndMetrics";
 import { AdminCommentsTab } from "./components/AdminCommentsTab";

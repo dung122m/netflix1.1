@@ -7,7 +7,7 @@ import {
   DEFAULT_GENRES,
   DEFAULT_COUNTRIES,
   MOVIE_TYPE_DISPLAY_MAP,
-} from "@/data/movies/taxonomy";
+} from "@/data/taxonomy";
 
 /**
  * For-You Personalized Recommendation Engine

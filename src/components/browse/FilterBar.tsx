@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useRef, useCallback, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { DEFAULT_GENRES, DEFAULT_COUNTRIES } from "@/data/movies/taxonomy";
+import { DEFAULT_GENRES, DEFAULT_COUNTRIES } from "@/data/taxonomy";
 import { getCanonicalGenreSlug, getCanonicalCountrySlug, isRawId } from "@/lib/movieMedia";
 import {
   ChevronDown,

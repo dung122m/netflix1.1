@@ -33,7 +33,7 @@ export function normalizeForMatch(str?: string | null): string {
 export const cleanStringForMatch = normalizeForMatch;
 export const cleanNormalizedString = normalizeForMatch;
 
-import { COUNTRY_DISPLAY_MAP } from "@/data/movies/taxonomy";
+import { COUNTRY_DISPLAY_MAP } from "@/data/taxonomy";
 
 /**
  * Chuẩn hóa tên quốc gia, loại bỏ cờ emoji (Regional Indicator Symbols như 🇨🇳, 🇻🇳, 🇺🇸...)

@@ -16,7 +16,7 @@ import {
   getCanonicalCountrySlug,
 } from "@/lib/movieMedia";
 import { enrichMovieListPosters } from "@/services/movies/posterEnrichment";
-import { DEFAULT_GENRES, DEFAULT_COUNTRIES } from "@/data/movies/taxonomy";
+import { DEFAULT_GENRES, DEFAULT_COUNTRIES } from "@/data/taxonomy";
 
 // 1. Types and query parsing
 import {

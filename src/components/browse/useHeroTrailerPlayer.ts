@@ -19,7 +19,7 @@ import {
   AUTO_SLIDE_NORMAL_MS,
   AUTO_SLIDE_TRAILER_MS,
   type HeroMovie,
-} from "../heroMovieHelpers";
+} from "./heroMovieHelpers";
 
 export interface UseHeroTrailerPlayerOptions {
   slides: HeroMovie[];

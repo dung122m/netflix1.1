@@ -17,7 +17,7 @@ import {
   NGUONC_HASH_MAP,
   CANONICAL_GENRE_ALIAS_MAP,
   CANONICAL_COUNTRY_ALIAS_MAP,
-} from "@/data/movies/taxonomy";
+} from "@/data/taxonomy";
 
 export {
   KNOWN_COUNTRIES,

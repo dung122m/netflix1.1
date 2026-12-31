@@ -37,7 +37,7 @@ import {
   computeAdminMetrics,
   filterAndSortComments,
   filterCollections,
-} from "../adminUtils";
+} from "./adminUtils";
 
 interface AdminUser {
   uid: string;

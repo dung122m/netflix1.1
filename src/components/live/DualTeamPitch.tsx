@@ -8,7 +8,7 @@ import {
   FotmobRedCardIcon,
   FotmobCaptainBadge,
   FotmobSubOutIcon,
-} from "./icons/FotmobPitchIcons";
+} from "./FotmobPitchIcons";
 import {
   TeamInfo,
   getShortDisplayName,

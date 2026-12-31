@@ -23,12 +23,12 @@ import {
   sanitizeAndDeduplicateMovies,
   type PendingSyncItem,
   type SanitizedMovieItem,
-} from "./collections/collectionSyncManager";
+} from "./collectionSyncManager";
 import {
   SMART_COLLECTIONS,
   getSmartCollectionsList,
   type SmartCollectionConfig,
-} from "@/data/collections/smartCollections";
+} from "@/data/smartCollections";
 
 export {
   normalizeCollection,

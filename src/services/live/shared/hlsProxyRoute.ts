@@ -15,7 +15,7 @@ import {
 } from "@/lib/streamToken";
 import { evaluatePlaylistRefreshGate } from "@/services/live/shared/proxyGate";
 import { getClientIp } from "@/lib/clientIp";
-import { isSafePublicMediaSegment } from "@/lib/live/proxySegmentCache";
+import { isSafePublicMediaSegment } from "@/services/live/shared/proxySegmentCache";
 
 const NO_CACHE_CORS_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate",

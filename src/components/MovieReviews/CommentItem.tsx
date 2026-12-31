@@ -18,7 +18,7 @@ import { isUserAdmin } from "@/lib/adminConfig";
 import { toast } from "@/components/ui/Toast";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { formatRelativeTime, renderCommentContent } from "./commentFormatters";
-import { useCommentReplies } from "./hooks/useCommentReplies";
+import { useCommentReplies } from "./useCommentReplies";
 import { CommentReplyForm } from "./CommentReplyForm";
 import { CommentReplyCard } from "./CommentReplyCard";
 

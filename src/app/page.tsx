@@ -7,7 +7,7 @@ import { getTopTrendingCommunitySupabase } from "@/services/communityWatchServic
 import { CuratedMovieSection } from "@/components/movies/CuratedMovieSection";
 import { TmdbTopTrending, type TmdbTrendingMovieItem } from "@/components/movies/TmdbTopTrending";
 import { NetflixTopTrending } from "@/components/movies/NetflixTopTrending";
-import { getNetflixTop10 } from "@/services/netflix/netflixTop10Service";
+import { getNetflixTop10 } from "@/services/netflixTop10Service";
 import { CommunityTopTrending } from "@/components/movies/CommunityTopTrending";
 import { ForYouPersonalizedRow } from "@/components/movies/ForYouPersonalizedRow";
 import { generateForYouRecommendations } from "@/services/movies/forYouService";

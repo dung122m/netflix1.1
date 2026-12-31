@@ -12,7 +12,7 @@ import type {
   NetflixRegion,
   NetflixTop10Item,
   NetflixTop10Snapshot,
-} from "@/services/netflix/netflixTop10Service";
+} from "@/services/netflixTop10Service";
 
 const NETFLIX_TOP10_CACHE_KEY = "nanaflix_netflix_top10_v1";
 const LOCAL_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 giờ

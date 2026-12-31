@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
-import { isSafePublicMediaSegment } from "@/lib/live/proxySegmentCache";
+import { isSafePublicMediaSegment } from "@/services/live/shared/proxySegmentCache";
 
 describe("Live proxy segment CDN cache allowlist", () => {
   const segmentUrl = "https://cdn.example.com/hls/live/chunk-100.ts";

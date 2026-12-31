@@ -13,7 +13,7 @@ import {
   FotmobYellowCardIcon,
   FotmobRedCardIcon,
   FotmobSubSwapIcon,
-} from "./icons/FotmobPitchIcons";
+} from "./FotmobPitchIcons";
 
 export interface MatchTimelineSidebarProps {
   events?: MatchKeyEvent[];

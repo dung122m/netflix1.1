@@ -13,7 +13,7 @@ import {
   FotmobSoccerBallIcon,
   FotmobYellowCardIcon,
   FotmobRedCardIcon,
-} from "../icons/FotmobPitchIcons";
+} from "../FotmobPitchIcons";
 import { BaseModal } from "@/components/ui/BaseModal";
 import {
   DualPlayerEventSummary,

@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState, useRef } from "react";
 import { isInWatchlist, toggleWatchlist } from "@/lib/watchlist";
 import { toast } from "@/components/ui/Toast";
 import { computeHeroMovieMeta, type HeroMovie } from "./heroMovieHelpers";
-import { useHeroTrailerPlayer } from "./hooks/useHeroTrailerPlayer";
+import { useHeroTrailerPlayer } from "./useHeroTrailerPlayer";
 import { HeroContentOverlay } from "./HeroContentOverlay";
 
 export type { HeroMovie };
