@@ -69,7 +69,7 @@ export interface RecommendationsData {
 }
 
 export interface CompactRecommendationsPayload {
-  v: 13;
+  v: 18;
   success: boolean;
   currentMovieTitle: string;
   genreName: string;
@@ -116,7 +116,7 @@ interface GenericCandidateMovie {
 }
 
 const MARTIAL_ARTS_REGEX = /võ thuật|kung fu|martial|quyền|kiếm hiệp/i;
-const REDIS_REC_PREFIX = "movie:recommendations:v17:";
+const REDIS_REC_PREFIX = "movie:recommendations:v18:";
 
 function hasMartialArtsSignal(body?: Partial<RecommendationsRequestPayload>): boolean {
   if (!body) return false;
@@ -285,7 +285,7 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
           "",
       }))
       .filter((c) => Boolean(c.slug))
-      .slice(0, 1);
+      .slice(0, 2);
 
     const targetCountries = (countries as Array<{ name: string; slug?: string }>)
       .filter((c) => Boolean(c?.name || c?.slug))
@@ -297,7 +297,7 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
           "",
       }))
       .filter((c) => Boolean(c.slug))
-      .slice(0, 1);
+      .slice(0, 2);
 
     // 2. Phát hiện tín hiệu võ thuật từ cờ truyền vào hoặc mô tả phim nguồn
     const srcHasMartialArts = hasMartialArtsSignal(body);
@@ -506,17 +506,19 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
           ? Math.abs(itemYearNum - currentYearNum)
           : 0;
 
-      // Xếp hạng ưu tiên: TMDb Recommendations thật (#1) > trùng nhiều thể loại > diễn viên/đạo diễn > cùng loại phim & quốc gia
+      // Xếp hạng ưu tiên: TMDb Recommendations (#1) > diễn viên/đạo diễn > trùng nhiều thể loại > cùng quốc gia & loại phim
       let score = 0;
       if (isTmdbRec) score += 18;
-      if (hasActorMatch) score += 6;
-      if (hasDirectorMatch) score += 5;
+      if (hasActorMatch) score += 8;
+      if (hasDirectorMatch) score += 6;
       score += matchedGenreCount * 4;
-      if (hasAnyCountryMatch) score += 3;
-      if (itemHasVoThuat) score += srcHasMartialArts ? 4 : 2;
+      if (matchedGenreCount >= 2) score += 2;
+      if (hasAnyCountryMatch) score += 5;
+      if (itemHasVoThuat && srcHasMartialArts) score += 4;
       if (sameType) score += 3;
       if (closeYear) score += 2;
-      else if (yearDiff > 15 && !isTmdbRec && !hasActorMatch && !hasDirectorMatch) score -= 2;
+      else if (yearDiff > 15 && !isTmdbRec && !hasActorMatch && !hasDirectorMatch) score -= 3;
+      if (matchedGenreCount === 0 && !isTmdbRec && !hasActorMatch && !hasDirectorMatch) score -= 6;
 
       let matchPercent = 50;
       if (score <= 2) matchPercent = 50;
@@ -541,11 +543,21 @@ export async function computeMovieRecommendations(body: any): Promise<Recommenda
       });
     }
 
+    const getReliableRating = (item: { imdb?: { vote_average?: unknown; vote_count?: unknown }; tmdb?: { vote_average?: unknown; vote_count?: unknown } }): number => {
+      const imdbVotes = Number(item.imdb?.vote_count) || 0;
+      const tmdbVotes = Number(item.tmdb?.vote_count) || 0;
+      const imdbRate = Number(item.imdb?.vote_average) || 0;
+      const tmdbRate = Number(item.tmdb?.vote_average) || 0;
+      if (imdbRate > 0 && imdbVotes >= 20) return imdbRate;
+      if (tmdbRate > 0 && tmdbVotes >= 20) return tmdbRate;
+      return 0;
+    };
+
     const allMovies = [...scoredItems]
       .sort((a, b) => {
         if (b.recScore !== a.recScore) return b.recScore - a.recScore;
-        const rateA = Number(a.imdb?.vote_average) || Number(a.tmdb?.vote_average) || 0;
-        const rateB = Number(b.imdb?.vote_average) || Number(b.tmdb?.vote_average) || 0;
+        const rateA = getReliableRating(a);
+        const rateB = getReliableRating(b);
         if (rateB !== rateA) return rateB - rateA;
         return Number(b.year || 0) - Number(a.year || 0);
       })
@@ -647,7 +659,7 @@ export function getCanonicalRecommendationsCacheKey(body: any): string {
   const srcHasMartialArts = hasMartialArtsSignal(body);
 
   const canonicalObj = {
-    v: 13,
+    v: 18,
     slug: String(currentMovieSlug).toLowerCase().trim(),
     tmdbId: String(tmdbId || "").trim(),
     tmdbType: String(tmdbType || "").toLowerCase().trim(),
@@ -710,7 +722,7 @@ export function packRecommendationsPayload(data: any): CompactRecommendationsPay
   }
 
   return {
-    v: 13,
+    v: 18,
     success: data.success ?? true,
     currentMovieTitle: data.currentMovieTitle || "",
     genreName: data.genreName || "",
@@ -729,7 +741,7 @@ export function packRecommendationsPayload(data: any): CompactRecommendationsPay
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function unpackRecommendationsPayload(raw: any): RecommendationsData {
   if (!raw) return raw;
-  if (raw.v === 13 && Array.isArray(raw.pool)) {
+  if (raw.v === 18 && Array.isArray(raw.pool)) {
     const poolMap = new Map<string, CompactMovieCard>();
     for (const card of raw.pool) {
       if (card && card.slug) {
