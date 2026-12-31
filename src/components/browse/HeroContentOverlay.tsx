@@ -113,46 +113,26 @@ export function HeroContentOverlay({
                   )}
 
                   {featuredMovie?.year && (
-                    <>
-                      {voteText && (
-                        <span className="text-zinc-500 select-none">·</span>
-                      )}
-                      <span className="tabular-nums">{featuredMovie.year}</span>
-                    </>
+                    <span className="tabular-nums">{featuredMovie.year}</span>
                   )}
 
                   {isEpisodeUseful ? (
-                    <>
-                      <span className="text-zinc-500 select-none">·</span>
-                      <span>{rawEpisode}</span>
-                    </>
+                    <span>{rawEpisode}</span>
                   ) : cleanDuration ? (
-                    <>
-                      <span className="text-zinc-500 select-none">·</span>
-                      <span>{cleanDuration}</span>
-                    </>
+                    <span>{cleanDuration}</span>
                   ) : null}
 
                   {heroCountry && (
-                    <span className="hidden sm:inline-flex items-center gap-x-2.5">
-                      <span className="text-zinc-500 select-none">·</span>
-                      <span>{heroCountry}</span>
-                    </span>
+                    <span className="hidden sm:inline">{heroCountry}</span>
                   )}
 
                   {featuredMovie?.lang && (
-                    <span className="inline-flex items-center gap-x-2.5">
-                      <span className="text-zinc-500 select-none">·</span>
-                      <span>{featuredMovie.lang}</span>
-                    </span>
+                    <span>{featuredMovie.lang}</span>
                   )}
 
                   {featuredMovie?.quality && (
-                    <span className="hidden sm:inline-flex items-center gap-x-2.5">
-                      <span className="text-zinc-500 select-none">·</span>
-                      <span className="text-xs font-semibold text-zinc-300 uppercase tracking-wider">
-                        {featuredMovie.quality}
-                      </span>
+                    <span className="hidden sm:inline text-xs font-semibold text-zinc-300 uppercase tracking-wider">
+                      {featuredMovie.quality}
                     </span>
                   )}
                 </div>

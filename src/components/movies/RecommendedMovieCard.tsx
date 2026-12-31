@@ -105,9 +105,9 @@ export const RecommendedMovieCard = React.memo(function RecommendedMovieCard({
           <h3 className="text-white text-xs sm:text-[13px] font-bold line-clamp-2 leading-tight group-hover:text-red-500 transition-colors">
             {title}
           </h3>
-          <div className="flex items-center gap-1.5 text-[11px] text-zinc-400 mt-1 font-sans tabular-nums">
+          <div className="flex items-center gap-2.5 text-[11px] text-zinc-400 mt-1 font-sans tabular-nums">
             {year && <span>{year}</span>}
-            {time && <span className="text-zinc-500 truncate">• {time}</span>}
+            {time && <span className="text-zinc-500 truncate">{time}</span>}
           </div>
           <div className="flex items-center gap-1.5 mt-1.5">
             {categoryName && (
@@ -185,9 +185,9 @@ export const RecommendedMovieCard = React.memo(function RecommendedMovieCard({
             {title}
           </h4>
           <div className="flex items-center justify-between text-[11px] sm:text-xs text-zinc-400 mt-2 gap-1 min-w-0">
-            <div className="flex items-center gap-1.5 min-w-0 font-sans tabular-nums">
+            <div className="flex items-center gap-2.5 min-w-0 font-sans tabular-nums">
               {year && <span className="shrink-0">{year}</span>}
-              {time && <span className="text-zinc-500 truncate min-w-0">• {time}</span>}
+              {time && <span className="text-zinc-500 truncate min-w-0">{time}</span>}
             </div>
             {categoryName && (
               <span className="text-[11px] font-medium text-zinc-400 bg-white/5 px-2 py-0.5 rounded truncate max-w-[85px] sm:max-w-[110px] shrink-0">

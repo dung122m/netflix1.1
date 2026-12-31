@@ -358,13 +358,10 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
                   )}
                 </div>
 
-                <div className="w-full flex items-center justify-center gap-1.5 text-[10px] text-zinc-400 pb-1 font-sans tabular-nums leading-[1.45]">
+                <div className="w-full flex items-center justify-center gap-2 text-[10px] text-zinc-400 pb-1 font-sans tabular-nums leading-[1.45]">
                   {displayYear && <span>{displayYear}</span>}
                   {genre && (
-                    <>
-                      <span className="text-zinc-600">•</span>
-                      <span className="truncate max-w-[80px] leading-[1.45]">{genre}</span>
-                    </>
+                    <span className="truncate max-w-[80px] leading-[1.45]">{genre}</span>
                   )}
                 </div>
               </div>
@@ -522,17 +519,14 @@ const MediaCardInner: React.FC<MediaCardProps> = ({
               ) : null}
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-zinc-400 mt-1 font-medium min-w-0 select-none leading-[1.45] min-h-[18px] font-sans tabular-nums">
+            <div className="flex items-center gap-2 text-[11px] sm:text-xs text-zinc-400 mt-1 font-medium min-w-0 select-none leading-[1.45] min-h-[18px] font-sans tabular-nums">
               {displayYear ? (
                 <span className="shrink-0 leading-[1.45]">{displayYear}</span>
               ) : (
                 <span className="text-zinc-500 shrink-0 leading-[1.45]">{secondaryTag ? "Mới" : "Phim"}</span>
               )}
               {secondaryTag && (
-                <>
-                  <span className="text-zinc-600 shrink-0 leading-[1.45]">•</span>
-                  <span className="text-zinc-400 truncate min-w-0 leading-[1.45]">{secondaryTag}</span>
-                </>
+                <span className="text-zinc-400 truncate min-w-0 leading-[1.45]">{secondaryTag}</span>
               )}
             </div>
           )}
