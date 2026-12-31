@@ -64,7 +64,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: true, items: [] });
     }
 
-    const auth = await verifyServerAuth(req);
+    const needsAuthCheck =
+      req.headers.has("authorization") || all === "true" || Boolean(userId);
+    const auth = needsAuthCheck
+      ? await verifyServerAuth(req)
+      : { isAuthenticated: false, isAdmin: false };
     const isAdmin = Boolean(auth.isAuthenticated && auth.isAdmin);
     const isFresh = searchParams.has("_t") || searchParams.get("fresh") === "true";
 
@@ -134,7 +138,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(
         { success: true, items },
         {
-          headers: buildEdgeCacheHeaders(30, 60, 15),
+          headers: buildEdgeCacheHeaders(120, 300, 30),
         }
       );
     }

@@ -17,21 +17,13 @@ export function useWatchTimeHeartbeat({
   useEffect(() => {
     if (!userId) return;
 
-    const initialTimer = setTimeout(() => {
-      if (typeof document !== "undefined" && !document.hidden) {
-        if (isNativeVideo && videoRef.current && (videoRef.current.paused || videoRef.current.ended)) return;
-        incrementUserWatchTime(userId, 1);
-      }
-    }, 15000);
-
     const interval = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       if (isNativeVideo && videoRef.current && (videoRef.current.paused || videoRef.current.ended)) return;
-      incrementUserWatchTime(userId, 2);
-    }, 120000);
+      incrementUserWatchTime(userId, 5);
+    }, 300000);
 
     return () => {
-      clearTimeout(initialTimer);
       clearInterval(interval);
     };
   }, [userId, isNativeVideo, videoRef]);

@@ -13,9 +13,9 @@ import {
 
 export const runtime = "nodejs";
 
-// In-memory cache 30s để tránh chạy scraping lặp đi lặp lại (không dùng stale-while-revalidate để tránh trả trận cũ)
+// In-memory cache 60s để tránh chạy scraping lặp đi lặp lại trên Vercel CPU
 let lastMatchesCache: { data: LiveFootballData; expireAt: number } | null = null;
-const LIVE_MATCHES_API_CACHE_HEADERS = buildEdgeCacheHeaders(30, 0);
+const LIVE_MATCHES_API_CACHE_HEADERS = buildEdgeCacheHeaders(60, 15);
 
 export async function GET(req: NextRequest) {
   const rateLimit = await enforceRateLimit(req, RATE_LIMIT_PRESETS.PUBLIC_IN_MEMORY_READ);
@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
     if (hasMatches) {
       lastMatchesCache = {
         data,
-        expireAt: now + 30_000,
+        expireAt: now + 60_000,
       };
     } else {
       lastMatchesCache = null;
