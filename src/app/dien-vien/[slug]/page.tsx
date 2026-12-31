@@ -175,7 +175,7 @@ export default async function ActorDetailPage({ params }: PageProps) {
         wikiProfile: ActorProfile | null;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         movies: any[];
-      }>(`actor:full_page:v10:${slug}`);
+      }>(`actor:full_page:v11:${slug}`);
 
       if (redisFull && redisFull.profile && Array.isArray(redisFull.movies) && redisFull.movies.length > 0) {
         profile = redisFull.profile;
@@ -232,7 +232,7 @@ export default async function ActorDetailPage({ params }: PageProps) {
           ? queryMoviesByActor(
               canonicalName,
               profile.actorAliases,
-              profile.historicalItem?.country || profile.actorRes?.country || profile.actorSynonyms?.country || "",
+              profile.actorRes?.country || profile.actorSynonyms?.country || "",
               72,
               profile.tmdbPersonId
             )
@@ -251,7 +251,7 @@ export default async function ActorDetailPage({ params }: PageProps) {
     const pageRamTtlMs = movies && movies.length > 0 ? 7200000 : 10 * 60 * 1000;
 
     cacheService
-      .set(`actor:full_page:v10:${slug}`, { profile, wikiProfile, movies }, pageRedisTtl)
+      .set(`actor:full_page:v11:${slug}`, { profile, wikiProfile, movies }, pageRedisTtl)
       .catch(() => {});
 
     setBoundedMap(ACTOR_PAGE_RAM_CACHE, slug, {
@@ -265,10 +265,8 @@ export default async function ActorDetailPage({ params }: PageProps) {
   const {
     canonicalName: rawCanonical,
     actorAliases,
-    historicalItem,
     actorSynonyms,
     actorRes,
-    matchedPreset,
     tmdbDetail,
   } = profile;
 
@@ -299,10 +297,8 @@ export default async function ActorDetailPage({ params }: PageProps) {
   }
 
   const rawCountry =
-    historicalItem?.country ||
     actorRes?.country ||
     actorSynonyms?.country ||
-    matchedPreset?.country ||
     "";
   const country = cleanCountryName(rawCountry);
 
@@ -314,13 +310,11 @@ export default async function ActorDetailPage({ params }: PageProps) {
 
   // 4. Xác định avatar chất lượng tốt nhất
   const bestAvatar =
-    historicalItem?.avatarUrl ||
     formatProfileUrl(tmdbDetail?.profile_path) ||
     wikiProfile?.thumbnail;
 
   // 5. Đánh giá chất lượng đa nguồn & xác định tiểu sử hoàn thiện nhất
   const bestBio = selectBestBiography({
-    historicalBio: historicalItem?.bio,
     wikiExtract: wikiProfile?.extract,
     tmdbBio: tmdbDetail?.biography,
     wikiDescription: wikiProfile?.description,
@@ -333,7 +327,6 @@ export default async function ActorDetailPage({ params }: PageProps) {
       canonicalName,
       country,
       tmdbDetail,
-      historicalItem,
       actorSynonyms,
       actorAliases,
       bioText: bestBio,
@@ -342,19 +335,18 @@ export default async function ActorDetailPage({ params }: PageProps) {
   const fullDisplayName = englishName && isAsian ? `${canonicalName} (${englishName})` : canonicalName;
 
   // 6. Trích xuất thông tin cá nhân thực tế (chỉ hiển thị khi có dữ liệu)
-  const birthday = historicalItem?.birthday || tmdbDetail?.birthday;
-  const deathday = historicalItem?.deathday || tmdbDetail?.deathday;
+  const birthday = tmdbDetail?.birthday;
+  const deathday = tmdbDetail?.deathday;
   const formattedBirthday = formatDate(birthday);
   const age = calculateAge(birthday, deathday);
-  const placeOfBirth = historicalItem?.placeOfBirth || tmdbDetail?.place_of_birth;
+  const placeOfBirth = tmdbDetail?.place_of_birth;
   const knownRole =
-    historicalItem?.roles ||
-    (tmdbDetail?.known_for_department === "Acting"
+    tmdbDetail?.known_for_department === "Acting"
       ? "Diễn viên điện ảnh"
       : tmdbDetail?.known_for_department === "Directing"
         ? "Đạo diễn điện ảnh"
-        : "Nghệ sĩ điện ảnh");
-  const wikiUrl = historicalItem?.wikiUrl || wikiProfile?.wikiUrl;
+        : "Nghệ sĩ điện ảnh";
+  const wikiUrl = wikiProfile?.wikiUrl;
 
   // Trích xuất thể loại tiêu biểu và thời kỳ hoạt động từ dữ liệu phim CÓ SẴN trong props (0ms, tuyệt đối không query DB)
   const { topGenres, careerSpan } = (() => {
@@ -450,14 +442,6 @@ export default async function ActorDetailPage({ params }: PageProps) {
                     {careerSpan}
                   </span>
                 )}
-                {historicalItem?.tags?.map((tag: string) => (
-                  <span
-                    key={tag}
-                    className="px-2.5 py-1 rounded-full bg-zinc-800/80 text-zinc-300 text-xs font-medium"
-                  >
-                    #{tag}
-                  </span>
-                ))}
               </div>
 
               {/* NAME & INTERNATIONAL NAME */}

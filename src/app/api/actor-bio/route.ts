@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { findHistoricalArtist } from "@/data/history/historicalArtistsBirthdays";
 import { getActorMatchTerms } from "@/services/actor/actorAlias";
 import { fetchActorProfile, cleanBioExtract } from "@/services/wikipediaService";
 import { searchTmdbPerson, getTmdbPersonDetail } from "@/services/tmdbService";
@@ -45,28 +44,20 @@ export async function GET(request: NextRequest) {
   } catch {}
 
   try {
-    // 2. Tra cứu dữ liệu nghệ sĩ lịch sử (nếu có sẵn)
-    const catalogItem = findHistoricalArtist(cleanName);
-
-    // 3. Tập hợp các từ khóa alias để đối chiếu đa nguồn
+    // 2. Tập hợp các từ khóa alias để đối chiếu đa nguồn
     const aliasTerms = Array.from(
       new Set([
         cleanName,
-        catalogItem?.name,
-        catalogItem?.englishName,
-        ...(catalogItem?.aliases || []),
         ...getActorMatchTerms(cleanName),
       ].filter((t): t is string => Boolean(t && t.trim().length >= 2)))
     );
 
-    const canonicalName = catalogItem?.name || cleanName;
+    const canonicalName = cleanName;
 
-    // 4. Quét đồng thời TMDb Person và Wikipedia theo tất cả alias đã gom
-    const tmdbPersonPromise = catalogItem?.tmdbPersonId
-      ? getTmdbPersonDetail(catalogItem.tmdbPersonId)
-      : searchTmdbPerson(cleanName, canonicalName, aliasTerms).then((p) =>
-          p?.id ? getTmdbPersonDetail(p.id) : null
-        );
+    // 3. Quét đồng thời TMDb Person và Wikipedia theo tất cả alias đã gom
+    const tmdbPersonPromise = searchTmdbPerson(cleanName, canonicalName, aliasTerms).then((p) =>
+      p?.id ? getTmdbPersonDetail(p.id) : null
+    );
 
     const wikiProfilePromise = fetchActorProfile(canonicalName, aliasTerms);
 
@@ -83,13 +74,11 @@ export async function GET(request: NextRequest) {
     };
 
     const bestThumbnail =
-      catalogItem?.avatarUrl ||
       formatProfileUrl(tmdbDetail?.profile_path) ||
       wikiProfile?.thumbnail;
 
     // 6. Trích xuất và làm sạch tiểu sử tốt nhất
     const bestBio = selectBestBiography({
-      historicalBio: catalogItem?.bio,
       wikiExtract: wikiProfile?.extract,
       tmdbBio: tmdbDetail?.biography,
       wikiDescription: wikiProfile?.description,
@@ -98,35 +87,32 @@ export async function GET(request: NextRequest) {
     const cleanedExtract = bestBio ? cleanBioExtract(bestBio) : undefined;
 
     // 7. Trích xuất metadata bổ trợ
-    const birthday = catalogItem?.birthday || tmdbDetail?.birthday || undefined;
-    const deathday = catalogItem?.deathday || tmdbDetail?.deathday || undefined;
+    const birthday = tmdbDetail?.birthday || undefined;
+    const deathday = tmdbDetail?.deathday || undefined;
     const formattedBirthday = formatDate(birthday);
     const age = calculateAge(birthday, deathday);
-    const placeOfBirth = catalogItem?.placeOfBirth || tmdbDetail?.place_of_birth || undefined;
-    const country = catalogItem?.country || undefined;
+    const placeOfBirth = tmdbDetail?.place_of_birth || undefined;
+    const country = undefined;
 
     const roles =
-      catalogItem?.roles ||
-      (tmdbDetail?.known_for_department === "Acting"
+      tmdbDetail?.known_for_department === "Acting"
         ? "Diễn viên điện ảnh"
         : tmdbDetail?.known_for_department === "Directing"
         ? "Đạo diễn điện ảnh"
-        : wikiProfile?.description || "Nghệ sĩ / Diễn viên điện ảnh");
+        : wikiProfile?.description || "Nghệ sĩ / Diễn viên điện ảnh";
 
     const englishName =
-      catalogItem?.englishName ||
-      (tmdbDetail?.name && tmdbDetail.name.toLowerCase() !== canonicalName.toLowerCase()
+      tmdbDetail?.name && tmdbDetail.name.toLowerCase() !== canonicalName.toLowerCase()
         ? tmdbDetail.name
-        : undefined);
+        : undefined;
 
     const wikiUrl =
       wikiProfile?.wikiUrl ||
-      catalogItem?.wikiUrl ||
       (wikiProfile?.title
         ? `https://vi.wikipedia.org/wiki/${encodeURIComponent(wikiProfile.title)}`
         : undefined);
 
-    const isFound = Boolean(catalogItem || wikiProfile || tmdbDetail);
+    const isFound = Boolean(wikiProfile || tmdbDetail);
 
     const profile: EnhancedActorProfile = {
       name: cleanName,
@@ -146,8 +132,6 @@ export async function GET(request: NextRequest) {
       placeOfBirth,
       country,
       roles,
-      tags: catalogItem?.tags,
-      slug: catalogItem?.slug,
       notFound: !isFound,
     };
 

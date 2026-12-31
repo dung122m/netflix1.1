@@ -1,12 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  HISTORICAL_ARTISTS_BIRTHDAYS,
-  getHistoricalArtistBySlug,
-  findHistoricalArtist,
-  ensureHistoricalArtistsLoaded,
-} from "@/data/history/historicalArtistsBirthdays";
-import {
   parseActorIdentifier,
   calculateAge,
   formatDate,
@@ -15,7 +9,6 @@ import {
 import { normalizeForMatch } from "@/lib/stringUtils";
 
 test("Dynamic TMDb Actor System & Flexible Matching — Invariant Tests", async (t) => {
-  await ensureHistoricalArtistsLoaded();
   await t.test("1. Dynamic Kim Ji-won profile resolution via TMDb (zero hardcoded JSON)", async () => {
     const profile = await resolveActorProfile("582130-kim-ji-won");
     assert.ok(profile, "Profile must resolve dynamically");
@@ -70,13 +63,6 @@ test("Dynamic TMDb Actor System & Flexible Matching — Invariant Tests", async 
     assert.equal(t1.isActor, true);
     assert.equal(t1.tmdbPersonId, 1594385, "Trấn Thành must resolve TMDb ID 1594385");
     assert.equal(t1.actorName, "Trấn Thành");
-  });
-
-  await t.test("5. Zero Hardcode Invariant: historicalArtistsData.json is deleted from bundle", () => {
-    // Verified that system is fully non-blocking and operates 100% on dynamic APIs
-    assert.ok(Array.isArray(HISTORICAL_ARTISTS_BIRTHDAYS), "Must maintain array interface without throwing");
-    assert.equal(getHistoricalArtistBySlug("non-existent-artist"), undefined);
-    assert.equal(findHistoricalArtist("non-existent-artist"), undefined);
   });
 
   await t.test("6. Unicode preservation in normalizeForMatch for CJK, Thai, Korean & Japanese", () => {

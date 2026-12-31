@@ -10,7 +10,6 @@ import {
   toVietnameseTitleCase,
 } from "@/services/aiActorService";
 import { getActorSynonyms } from "@/services/actor/actorAliasResolver";
-import { findHistoricalArtist } from "@/data/history/historicalArtistsBirthdays";
 import { searchTmdbPerson } from "@/services/tmdbService";
 import { pickBestMoviePoster, MovieLike } from "@/lib/movieMedia";
 import { normalizeForMatch, slugify } from "@/lib/stringUtils";
@@ -88,14 +87,10 @@ export async function GET(req: NextRequest) {
 
     const computeSuggest = (async (): Promise<{ items: unknown[] }> => {
 
-    // Tra cứu nhanh nghệ sĩ từ bộ dữ liệu Historical Artists O(1) (0ms)
-    const histArtist = findHistoricalArtist(keyword);
-
     // Kiểm tra actor resolution cho từ khóa không mơ hồ (>= 2 từ hoặc có tiền tố rõ ràng)
     const shouldCheckActor =
-      !histArtist &&
-      (hasExplicitActorPrefix(keyword) ||
-        (!isAmbiguousShortActorKeyword(keyword) && keyword.trim().split(/\s+/).length >= 2));
+      hasExplicitActorPrefix(keyword) ||
+      (!isAmbiguousShortActorKeyword(keyword) && keyword.trim().split(/\s+/).length >= 2);
 
     // Chạy song song tìm kiếm phim và phân giải diễn viên với timeout tối đa 1800ms
     // skipKvCache: true đảm bảo các truy vấn gợi ý dở dang (limit 8) không ghi rác lên Cloudflare KV
@@ -154,7 +149,7 @@ export async function GET(req: NextRequest) {
 
     // Nếu tìm kiếm chung bị từ khóa gần giống lấn át (vd: "mưa đỏ" -> "Mùa Đông"), kiểm tra nhanh đúng slug
     const slugQuery = slugify(keyword);
-    if (slugQuery && slugQuery.length >= 2 && !(actorRes?.isActor && actorRes.actorName) && !histArtist) {
+    if (slugQuery && slugQuery.length >= 2 && !(actorRes?.isActor && actorRes.actorName)) {
       const hasExactCandidate = rawItems.some((item) => {
         const s = (item.slug || "").toLowerCase();
         const t = normalizeForMatch(item.name || item.title || "");
@@ -241,25 +236,7 @@ export async function GET(req: NextRequest) {
     let matchedActorCountry: string | undefined = undefined;
     let matchedTmdbPersonId: number | undefined = undefined;
 
-    if (histArtist) {
-      matchedActorName = histArtist.name;
-      matchedActorAliases = histArtist.aliases || [];
-      matchedActorCountry = histArtist.country;
-      matchedTmdbPersonId = histArtist.tmdbPersonId;
-
-      const displayTitle = histArtist.englishName && histArtist.englishName !== histArtist.name
-        ? `Diễn viên: ${histArtist.name} (${histArtist.englishName})`
-        : `Diễn viên: ${histArtist.name}`;
-      const actorItem = {
-        slug: `dien-vien/${histArtist.slug}`,
-        title: displayTitle,
-        poster: histArtist.avatarUrl || "/default-hero.jpg",
-        year: histArtist.country || "Điện Ảnh",
-        quality: "Hồ Sơ",
-        category: "Diễn Viên",
-      };
-      items.unshift(actorItem);
-    } else if (actorRes?.isActor && actorRes.actorName && !isAmbiguousShortActorKeyword(keyword)) {
+    if (actorRes?.isActor && actorRes.actorName && !isAmbiguousShortActorKeyword(keyword)) {
       matchedActorName = syn.isMatched && syn.canonicalName ? syn.canonicalName : actorRes.actorName;
       matchedActorAliases = syn.variants || (actorRes && "aliases" in actorRes && Array.isArray(actorRes.aliases) ? actorRes.aliases : []);
       matchedActorCountry = actorRes.country || syn.country || "Điện Ảnh";

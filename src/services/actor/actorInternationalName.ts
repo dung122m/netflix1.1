@@ -5,9 +5,7 @@ import {
   getActorSynonyms,
   resolveActorMovies,
   toVietnameseTitleCase,
-  GOLDEN_ACTOR_INDEX,
 } from "@/services/aiActorService";
-import { getHistoricalArtistBySlug } from "@/data/history/historicalArtistsBirthdays";
 import { normalizeForMatch, cleanCountryName, isAsianScript } from "@/lib/stringUtils";
 import { normalizeSinoVietnameseVariants } from "@/services/tmdb/personService";
 import {
@@ -59,10 +57,8 @@ export interface ResolvedActorProfile {
   canonicalName: string;
   englishName?: string;
   actorAliases: string[];
-  historicalItem?: ReturnType<typeof getHistoricalArtistBySlug>;
   actorSynonyms?: ReturnType<typeof getActorSynonyms> | null;
   actorRes: Awaited<ReturnType<typeof resolveActorMovies>> | null;
-  matchedPreset?: (typeof GOLDEN_ACTOR_INDEX)[number];
   tmdbDetail: Awaited<ReturnType<typeof getTmdbPersonDetail>> | null;
   isCachedNotFound?: boolean;
 }
@@ -73,16 +69,14 @@ const hasVietnameseDiacritics = (str: string) =>
 /**
  * Trích xuất tên quốc tế / phiên âm chuẩn mực (International Name / Romanization)
  * - Ưu tiên 1: Tên quốc tế chính thức từ TMDb tmdbDetail.english_name hoặc tmdbDetail.name (nếu là chữ Latin)
- * - Ưu tiên 2: Tên tiếng Anh đã duyệt từ historicalArtists (historicalItem.englishName)
- * - Ưu tiên 3: Tên bí danh quốc tế trong actorSynonyms
- * - Ưu tiên 4: also_known_as từ TMDb (kho tàng tên Latin / Pinyin / Romanized của các nghệ sĩ châu Á)
- * - Ưu tiên 5: Trích xuất từ tiểu sử Wikipedia / TMDb (theo mẫu "Koo Kyo-hwan (Korean: 구교환; born...")
+ * - Ưu tiên 2: Tên bí danh quốc tế trong actorSynonyms
+ * - Ưu tiên 3: also_known_as từ TMDb (kho tàng tên Latin / Pinyin / Romanized của các nghệ sĩ châu Á)
+ * - Ưu tiên 4: Trích xuất từ tiểu sử Wikipedia / TMDb (theo mẫu "Koo Kyo-hwan (Korean: 구교환; born...")
  */
 export function resolveActorInternationalName(params: {
   canonicalName: string;
   country?: string;
   tmdbDetail?: Awaited<ReturnType<typeof getTmdbPersonDetail>> | null;
-  historicalItem?: ReturnType<typeof getHistoricalArtistBySlug>;
   actorSynonyms?: ReturnType<typeof getActorSynonyms> | null;
   actorAliases?: string[];
   bioText?: string;
@@ -91,7 +85,6 @@ export function resolveActorInternationalName(params: {
     canonicalName,
     country,
     tmdbDetail,
-    historicalItem,
     actorSynonyms,
     actorAliases = [],
     bioText,
@@ -133,12 +126,7 @@ export function resolveActorInternationalName(params: {
     return toVietnameseTitleCase(tmdbDetail.name);
   }
 
-  // 3. Tên tiếng Anh đã duyệt từ historicalArtists
-  if (historicalItem?.englishName && isValidInternationalName(historicalItem.englishName)) {
-    return toVietnameseTitleCase(historicalItem.englishName);
-  }
-
-  // 4. Tên bí danh quốc tế trong actorSynonyms
+  // 3. Tên bí danh quốc tế trong actorSynonyms
   if (actorSynonyms?.englishName && isValidInternationalName(actorSynonyms.englishName)) {
     return toVietnameseTitleCase(actorSynonyms.englishName);
   }
@@ -194,7 +182,7 @@ export const resolveActorProfile = cache(async (slug: string): Promise<ResolvedA
 
   // 1. Kiểm tra L2 Redis DB 3 (Aux) để tận dụng cache phân tán giữa các Serverless instances
   try {
-    const redisCached = await cacheService.get<ResolvedActorProfile>(`actor:profile:v3:${slug}`);
+    const redisCached = await cacheService.get<ResolvedActorProfile>(`actor:profile:v4:${slug}`);
     if (redisCached && redisCached.canonicalName && (redisCached.tmdbPersonId || explicitPersonId)) {
       if (ACTOR_PROFILE_RAM_CACHE.size >= MAX_ACTOR_PROFILE_RAM_ENTRIES) {
         const oldest = ACTOR_PROFILE_RAM_CACHE.keys().next().value;
@@ -209,12 +197,11 @@ export const resolveActorProfile = cache(async (slug: string): Promise<ResolvedA
   } catch { }
 
   // 1. Phân giải danh tính nghệ sĩ On-Demand
-  const historicalItem = getHistoricalArtistBySlug(slug) || (rawName ? getHistoricalArtistBySlug(rawName) : undefined);
   const rawSyn = rawName ? getActorSynonyms(rawName) : null;
   const slugSyn = slug ? getActorSynonyms(slug) : null;
   const actorSynonyms = (rawSyn?.isMatched ? rawSyn : null) || (slugSyn?.isMatched ? slugSyn : null);
 
-  let tmdbPersonId = explicitPersonId || historicalItem?.tmdbPersonId;
+  let tmdbPersonId = explicitPersonId;
 
   // Nếu đã có tmdbPersonId rõ ràng, bỏ qua resolveActorMovies để triệt tiêu gọi AI/LLM thừa
   let actorRes = null;
@@ -234,7 +221,6 @@ export const resolveActorProfile = cache(async (slug: string): Promise<ResolvedA
   }
 
   let canonicalName =
-    historicalItem?.name ||
     (actorSynonyms?.isMatched ? actorSynonyms.canonicalName : "") ||
     (actorRes?.isActor && actorRes.actorName ? toVietnameseTitleCase(actorRes.actorName) : "") ||
     toVietnameseTitleCase(rawName);
@@ -242,7 +228,6 @@ export const resolveActorProfile = cache(async (slug: string): Promise<ResolvedA
   const actorAliases = Array.from(
     new Set([
       canonicalName,
-      ...(historicalItem?.aliases || []),
       ...(actorSynonyms?.variants || []),
       ...(actorRes?.aliases || []),
       rawName,
@@ -259,8 +244,6 @@ export const resolveActorProfile = cache(async (slug: string): Promise<ResolvedA
     const sinoDetailName = normalizeSinoVietnameseVariants(normDetailName);
     const candidateNames = [
       canonicalName,
-      historicalItem?.name,
-      historicalItem?.englishName,
       actorSynonyms?.canonicalName,
       actorSynonyms?.englishName,
       rawName,
@@ -307,7 +290,7 @@ export const resolveActorProfile = cache(async (slug: string): Promise<ResolvedA
         tmdbDetail = detailCandidate;
         const candidateHasVietnamese = hasVietnameseDiacritics(detailCandidate.name || "");
         const currentHasVietnamese = hasVietnameseDiacritics(canonicalName);
-        if (!historicalItem?.name && detailCandidate.name) {
+        if (detailCandidate.name) {
           if (candidateHasVietnamese || !currentHasVietnamese) {
             canonicalName = toVietnameseTitleCase(detailCandidate.name);
           }
@@ -331,7 +314,7 @@ export const resolveActorProfile = cache(async (slug: string): Promise<ResolvedA
           tmdbDetail = detailCandidate;
           const candidateHasVietnamese = hasVietnameseDiacritics(detailCandidate.name || "");
           const currentHasVietnamese = hasVietnameseDiacritics(canonicalName);
-          if (!historicalItem?.name && detailCandidate.name) {
+          if (detailCandidate.name) {
             if (candidateHasVietnamese || !currentHasVietnamese) {
               canonicalName = toVietnameseTitleCase(detailCandidate.name);
             }
@@ -353,24 +336,13 @@ export const resolveActorProfile = cache(async (slug: string): Promise<ResolvedA
     }
   }
 
-  const matchedPreset = GOLDEN_ACTOR_INDEX.find(
-    (p) =>
-      normalizeForMatch(p.name) === normalizeForMatch(canonicalName) ||
-      actorAliases.some((alias) => normalizeForMatch(p.name) === normalizeForMatch(alias))
-  );
-  if (matchedPreset) {
-    actorAliases.push(...matchedPreset.aliases);
-  }
-
   const deduplicatedAliases = Array.from(
     new Set(actorAliases.map((a) => (a || "").trim()).filter(Boolean))
   );
 
   const rawCountry =
-    historicalItem?.country ||
     actorSynonyms?.country ||
     actorRes?.country ||
-    matchedPreset?.country ||
     "";
   const country = cleanCountryName(rawCountry);
 
@@ -379,7 +351,6 @@ export const resolveActorProfile = cache(async (slug: string): Promise<ResolvedA
     canonicalName: finalCanonicalName,
     country,
     tmdbDetail,
-    historicalItem,
     actorSynonyms,
     actorAliases: deduplicatedAliases,
     bioText: tmdbDetail?.biography,
@@ -391,10 +362,8 @@ export const resolveActorProfile = cache(async (slug: string): Promise<ResolvedA
     canonicalName: finalCanonicalName,
     englishName,
     actorAliases: deduplicatedAliases,
-    historicalItem,
     actorSynonyms,
     actorRes,
-    matchedPreset,
     tmdbDetail,
   };
 
@@ -403,7 +372,7 @@ export const resolveActorProfile = cache(async (slug: string): Promise<ResolvedA
     expireAt: Date.now() + 7200000,
   }, MAX_ACTOR_PROFILE_RAM_ENTRIES);
 
-  cacheService.set(`actor:profile:v3:${slug}`, resolved, ACTOR_PROFILE_REDIS_TTL_SEC).catch(() => { });
+  cacheService.set(`actor:profile:v4:${slug}`, resolved, ACTOR_PROFILE_REDIS_TTL_SEC).catch(() => { });
 
   return resolved;
 });

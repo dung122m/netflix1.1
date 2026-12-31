@@ -4,7 +4,6 @@ import { getActorFilmographyFromTmdb, searchTmdbPerson } from "@/services/tmdbSe
 import { normalizeSinoVietnameseVariants } from "@/services/tmdb/personService";
 import { cacheService } from "@/lib/cache";
 import { normalizeForMatch } from "@/lib/stringUtils";
-import { getHistoricalArtistBySlug, findHistoricalArtist } from "@/data/history/historicalArtistsBirthdays";
 import {
   hasExplicitActorPrefix,
   isAmbiguousShortActorKeyword,
@@ -464,13 +463,7 @@ export async function queryMoviesByActor(
     country = synonymRes.country;
   }
 
-  let effectiveTmdbPersonId = tmdbPersonId;
-  if (!effectiveTmdbPersonId) {
-    const hist = findHistoricalArtist(actorName) || (matchedSlug ? getHistoricalArtistBySlug(matchedSlug) : undefined);
-    if (hist?.tmdbPersonId) {
-      effectiveTmdbPersonId = hist.tmdbPersonId;
-    }
-  }
+  const effectiveTmdbPersonId = tmdbPersonId;
 
   const allVariants = Array.from(
     new Set(
@@ -564,8 +557,7 @@ async function executeActorFilmQueryInternal(
   tmdbPersonId?: number
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any[]> {
-  const historicalActor = getHistoricalArtistBySlug(matchedSlug) || getHistoricalArtistBySlug(actorName);
-  const resolvedTmdbPersonId = tmdbPersonId || historicalActor?.tmdbPersonId;
+  const resolvedTmdbPersonId = tmdbPersonId;
 
   try {
     const tmdbMovies = await getActorFilmographyFromTmdb(

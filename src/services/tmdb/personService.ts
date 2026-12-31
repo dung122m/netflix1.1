@@ -541,18 +541,6 @@ async function executeTmdbActorFlow(
     let personId = tmdbPersonId;
     let personName = canonicalName || actorQuery;
 
-    if (!personId) {
-      const { findHistoricalArtist, getHistoricalArtistBySlug } = await import("@/data/history/historicalArtistsBirthdays");
-      const historicalArtist =
-        findHistoricalArtist(actorQuery) ||
-        (canonicalName ? findHistoricalArtist(canonicalName) : undefined) ||
-        getHistoricalArtistBySlug(actorQuery);
-      if (historicalArtist?.tmdbPersonId) {
-        personId = historicalArtist.tmdbPersonId;
-        personName = historicalArtist.name;
-      }
-    }
-
     let tPersonStart = 0;
     let tPersonEnd = 0;
     if (!personId) {
@@ -660,15 +648,6 @@ export async function getDirectorFilmographyFromTmdb(
       try {
         let personId = tmdbPersonId;
         let personName = directorQuery;
-
-        if (!personId) {
-          const { getHistoricalArtistBySlug } = await import("@/data/history/historicalArtistsBirthdays");
-          const historicalArtist = getHistoricalArtistBySlug(directorQuery);
-          if (historicalArtist?.tmdbPersonId) {
-            personId = historicalArtist.tmdbPersonId;
-            personName = historicalArtist.name;
-          }
-        }
 
         if (!personId) {
           const person = await searchTmdbPerson(directorQuery);
