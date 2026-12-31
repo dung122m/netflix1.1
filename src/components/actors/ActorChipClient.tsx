@@ -3,16 +3,12 @@
 import React from "react";
 import Link from "next/link";
 import { User, Clapperboard } from "lucide-react";
-import { normalizeForMatch } from "@/lib/stringUtils";
+import { toActorSlug } from "@/lib/stringUtils";
 
 interface ActorChipProps {
   name: string;
   isDirector?: boolean;
   variant?: "chip" | "plain";
-}
-
-function toActorSlug(name: string): string {
-  return normalizeForMatch(name).replace(/\s+/g, "-");
 }
 
 export const ActorChipClient: React.FC<ActorChipProps> = ({

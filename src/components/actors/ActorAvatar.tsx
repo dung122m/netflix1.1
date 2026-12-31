@@ -3,22 +3,9 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { User, Film } from "lucide-react";
+import { getActorInitials } from "@/lib/stringUtils";
 
-/**
- * Lấy chữ cái viết tắt đại diện cho tên diễn viên (VD: "Phạm Băng Băng" -> "PB", "Trần Thành" -> "TT", "IU" -> "IU")
- */
-export function getActorInitials(name?: string | null): string {
-  if (!name || !name.trim()) return "";
-  const clean = name.trim().replace(/[^\p{L}\p{N}\s]/gu, "").trim();
-  const words = clean.split(/\s+/).filter(Boolean);
-  if (words.length === 0) return "";
-  if (words.length === 1) {
-    return words[0].slice(0, 2).toUpperCase();
-  }
-  const first = words[0].charAt(0).toUpperCase();
-  const last = words[words.length - 1].charAt(0).toUpperCase();
-  return `${first}${last}`;
-}
+export { getActorInitials };
 
 /**
  * Bảng màu gradient phong cách điện ảnh cao cấp theo hash tên diễn viên

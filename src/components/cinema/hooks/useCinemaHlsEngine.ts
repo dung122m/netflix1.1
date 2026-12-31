@@ -29,7 +29,7 @@ import {
 
 import {
   createResilientHls,
-  playWithMutedFallback as corePlayWithMutedFallback,
+  playWithMutedFallback,
   type QualityLevelItem,
 } from "@/lib/player/hlsCoreEngine";
 
@@ -84,14 +84,6 @@ interface UseCinemaHlsEngineOptions {
   }>;
   requestPlayerSeek: (targetTime: number, isProgrammatic?: boolean) => void;
   getEffectiveDuration: () => number;
-}
-
-function playWithMutedFallback(
-  video: HTMLVideoElement,
-  setIsPlaying: React.Dispatch<React.SetStateAction<boolean>>,
-  setIsMuted: React.Dispatch<React.SetStateAction<boolean>>,
-) {
-  corePlayWithMutedFallback(video, setIsPlaying, setIsMuted);
 }
 
 export function useCinemaHlsEngine({

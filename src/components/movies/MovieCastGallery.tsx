@@ -6,7 +6,7 @@ import { CarouselContainer } from "@/components/ui/CarouselContainer";
 import type { TmdbCastMember } from "@/services/tmdbService";
 import { ActorAvatar } from "@/components/actors/ActorAvatar";
 import { FavoriteActorButton } from "@/components/actors/FavoriteActorButton";
-import { normalizeForMatch, cleanCountryName, isAsianScript } from "@/lib/stringUtils";
+import { cleanCountryName, isAsianScript, toActorSlug as buildActorSlug } from "@/lib/stringUtils";
 import { toVietnameseTitleCase, getActorSynonyms } from "@/services/actor/actorAliasResolver";
 
 export interface MovieCastGalleryProps {
@@ -26,7 +26,7 @@ interface ProcessedCastItem {
 }
 
 function toActorSlug(name: string): string {
-  const norm = normalizeForMatch(name).replace(/\s+/g, "-");
+  const norm = buildActorSlug(name);
   return norm ? encodeURIComponent(norm) : "";
 }
 

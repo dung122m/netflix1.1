@@ -34,15 +34,8 @@ import {
   extractMovieModifiedTime,
   pruneMovieForClient,
   } from "@/lib/movieMedia";
-import { slugify } from "@/lib/stringUtils";
+import { slugify, getActorInitials } from "@/lib/stringUtils";
 import { enrichMovieListPosters } from "@/services/movies/posterEnrichment";
-
-function getActorInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "A";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
 
 // ==========================================
 // METADATA
@@ -694,7 +687,7 @@ async function BrowseResultsContent({ params }: { params: BrowseSearchParams }) 
                   </div>
                 ) : (
                   <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-zinc-800 to-zinc-900 flex items-center justify-center flex-none shadow-lg text-sm sm:text-base font-bold text-zinc-200">
-                    {getActorInitials(detectedActor.name)}
+                    {getActorInitials(detectedActor.name) || "A"}
                   </div>
                 )}
                 <div className="min-w-0 space-y-1">

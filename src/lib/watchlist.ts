@@ -1,8 +1,10 @@
+import { getCurrentAuthUserSync } from "./authSessionState";
 import {
-  getCurrentAuthUserSync,
-  getSyncedAuthInstance,
-  getOrLoadAuthInstance,
-} from "./authSessionState";
+  getCachedAuthUid,
+  readOwnerMetaJson,
+  writeOwnerMetaJson,
+  resolveAuthenticatedUserWithReady,
+} from "./localOwnerAuth";
 
 export type WatchlistSyncHandler = {
   saveItem: (uid: string, item: WatchlistItem) => Promise<boolean> | boolean | void;
@@ -42,7 +44,6 @@ export interface WatchlistItem {
 
 const STORAGE_KEY = "nanaflix_watchlist_v1";
 const OWNER_META_KEY = "nanaflix_watchlist_owner_v1";
-const CACHED_AUTH_USER_KEY = "nanaflix_cached_auth_user";
 
 interface WatchlistOwnerMeta {
   uid: string | null;
@@ -50,39 +51,12 @@ interface WatchlistOwnerMeta {
   pendingSlugs?: string[];
 }
 
-function getCachedAuthUid(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(CACHED_AUTH_USER_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { uid?: unknown };
-    return typeof parsed?.uid === "string" && parsed.uid ? parsed.uid : null;
-  } catch {
-    return null;
-  }
-}
-
 function readOwnerMeta(): WatchlistOwnerMeta | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(OWNER_META_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as WatchlistOwnerMeta;
-    return parsed && typeof parsed === "object" ? parsed : null;
-  } catch {
-    return null;
-  }
+  return readOwnerMetaJson<WatchlistOwnerMeta>(OWNER_META_KEY);
 }
 
 function writeOwnerMeta(meta: WatchlistOwnerMeta | null): void {
-  if (typeof window === "undefined") return;
-  try {
-    if (!meta) {
-      localStorage.removeItem(OWNER_META_KEY);
-      return;
-    }
-    localStorage.setItem(OWNER_META_KEY, JSON.stringify(meta));
-  } catch {}
+  writeOwnerMetaJson(OWNER_META_KEY, meta);
 }
 
 function markOwnerMutation(slug: string, action: "add" | "remove" | "confirmed"): void {
@@ -265,18 +239,7 @@ function getCurrentAuthUser(): { uid: string } | null {
 }
 
 async function resolveAuthenticatedUser(): Promise<{ uid: string } | null> {
-  const syncUser = getCurrentAuthUser();
-  if (syncUser) return syncUser;
-  if (customAuthUserProvider) return null;
-  if (!getCachedAuthUid()) return null;
-  const authInst = getSyncedAuthInstance() || (await getOrLoadAuthInstance());
-  if (authInst && typeof authInst.authStateReady === "function") {
-    await Promise.race([
-      authInst.authStateReady(),
-      new Promise((resolve) => setTimeout(resolve, 2500)),
-    ]).catch(() => {});
-  }
-  return authInst?.currentUser || getCurrentAuthUserSync();
+  return resolveAuthenticatedUserWithReady(getCurrentAuthUser, Boolean(customAuthUserProvider));
 }
 
 let mutationSeq = 0;

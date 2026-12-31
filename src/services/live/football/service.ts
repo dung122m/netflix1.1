@@ -15,6 +15,7 @@ import { LiveMatchScore } from "./types";
 import { footballScoreService } from "./footballScoreService";
 import { matchFixtureToScore } from "./matcher";
 import { resolveCanonicalTournament } from "./canonicalLeagues";
+import { normalizeText } from "./teamNameValidator";
 import {
   NATIONAL_TEAM_CANONICAL_MAP,
   NATIONAL_TEAM_CANONICAL_KEYS,
@@ -361,16 +362,6 @@ export function isMatchInLiveWindow(
     return now < timestamp && timestamp <= now + windowMs;
   }
   return false;
-}
-
-function normalizeText(str: string): string {
-  return (str || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^\w\s]/gi, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 // ============================================================

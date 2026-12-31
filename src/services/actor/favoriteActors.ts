@@ -5,11 +5,13 @@
  * - Custom Event "favorite-actors-updated" đồng bộ real-time giữa các tab & components
  */
 
+import { getCurrentAuthUserSync } from "@/lib/authSessionState";
 import {
-  getCurrentAuthUserSync,
-  getSyncedAuthInstance,
-  getOrLoadAuthInstance,
-} from "@/lib/authSessionState";
+  getCachedAuthUid,
+  readOwnerMetaJson,
+  writeOwnerMetaJson,
+  resolveAuthenticatedUserWithReady,
+} from "@/lib/localOwnerAuth";
 
 export interface FavoriteActorItem {
   id: string | number;
@@ -48,50 +50,25 @@ function getCurrentAuthUser(): { uid: string } | null {
 
 const STORAGE_KEY = "nanaflix_favorite_actors_v1";
 const OWNER_META_KEY = "nanaflix_favorite_actors_owner_v1";
-const CACHED_AUTH_USER_KEY = "nanaflix_cached_auth_user";
 
 interface FavoriteActorsOwnerMeta {
   uid: string;
   pendingKeys: string[];
 }
 
-function getCachedAuthUid(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(CACHED_AUTH_USER_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { uid?: unknown };
-    return typeof parsed?.uid === "string" && parsed.uid ? parsed.uid : null;
-  } catch {
-    return null;
-  }
-}
-
 function readOwnerMeta(): FavoriteActorsOwnerMeta | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(OWNER_META_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<FavoriteActorsOwnerMeta>;
-    if (typeof parsed?.uid === "string" && Array.isArray(parsed.pendingKeys)) {
-      return {
-        uid: parsed.uid,
-        pendingKeys: parsed.pendingKeys.filter((k): k is string => typeof k === "string" && k.length > 0),
-      };
-    }
-  } catch {}
+  const parsed = readOwnerMetaJson<Partial<FavoriteActorsOwnerMeta>>(OWNER_META_KEY);
+  if (typeof parsed?.uid === "string" && Array.isArray(parsed.pendingKeys)) {
+    return {
+      uid: parsed.uid,
+      pendingKeys: parsed.pendingKeys.filter((k): k is string => typeof k === "string" && k.length > 0),
+    };
+  }
   return null;
 }
 
 function writeOwnerMeta(meta: FavoriteActorsOwnerMeta | null): void {
-  if (typeof window === "undefined") return;
-  try {
-    if (!meta) {
-      localStorage.removeItem(OWNER_META_KEY);
-    } else {
-      localStorage.setItem(OWNER_META_KEY, JSON.stringify(meta));
-    }
-  } catch {}
+  writeOwnerMetaJson(OWNER_META_KEY, meta);
 }
 
 function markActorPendingForSession(key: string, explicitUid?: string | null): void {
@@ -144,18 +121,7 @@ export function getGuestOwnedFavoriteActors(): FavoriteActorItem[] {
 }
 
 async function resolveAuthenticatedUser(): Promise<{ uid: string } | null> {
-  const syncUser = getCurrentAuthUser();
-  if (syncUser) return syncUser;
-  if (customAuthUserProvider) return null;
-  if (!getCachedAuthUid()) return null;
-  const authInst = getSyncedAuthInstance() || (await getOrLoadAuthInstance());
-  if (authInst && typeof authInst.authStateReady === "function") {
-    await Promise.race([
-      authInst.authStateReady(),
-      new Promise((resolve) => setTimeout(resolve, 2500)),
-    ]).catch(() => {});
-  }
-  return authInst?.currentUser || getCurrentAuthUserSync();
+  return resolveAuthenticatedUserWithReady(getCurrentAuthUser, Boolean(customAuthUserProvider));
 }
 
 let memoryFavoriteActors: FavoriteActorItem[] | null = null;
