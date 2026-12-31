@@ -58,8 +58,8 @@ export function MovieInfoHeaderAndToolbar({
   currentEpNum,
   totalEpNum,
   progressPercent: _progressPercent,
-  showtimes,
-  notify,
+  showtimes: _showtimes,
+  notify: _notify,
 }: MovieInfoHeaderAndToolbarProps) {
   const movieActionPayload = {
     slug: movieSlug,
@@ -89,18 +89,18 @@ export function MovieInfoHeaderAndToolbar({
           )}
       </div>
 
-      {/* THÔNG TIN PHIM TINH GỌN (TÁCH HÀNG BADGE & HÀNG TEXT ĐỂ KHÔNG RỚT DẤU · TRÊN MOBILE) */}
+      {/* THÔNG TIN PHIM TINH GỌN (ĐỒNG BỘ CHIỀU CAO BADGE & TÁCH HÀNG TEXT) */}
       <div className="space-y-2 text-xs text-zinc-300 font-medium">
         <div className="flex flex-wrap items-center gap-1.5">
           <ActiveEpisodeBadge
             initialEpisodeName={activeEpisodeName}
             isTrailerOnly={isTrailerOnly}
           />
-          <span className="rounded bg-white/[0.12] px-2 py-0.5 text-[11px] font-bold text-white uppercase tracking-wider">
+          <span className="inline-flex items-center h-[22px] rounded bg-white/[0.12] px-2 text-[11px] font-bold text-white uppercase tracking-wider">
             {quality || "HD"}
           </span>
           {tmdbScore && tmdbScore > 0 ? (
-            <span className="inline-flex items-center gap-1 rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-zinc-200 font-sans tabular-nums">
+            <span className="inline-flex items-center h-[22px] gap-1 rounded bg-white/[0.06] px-2 text-[11px] font-semibold text-zinc-200 font-sans tabular-nums">
               <span className="text-[10px] font-bold tracking-tight text-zinc-400">TMDB</span>
               <span>{tmdbScore.toFixed(1)}</span>
               {tmdbVotesText && (
@@ -109,7 +109,7 @@ export function MovieInfoHeaderAndToolbar({
             </span>
           ) : null}
           {imdbScore && imdbScore > 0 ? (
-            <span className="inline-flex items-center gap-1 rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-zinc-200 font-sans tabular-nums">
+            <span className="inline-flex items-center h-[22px] gap-1 rounded bg-white/[0.06] px-2 text-[11px] font-semibold text-zinc-200 font-sans tabular-nums">
               <span className="text-[10px] font-bold tracking-tight text-zinc-400">IMDb</span>
               <span>{imdbScore.toFixed(1)}</span>
               {imdbVotesText && (
@@ -175,23 +175,6 @@ export function MovieInfoHeaderAndToolbar({
         </div>
       </div>
 
-      {/* LỊCH CHIẾU & THÔNG BÁO (CHỮ PHẲNG, ẨN LỊCH CHIẾU KHI PHIM ĐÃ TRỌN BỘ) */}
-      {((!isCompleted && showtimes) || notify) && (
-        <div className="mt-2.5 space-y-1 text-xs text-zinc-400">
-          {!isCompleted && showtimes && (
-            <p>
-              <span className="text-zinc-300 font-medium">Lịch phát sóng:</span>{" "}
-              {showtimes}
-            </p>
-          )}
-          {notify && (
-            <p>
-              <span className="text-zinc-300 font-medium">Thông báo:</span>{" "}
-              {notify}
-            </p>
-          )}
-        </div>
-      )}
     </div>
   );
 }
