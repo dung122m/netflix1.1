@@ -3,7 +3,21 @@
 import React from "react";
 import { Loader2, Upload, Check, Save } from "lucide-react";
 import { PRESET_AVATARS } from "@/lib/avatarHelper";
-import { GENRE_OPTIONS } from "./profileConstants";
+
+export const GENRE_OPTIONS = [
+  "Hành Động",
+  "Tình Cảm",
+  "Kinh Dị",
+  "Viễn Tưởng",
+  "Hoạt Hình / Anime",
+  "Hài Hước",
+  "Cổ Trang",
+  "Trinh Thám",
+  "Chiếu Rạp",
+  "Phim Bộ",
+  "TV Shows",
+  "Võ Thuật",
+];
 
 interface ProfileEditFormTabProps {
   onSubmit: (e: React.FormEvent) => void;

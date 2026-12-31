@@ -342,7 +342,7 @@ async function fetchAllScoreboards(): Promise<ScoreboardCache> {
   if (allEvents.length > 0 && process.env.NODE_ENV !== "test") {
     cacheService
       .set(SCOREBOARD_REDIS_KEY, cacheObj, Math.max(8, Math.ceil(ttl / 1000)))
-      .catch(() => {});
+      .catch(() => { });
   }
   return cacheObj;
 }
@@ -373,7 +373,7 @@ export const footballScoreService = {
       // 2. Cache đã quá hạn nhưng còn trong thời gian stale (stale-while-revalidate)
       if (memoryCache.staleUntil > now) {
         // Tái xác thực ngầm
-        footballScoreService.revalidateScoreboards().catch(() => {});
+        footballScoreService.revalidateScoreboards().catch(() => { });
         return {
           events: memoryCache.events,
           updatedAt: memoryCache.updatedAt,
@@ -394,7 +394,7 @@ export const footballScoreService = {
             cached: true,
           };
         }
-      } catch {}
+      } catch { }
     }
 
     // 3. Gom các request đồng thời bằng inFlightFetch
@@ -459,7 +459,7 @@ export const footballScoreService = {
     summaryInFlight.clear();
     try {
       cacheService.clearL1();
-    } catch {}
+    } catch { }
   },
 
   /**
@@ -529,7 +529,7 @@ export const footballScoreService = {
         });
         return { data: redisCached, cached: true };
       }
-    } catch {}
+    } catch { }
 
     // 3. In-flight deduplication để tránh gọi nhiều lần cho cùng 1 trận
     if (summaryInFlight.has(cacheKey)) {
@@ -583,7 +583,7 @@ export const footballScoreService = {
               data: finalData,
               expireAt: Date.now() + ttl,
             });
-            cacheService.set(redisSummaryKey, finalData, redisTtlSeconds).catch(() => {});
+            cacheService.set(redisSummaryKey, finalData, redisTtlSeconds).catch(() => { });
 
             return finalData;
           } catch {
@@ -867,17 +867,17 @@ export function parseRawSummary(
         const jerseyImageUrl =
           Array.isArray(p.athlete?.jerseyImages)
             ? p.athlete.jerseyImages.find((j: any) => j.rel?.includes("dark") || j.rel?.includes("default"))?.href ||
-              p.athlete.jerseyImages[0]?.href
+            p.athlete.jerseyImages[0]?.href
             : undefined;
 
         const stats: PlayerMatchStat[] | undefined = Array.isArray(p.stats)
           ? p.stats
-              .filter((s: any) => s && (s.value !== undefined || s.displayValue !== undefined))
-              .map((s: any) => ({
-                name: String(s.name || ""),
-                displayName: String(s.displayName || s.shortDisplayName || s.name || ""),
-                value: s.displayValue !== undefined ? s.displayValue : s.value,
-              }))
+            .filter((s: any) => s && (s.value !== undefined || s.displayValue !== undefined))
+            .map((s: any) => ({
+              name: String(s.name || ""),
+              displayName: String(s.displayName || s.shortDisplayName || s.name || ""),
+              value: s.displayValue !== undefined ? s.displayValue : s.value,
+            }))
           : undefined;
 
         const isScheduled = statusParsed.status === "scheduled";
@@ -1028,11 +1028,11 @@ export function parseRawSummary(
       shootout = raw.shootout.map((st: any) => {
         const shots: MatchShootoutShot[] = Array.isArray(st.shots)
           ? st.shots.map((sh: any) => ({
-              id: String(sh.id || `${sh.shotNumber}-${sh.playerId || Math.random().toString(36).slice(2, 6)}`),
-              shotNumber: typeof sh.shotNumber === "number" ? sh.shotNumber : 1,
-              playerName: String(sh.player || "Cầu thủ"),
-              didScore: Boolean(sh.didScore),
-            }))
+            id: String(sh.id || `${sh.shotNumber}-${sh.playerId || Math.random().toString(36).slice(2, 6)}`),
+            shotNumber: typeof sh.shotNumber === "number" ? sh.shotNumber : 1,
+            playerName: String(sh.player || "Cầu thủ"),
+            didScore: Boolean(sh.didScore),
+          }))
           : [];
         const score = shots.filter((s) => s.didScore).length;
         return {

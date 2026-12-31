@@ -31,17 +31,13 @@ import {
   removeUploadedAvatarFromHistory,
 } from "@/lib/avatarHelper";
 import { useUserMovieComments } from "@/hooks/useUserMovieComments";
-import {
-  GENRE_OPTIONS,
-  ProfileTab,
-} from "./profileConstants";
 import { uploadUserAvatarFile } from "./avatarUploadHelper";
 import { ProfileHeroCard } from "./ProfileHeroCard";
-import { ProfileEditFormTab } from "./ProfileEditFormTab";
+import { ProfileEditFormTab, GENRE_OPTIONS } from "./ProfileEditFormTab";
 import { ProfilePlayerSettingsTab } from "./ProfilePlayerSettingsTab";
 
+export type ProfileTab = "profile" | "player_settings";
 export { GENRE_OPTIONS };
-export type { ProfileTab };
 
 export function ProfileClient() {
   const { user, cachedUser, loading } = useAuth();
