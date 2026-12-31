@@ -35,7 +35,7 @@ export function LiveTvClient({
   const channelGridTopRef = useRef<HTMLDivElement>(null);
   const userPausedRef = useRef<boolean>(false);
   const actionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const activeTvChannelRef = useRef<HTMLButtonElement | null>(null);
+  const activeTvChannelRef = useRef<HTMLDivElement | null>(null);
   const drawerListRef = useRef<HTMLDivElement | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
@@ -122,6 +122,9 @@ export function LiveTvClient({
     setOnlyFhd,
     viewMode,
     setViewMode,
+    pinnedChannelIdSet,
+    pinnedChannels,
+    togglePinChannel,
     popularChannels,
     filteredChannels,
     totalPages,
@@ -403,6 +406,8 @@ export function LiveTvClient({
       onSelectChannel={(ch) => handleSelectChannel(ch, false)}
       drawerListRef={drawerListRef}
       activeChannelRef={activeTvChannelRef}
+      pinnedChannelIdSet={pinnedChannelIdSet}
+      onTogglePinChannel={togglePinChannel}
     />
   );
 
@@ -468,6 +473,9 @@ export function LiveTvClient({
             onToggleOnlyFhd={() => setOnlyFhd((prev) => !prev)}
             isPlaying={isPlaying}
             onSelectChannel={(ch) => handleSelectChannel(ch, true)}
+            pinnedCount={pinnedChannels.length}
+            pinnedChannelIdSet={pinnedChannelIdSet}
+            onTogglePinChannel={togglePinChannel}
           />
         </div>
       ) : null}
@@ -495,6 +503,9 @@ export function LiveTvClient({
         onPageChange={handlePageChange}
         onResetFilters={handleResetFilters}
         channelGridTopRef={channelGridTopRef}
+        pinnedCount={pinnedChannels.length}
+        pinnedChannelIdSet={pinnedChannelIdSet}
+        onTogglePinChannel={togglePinChannel}
       />
 
       <style>{`

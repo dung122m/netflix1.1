@@ -5,6 +5,8 @@ import { useSearchParams } from "next/navigation";
 import type { TvChannel } from "@/services/live/tv/service";
 
 export const TV_CHANNELS_PER_PAGE = 24;
+export const PINNED_CHANNELS_STORAGE_KEY = "nanaflix_pinned_tv_channels_v1";
+export const PINNED_CATEGORY_ID = "pinned";
 
 export interface UseLiveTvFiltersOptions {
   channels: TvChannel[];
@@ -86,6 +88,52 @@ export function useLiveTvFilters({
   const [onlyFhd, setOnlyFhd] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pinnedChannelIds, setPinnedChannelIds] = useState<string[]>([]);
+
+  // Restore pinned channel IDs after mount (SSR-safe)
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(PINNED_CHANNELS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setPinnedChannelIds(
+            parsed.filter((id): id is string => typeof id === "string" && id.trim().length > 0),
+          );
+        }
+      }
+    } catch {}
+  }, []);
+
+  const pinnedChannelIdSet = useMemo(
+    () => new Set(pinnedChannelIds),
+    [pinnedChannelIds],
+  );
+
+  const pinnedChannels = useMemo(() => {
+    if (pinnedChannelIds.length === 0) return [];
+    const byId = new Map(channels.map((c) => [c.id, c]));
+    return pinnedChannelIds
+      .map((id) => byId.get(id))
+      .filter((ch): ch is TvChannel => Boolean(ch));
+  }, [channels, pinnedChannelIds]);
+
+  const togglePinChannel = useCallback((channelId: string) => {
+    if (!channelId) return;
+    setPinnedChannelIds((prev) => {
+      const exists = prev.includes(channelId);
+      const next = exists
+        ? prev.filter((id) => id !== channelId)
+        : [channelId, ...prev];
+      try {
+        localStorage.setItem(PINNED_CHANNELS_STORAGE_KEY, JSON.stringify(next));
+      } catch {}
+      if (exists && next.length === 0) {
+        setSelectedCategory((cat) => (cat === PINNED_CATEGORY_ID ? "all" : cat));
+      }
+      return next;
+    });
+  }, []);
 
   // Dải kênh phổ biến xem nhiều nhất (Quick Access Bar)
   const popularChannels = useMemo(() => {
@@ -142,10 +190,12 @@ export function useLiveTvFilters({
     setCurrentPage(1);
   }, [selectedCategory, searchQuery, onlyFhd]);
 
-  // Lọc danh sách kênh
+  // Lọc danh sách kênh & luôn đưa kênh đã ghim lên đầu theo thứ tự ghim
   const filteredChannels = useMemo(() => {
-    return channels.filter((ch) => {
-      if (selectedCategory !== "all" && ch.category !== selectedCategory) {
+    const matching = channels.filter((ch) => {
+      if (selectedCategory === PINNED_CATEGORY_ID) {
+        if (!pinnedChannelIdSet.has(ch.id)) return false;
+      } else if (selectedCategory !== "all" && ch.category !== selectedCategory) {
         return false;
       }
       if (onlyFhd && !ch.quality.includes("FHD")) {
@@ -159,7 +209,16 @@ export function useLiveTvFilters({
       }
       return true;
     });
-  }, [channels, selectedCategory, searchQuery, onlyFhd]);
+
+    if (pinnedChannelIds.length === 0) return matching;
+
+    const pinRank = new Map(pinnedChannelIds.map((id, idx) => [id, idx]));
+    return [...matching].sort((a, b) => {
+      const rankA = pinRank.has(a.id) ? pinRank.get(a.id)! : Infinity;
+      const rankB = pinRank.has(b.id) ? pinRank.get(b.id)! : Infinity;
+      return rankA - rankB;
+    });
+  }, [channels, selectedCategory, searchQuery, onlyFhd, pinnedChannelIdSet, pinnedChannelIds]);
 
   const totalPages = Math.max(
     1,
@@ -272,6 +331,10 @@ export function useLiveTvFilters({
     setOnlyFhd,
     viewMode,
     setViewMode,
+    pinnedChannelIds,
+    pinnedChannelIdSet,
+    pinnedChannels,
+    togglePinChannel,
     popularChannels,
     filteredChannels,
     totalPages,

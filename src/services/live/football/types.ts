@@ -275,53 +275,6 @@ export interface NormalizedMatchSummary {
   updatedAt: string;
 }
 
-export interface StandingEntry {
-  rank: number;
-  team: {
-    id: string;
-    name: string;
-    displayName: string;
-    shortDisplayName?: string;
-    abbreviation?: string;
-    logo?: string;
-  };
-  gamesPlayed: number;
-  wins: number;
-  ties: number;
-  losses: number;
-  pointsFor: number;
-  pointsAgainst: number;
-  pointDifferential: number;
-  points: number;
-  note?: {
-    color?: string;
-    description?: string;
-    rank?: number;
-  };
-}
-
-export interface StandingGroup {
-  name: string;
-  entries: StandingEntry[];
-}
-
-export interface NormalizedLeagueStandings {
-  leagueSlug: string;
-  leagueName: string;
-  season: number;
-  groups: StandingGroup[];
-  updatedAt: string;
-}
-
-export interface StandingsApiResponse {
-  status: boolean;
-  data?: NormalizedLeagueStandings | null;
-  isCupOrNoStandings?: boolean;
-  message?: string;
-  error?: string;
-  cached?: boolean;
-}
-
 // ---------------------------------------------------------------------------
 // P4: Lịch thi đấu & Kết quả bóng đá (Fixtures & Results)
 // ---------------------------------------------------------------------------

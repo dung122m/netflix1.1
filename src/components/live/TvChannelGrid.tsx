@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ChevronLeft, ChevronRight, RotateCcw, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pin, RotateCcw, Search } from "lucide-react";
 import { TvChannel } from "@/services/live/tv/service";
 import { PlayingEqualizer } from "./PlayingEqualizer";
 import { TvChannelLogo, getPageNumbers, splitTvChannelTitle } from "./TvChannelLogo";
@@ -19,6 +19,8 @@ export interface TvChannelGridProps {
   onPageChange: (page: number) => void;
   hasActiveFilters: boolean;
   onResetFilters: () => void;
+  pinnedChannelIdSet: Set<string>;
+  onTogglePinChannel: (channelId: string) => void;
 }
 
 export function TvChannelGrid({
@@ -33,6 +35,8 @@ export function TvChannelGrid({
   onPageChange,
   hasActiveFilters,
   onResetFilters,
+  pinnedChannelIdSet,
+  onTogglePinChannel,
 }: TvChannelGridProps) {
   if (displayedChannels.length === 0) {
     return (
@@ -63,6 +67,7 @@ export function TvChannelGrid({
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5 sm:gap-3.5">
           {displayedChannels.map((ch) => {
             const isSelected = selectedTvChannel?.id === ch.id;
+            const isPinned = pinnedChannelIdSet.has(ch.id);
             const { main, sub } = splitTvChannelTitle(ch.name);
             return (
               <div
@@ -83,9 +88,22 @@ export function TvChannelGrid({
               >
                 {/* HUY HIỆU GÓC TRÊN */}
                 <div className="w-full flex items-center justify-between gap-1 mb-1 sm:mb-2">
-                  <span className="text-[9px] sm:text-[10px] font-bold text-zinc-400 truncate max-w-[55px] sm:max-w-[80px]">
-                    {ch.category.replace("Kênh ", "")}
-                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTogglePinChannel(ch.id);
+                    }}
+                    aria-label={isPinned ? `Bỏ ghim ${ch.name}` : `Ghim ${ch.name}`}
+                    aria-pressed={isPinned}
+                    className={`p-1 -m-1 rounded-md transition-colors cursor-pointer shrink-0 ${
+                      isPinned
+                        ? "text-netflix-red hover:text-rose-400"
+                        : "text-zinc-500 hover:text-white opacity-70 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                    }`}
+                  >
+                    <Pin className={`w-3.5 h-3.5 ${isPinned ? "fill-current" : ""}`} />
+                  </button>
                   <div className="flex items-center gap-1 flex-shrink-0">
                     {isSelected && isPlaying && <PlayingEqualizer />}
                     <span
@@ -127,6 +145,7 @@ export function TvChannelGrid({
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-2.5">
           {displayedChannels.map((ch) => {
             const isSelected = selectedTvChannel?.id === ch.id;
+            const isPinned = pinnedChannelIdSet.has(ch.id);
             const { main, sub } = splitTvChannelTitle(ch.name);
             return (
               <div
@@ -165,15 +184,33 @@ export function TvChannelGrid({
                   </div>
                 </div>
 
-                <span
-                  className={`text-[8.5px] sm:text-[9.5px] px-1.5 sm:px-2 py-0.5 rounded font-black uppercase flex-shrink-0 ${
-                    ch.quality.includes("FHD")
-                      ? "bg-emerald-500/15 text-emerald-400"
-                      : "bg-sky-500/15 text-sky-400"
-                  }`}
-                >
-                  {ch.quality.replace(" 1080p", "").replace(" 720p", "")}
-                </span>
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTogglePinChannel(ch.id);
+                    }}
+                    aria-label={isPinned ? `Bỏ ghim ${ch.name}` : `Ghim ${ch.name}`}
+                    aria-pressed={isPinned}
+                    className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                      isPinned
+                        ? "text-netflix-red hover:text-rose-400"
+                        : "text-zinc-500 hover:text-white opacity-70 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                    }`}
+                  >
+                    <Pin className={`w-3.5 h-3.5 ${isPinned ? "fill-current" : ""}`} />
+                  </button>
+                  <span
+                    className={`text-[8.5px] sm:text-[9.5px] px-1.5 sm:px-2 py-0.5 rounded font-black uppercase ${
+                      ch.quality.includes("FHD")
+                        ? "bg-emerald-500/15 text-emerald-400"
+                        : "bg-sky-500/15 text-sky-400"
+                    }`}
+                  >
+                    {ch.quality.replace(" 1080p", "").replace(" 720p", "")}
+                  </span>
+                </div>
               </div>
             );
           })}

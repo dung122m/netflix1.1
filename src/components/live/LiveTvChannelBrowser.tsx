@@ -10,12 +10,14 @@ import {
   LayoutGrid,
   List,
   Zap,
+  Pin,
 } from "lucide-react";
 import type { TvChannel } from "@/services/live/tv/service";
 import { PlayingEqualizer } from "./PlayingEqualizer";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { TvChannelLogo } from "./TvChannelLogo";
 import { TvChannelGrid } from "./TvChannelGrid";
+import { PINNED_CATEGORY_ID } from "./hooks/useLiveTvFilters";
 
 export interface LiveTvChannelBrowserProps {
   channels: TvChannel[];
@@ -40,6 +42,9 @@ export interface LiveTvChannelBrowserProps {
   onPageChange: (page: number) => void;
   onResetFilters: () => void;
   channelGridTopRef: RefObject<HTMLDivElement | null>;
+  pinnedCount: number;
+  pinnedChannelIdSet: Set<string>;
+  onTogglePinChannel: (channelId: string) => void;
 }
 
 /**
@@ -69,6 +74,9 @@ export function LiveTvChannelBrowser({
   onPageChange,
   onResetFilters,
   channelGridTopRef,
+  pinnedCount,
+  pinnedChannelIdSet,
+  onTogglePinChannel,
 }: LiveTvChannelBrowserProps) {
   const categoryScrollRef = useRef<HTMLDivElement>(null);
   const popularScrollRef = useRef<HTMLDivElement>(null);
@@ -272,6 +280,30 @@ export function LiveTvChannelBrowser({
                 </span>
               </button>
 
+              {pinnedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onSelectCategory(PINNED_CATEGORY_ID)}
+                  className={`px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${
+                    selectedCategory === PINNED_CATEGORY_ID
+                      ? "bg-white text-zinc-950 font-semibold"
+                      : "bg-zinc-900/90 text-zinc-300 hover:text-white font-medium"
+                  }`}
+                >
+                  <Pin className="w-3.5 h-3.5 fill-current shrink-0" />
+                  <span>Đã ghim</span>
+                  <span
+                    className={`text-[10px] font-sans tabular-nums ${
+                      selectedCategory === PINNED_CATEGORY_ID
+                        ? "text-zinc-600 font-semibold"
+                        : "text-zinc-500"
+                    }`}
+                  >
+                    {pinnedCount}
+                  </span>
+                </button>
+              )}
+
               {categories.map((cat) => {
                 const count = channels.filter((c) => c.category === cat).length;
                 const isSelected = selectedCategory === cat;
@@ -369,6 +401,32 @@ export function LiveTvChannelBrowser({
                 </span>
               </button>
 
+              {pinnedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onSelectCategory(PINNED_CATEGORY_ID)}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-colors text-left cursor-pointer ${
+                    selectedCategory === PINNED_CATEGORY_ID
+                      ? "bg-white text-zinc-950 font-semibold"
+                      : "text-zinc-300 hover:bg-white/5 hover:text-white font-medium"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <Pin className="w-3.5 h-3.5 fill-current shrink-0" />
+                    <span>Đã ghim</span>
+                  </div>
+                  <span
+                    className={`text-[11px] font-sans tabular-nums ${
+                      selectedCategory === PINNED_CATEGORY_ID
+                        ? "text-zinc-600 font-semibold"
+                        : "text-zinc-500"
+                    }`}
+                  >
+                    {pinnedCount}
+                  </span>
+                </button>
+              )}
+
               {categories.map((cat) => {
                 const count = channels.filter((c) => c.category === cat).length;
                 const isSelected = selectedCategory === cat;
@@ -413,7 +471,9 @@ export function LiveTvChannelBrowser({
                   <span>
                     {selectedCategory === "all"
                       ? "Tất cả kênh truyền hình"
-                      : selectedCategory}
+                      : selectedCategory === PINNED_CATEGORY_ID
+                        ? "Kênh đã ghim"
+                        : selectedCategory}
                   </span>
                 </h2>
                 <span className="text-xs text-zinc-400 font-sans tabular-nums">
@@ -492,6 +552,8 @@ export function LiveTvChannelBrowser({
               onPageChange={onPageChange}
               hasActiveFilters={hasActiveFilters}
               onResetFilters={onResetFilters}
+              pinnedChannelIdSet={pinnedChannelIdSet}
+              onTogglePinChannel={onTogglePinChannel}
             />
           </div>
         </div>

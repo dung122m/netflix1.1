@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { Search, X } from "lucide-react";
+import { Pin, Search, X } from "lucide-react";
 import type { TvChannel } from "@/services/live/tv/service";
 import { PlayingEqualizer } from "./PlayingEqualizer";
 import { TvChannelLogo, splitTvChannelTitle } from "./TvChannelLogo";
 import { ScrollablePillsRow } from "@/components/ui/ScrollablePillsRow";
+import { PINNED_CATEGORY_ID } from "./hooks/useLiveTvFilters";
 
 export interface LiveTvSidePanelProps {
   channels: TvChannel[];
@@ -20,6 +21,9 @@ export interface LiveTvSidePanelProps {
   onToggleOnlyFhd: () => void;
   isPlaying: boolean;
   onSelectChannel: (channel: TvChannel) => void;
+  pinnedCount: number;
+  pinnedChannelIdSet: Set<string>;
+  onTogglePinChannel: (channelId: string) => void;
 }
 
 /**
@@ -40,9 +44,12 @@ export function LiveTvSidePanel({
   onToggleOnlyFhd,
   isPlaying,
   onSelectChannel,
+  pinnedCount,
+  pinnedChannelIdSet,
+  onTogglePinChannel,
 }: LiveTvSidePanelProps) {
   const listRef = useRef<HTMLDivElement | null>(null);
-  const activeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const activeBtnRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const container = listRef.current;
@@ -139,6 +146,20 @@ export function LiveTvSidePanel({
           >
             Tất cả ({channels.length})
           </button>
+          {pinnedCount > 0 && (
+            <button
+              type="button"
+              onClick={() => onSelectCategory(PINNED_CATEGORY_ID)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 ${
+                selectedCategory === PINNED_CATEGORY_ID
+                  ? "bg-white text-zinc-950 font-semibold"
+                  : "bg-white/[0.05] text-zinc-300 hover:bg-white/[0.1] hover:text-white font-medium"
+              }`}
+            >
+              <Pin className="w-3 h-3 fill-current" />
+              <span>Đã ghim ({pinnedCount})</span>
+            </button>
+          )}
           {categories.map((cat) => {
             const isSelected = selectedCategory === cat;
             return (
@@ -170,48 +191,66 @@ export function LiveTvSidePanel({
           ) : (
             filteredChannels.map((channel) => {
               const active = selectedTvChannel?.id === channel.id;
+              const isPinned = pinnedChannelIdSet.has(channel.id);
               const { main, sub } = splitTvChannelTitle(channel.name);
               const shortQuality = channel.quality
                 .replace(" 1080p", "")
                 .replace(" 720p", "");
 
               return (
-                <button
+                <div
                   key={channel.id}
                   ref={active ? activeBtnRef : undefined}
-                  type="button"
-                  onClick={() => onSelectChannel(channel)}
-                  className={`w-full flex items-center gap-2.5 rounded-xl p-2 text-left transition-colors cursor-pointer min-w-0 ${
+                  className={`group flex items-center gap-1 rounded-xl pr-1.5 transition-colors min-w-0 ${
                     active
                       ? "bg-white/[0.11] text-white ring-1 ring-inset ring-white/20"
                       : "bg-white/[0.03] hover:bg-white/[0.08] text-zinc-200"
                   }`}
                 >
-                  <span className="flex h-8 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-900 p-1">
-                    <TvChannelLogo
-                      logo={channel.logo}
-                      name={channel.name}
-                      size="sm"
-                    />
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onSelectChannel(channel)}
+                    className="flex-1 flex items-center gap-2.5 p-2 text-left cursor-pointer min-w-0"
+                  >
+                    <span className="flex h-8 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-900 p-1">
+                      <TvChannelLogo
+                        logo={channel.logo}
+                        name={channel.name}
+                        size="sm"
+                      />
+                    </span>
 
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-1.5 min-w-0">
-                      <span className="truncate text-xs font-semibold text-white leading-[1.35]">
-                        {main}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-1.5 min-w-0">
+                        <span className="truncate text-xs font-semibold text-white leading-[1.35]">
+                          {main}
+                        </span>
+                        {active && isPlaying && <PlayingEqualizer />}
                       </span>
-                      {active && isPlaying && <PlayingEqualizer />}
+                      <span className="flex items-center justify-between gap-1.5 mt-0.5 min-w-0">
+                        <span className="truncate text-[11px] text-zinc-400 leading-[1.35]">
+                          {sub || channel.category.replace("Kênh ", "")}
+                        </span>
+                        <span className="text-[10px] font-semibold text-zinc-400 uppercase shrink-0">
+                          {shortQuality}
+                        </span>
+                      </span>
                     </span>
-                    <span className="flex items-center justify-between gap-1.5 mt-0.5 min-w-0">
-                      <span className="truncate text-[11px] text-zinc-400 leading-[1.35]">
-                        {sub || channel.category.replace("Kênh ", "")}
-                      </span>
-                      <span className="text-[10px] font-semibold text-zinc-400 uppercase shrink-0">
-                        {shortQuality}
-                      </span>
-                    </span>
-                  </span>
-                </button>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onTogglePinChannel(channel.id)}
+                    aria-label={isPinned ? `Bỏ ghim ${channel.name}` : `Ghim ${channel.name}`}
+                    aria-pressed={isPinned}
+                    className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${
+                      isPinned
+                        ? "text-netflix-red hover:text-rose-400"
+                        : "text-zinc-500 hover:text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                    }`}
+                  >
+                    <Pin className={`w-3.5 h-3.5 ${isPinned ? "fill-current" : ""}`} />
+                  </button>
+                </div>
               );
             })
           )}

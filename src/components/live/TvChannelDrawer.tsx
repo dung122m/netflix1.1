@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Search, X } from "lucide-react";
+import { Pin, Search, X } from "lucide-react";
 import { TvChannel } from "@/services/live/tv/service";
 import { PlayingEqualizer } from "./PlayingEqualizer";
 import { TvChannelLogo } from "./TvChannelLogo";
@@ -16,7 +16,9 @@ export interface TvChannelDrawerProps {
   onSearchChange: (query: string) => void;
   onSelectChannel: (channel: TvChannel, autoPlay?: boolean) => void;
   drawerListRef?: React.RefObject<HTMLDivElement | null>;
-  activeChannelRef?: React.RefObject<HTMLButtonElement | null>;
+  activeChannelRef?: React.RefObject<HTMLDivElement | null>;
+  pinnedChannelIdSet: Set<string>;
+  onTogglePinChannel: (channelId: string) => void;
 }
 
 export function TvChannelDrawer({
@@ -30,6 +32,8 @@ export function TvChannelDrawer({
   onSelectChannel,
   drawerListRef,
   activeChannelRef,
+  pinnedChannelIdSet,
+  onTogglePinChannel,
 }: TvChannelDrawerProps) {
   if (!selectedChannel) return null;
 
@@ -126,42 +130,63 @@ export function TvChannelDrawer({
           ) : (
             channels.map((channel) => {
               const active = selectedChannel.id === channel.id;
+              const isPinned = pinnedChannelIdSet.has(channel.id);
               return (
-                <button
+                <div
                   key={channel.id}
                   ref={active ? activeChannelRef : undefined}
-                  type="button"
-                  onClick={() => onSelectChannel(channel, false)}
-                  className={`flex w-full items-center gap-3 rounded-2xl p-2.5 sm:p-2 text-left transition min-h-[56px] active:scale-[0.98] cursor-pointer touch-manipulation ${
+                  className={`flex w-full items-center gap-1 rounded-2xl pr-2 transition min-h-[56px] ${
                     active
                       ? "bg-netflix-red/20 text-white ring-1 ring-inset ring-netflix-red/40 shadow-md shadow-black/50"
-                      : "bg-white/[0.04] text-zinc-200 hover:bg-white/[0.1] active:bg-white/[0.15]"
+                      : "bg-white/[0.04] text-zinc-200 hover:bg-white/[0.1]"
                   }`}
                 >
-                  <span className="flex h-11 w-14 sm:h-10 sm:w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-zinc-900/90 p-1 shadow-inner">
-                    <TvChannelLogo
-                      logo={channel.logo}
-                      name={channel.name}
-                      size="sm"
-                    />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-1">
-                      <span className="truncate text-xs sm:text-xs font-bold">
-                        {channel.name}
-                      </span>
-                      {active && <PlayingEqualizer />}
+                  <button
+                    type="button"
+                    onClick={() => onSelectChannel(channel, false)}
+                    className="flex flex-1 items-center gap-3 p-2.5 sm:p-2 text-left active:scale-[0.98] cursor-pointer touch-manipulation min-w-0"
+                  >
+                    <span className="flex h-11 w-14 sm:h-10 sm:w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-zinc-900/90 p-1 shadow-inner">
+                      <TvChannelLogo
+                        logo={channel.logo}
+                        name={channel.name}
+                        size="sm"
+                      />
                     </span>
-                    <span className="flex items-center gap-1.5 mt-0.5">
-                      <span className="truncate text-[11px] sm:text-[10px] text-zinc-400">
-                        {channel.category}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-1">
+                        <span className="truncate text-xs sm:text-xs font-bold">
+                          {channel.name}
+                        </span>
+                        {active && <PlayingEqualizer />}
                       </span>
-                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-white/10 text-emerald-400 font-bold uppercase">
-                        {channel.quality}
+                      <span className="flex items-center gap-1.5 mt-0.5">
+                        <span className="truncate text-[11px] sm:text-[10px] text-zinc-400">
+                          {channel.category}
+                        </span>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-white/10 text-emerald-400 font-bold uppercase">
+                          {channel.quality}
+                        </span>
                       </span>
                     </span>
-                  </span>
-                </button>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTogglePinChannel(channel.id);
+                    }}
+                    aria-label={isPinned ? `Bỏ ghim ${channel.name}` : `Ghim ${channel.name}`}
+                    aria-pressed={isPinned}
+                    className={`p-2 rounded-xl transition-colors cursor-pointer shrink-0 ${
+                      isPinned
+                        ? "text-netflix-red hover:text-rose-400"
+                        : "text-zinc-500 hover:text-white"
+                    }`}
+                  >
+                    <Pin className={`w-4 h-4 ${isPinned ? "fill-current" : ""}`} />
+                  </button>
+                </div>
               );
             })
           )}

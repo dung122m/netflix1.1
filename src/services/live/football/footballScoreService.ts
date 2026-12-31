@@ -16,9 +16,6 @@ import {
   MatchLeadersGroup,
   MatchShootoutShot,
   MatchShootoutTeam,
-  NormalizedLeagueStandings,
-  StandingGroup,
-  StandingEntry,
   NormalizedLeagueFixtures,
   NormalizedFixtureItem,
   FixtureCompetitor,
@@ -62,22 +59,12 @@ const SUMMARY_TTL_LIVE_MS = 15 * 1000; // 15s cho trận đang diễn ra (đồn
 const SUMMARY_TTL_FINISHED_MS = 300 * 1000; // 5 phút cho trận đã kết thúc
 const SUMMARY_TTL_SCHEDULED_MS = 30 * 1000; // 30s cho trận sắp diễn ra
 
-// Cache cấu hình cho Bảng xếp hạng bóng đá (P3: Standings)
-const STANDINGS_CACHE_TTL_MS = 10 * 60 * 1000; // 10 phút cache TTL phía server
-const STANDINGS_REQUEST_TIMEOUT_MS = 5000; // 5s timeout khi fetch standings
-
 // Cache cấu hình cho Lịch thi đấu & Kết quả (P4: Fixtures & Results)
 const FIXTURES_CACHE_TTL_MS = 10 * 60 * 1000; // 10 phút cache TTL phía server
 const FIXTURES_REQUEST_TIMEOUT_MS = 5000; // 5s timeout khi fetch fixtures
 
 interface SummaryCacheEntry {
   data: NormalizedMatchSummary;
-  expireAt: number;
-}
-
-interface StandingsCacheEntry {
-  data: NormalizedLeagueStandings | null;
-  isCupOrNoStandings: boolean;
   expireAt: number;
 }
 
@@ -88,12 +75,6 @@ interface FixturesCacheEntry {
 
 const summaryMemoryCache = new Map<string, SummaryCacheEntry>();
 const summaryInFlight = new Map<string, Promise<NormalizedMatchSummary | null>>();
-
-const standingsMemoryCache = new Map<string, StandingsCacheEntry>();
-const standingsInFlight = new Map<
-  string,
-  Promise<{ data: NormalizedLeagueStandings | null; isCupOrNoStandings: boolean }>
->();
 
 const fixturesMemoryCache = new Map<string, FixturesCacheEntry>();
 const fixturesInFlight = new Map<string, Promise<NormalizedLeagueFixtures | null>>();
@@ -492,8 +473,6 @@ export const footballScoreService = {
     inFlightFetch = null;
     summaryMemoryCache.clear();
     summaryInFlight.clear();
-    standingsMemoryCache.clear();
-    standingsInFlight.clear();
     try {
       cacheService.clearL1();
     } catch {}
@@ -642,139 +621,6 @@ export const footballScoreService = {
     }
 
     return { data: result, cached: false };
-  },
-
-  /**
-   * Lấy bảng xếp hạng giải đấu (P3: Standings) theo leagueSlug và season
-   * Hỗ trợ bộ nhớ đệm server (10 phút), in-flight deduplication, xử lý giải cúp / giải không có vòng tròn
-   */
-  getStandings: async (
-    leagueSlug: string,
-    season?: number,
-  ): Promise<{
-    data: NormalizedLeagueStandings | null;
-    isCupOrNoStandings: boolean;
-    cached: boolean;
-  }> => {
-    const cleanLeague = (leagueSlug || "").trim();
-    if (!cleanLeague || !VERIFIED_SCOREBOARD_LEAGUES.includes(cleanLeague as LeagueSlug)) {
-      return { data: null, isCupOrNoStandings: false, cached: false };
-    }
-
-    const cleanSeason =
-      typeof season === "number" && !isNaN(season) && season >= 2000 && season <= 2100
-        ? season
-        : undefined;
-    const cacheKey = `${cleanLeague}:${cleanSeason || "current"}`;
-    const now = Date.now();
-
-    // 1. Kiểm tra bộ nhớ đệm
-    const cachedEntry = standingsMemoryCache.get(cacheKey);
-    if (cachedEntry && cachedEntry.expireAt > now) {
-      return {
-        data: cachedEntry.data,
-        isCupOrNoStandings: cachedEntry.isCupOrNoStandings,
-        cached: true,
-      };
-    }
-
-    // 1.5 Kiểm tra L2 Upstash Redis Cache (1 GET, chia sẻ giữa các instance)
-    const redisStandingsKey = `football:standings:v1:${cacheKey}`;
-    try {
-      const redisCached = await cacheService.get<{ data: NormalizedLeagueStandings | null; isCupOrNoStandings: boolean }>(redisStandingsKey);
-      if (redisCached) {
-        standingsMemoryCache.set(cacheKey, {
-          ...redisCached,
-          expireAt: now + STANDINGS_CACHE_TTL_MS,
-        });
-        return {
-          ...redisCached,
-          cached: true,
-        };
-      }
-    } catch {}
-
-    // 2. In-flight deduplication
-    if (standingsInFlight.has(cacheKey)) {
-      const result = await standingsInFlight.get(cacheKey)!;
-      return { ...result, cached: false };
-    }
-
-    // 3. Thực hiện fetch từ upstream
-    const fetchPromise = (async () => {
-      const candidateUrls = [
-        `${ESPN_CDN_API_URL}/apis/v2/sports/soccer/${cleanLeague}/standings${
-          cleanSeason ? `?season=${cleanSeason}` : ""
-        }`,
-        `${BASE_API_URL}/get/soccer/${cleanLeague}/standings${
-          cleanSeason ? `?season=${cleanSeason}` : ""
-        }`,
-      ];
-
-      try {
-        for (const url of candidateUrls) {
-          try {
-            const res = await fetch(url, {
-              signal: AbortSignal.timeout(STANDINGS_REQUEST_TIMEOUT_MS),
-              next: { revalidate: 180 },
-              headers: {
-                Accept: "application/json",
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
-              },
-            });
-
-            if (!res.ok) {
-              if (res.status === 404) {
-                const resObj = { data: null, isCupOrNoStandings: true };
-                standingsMemoryCache.set(cacheKey, {
-                  ...resObj,
-                  expireAt: now + STANDINGS_CACHE_TTL_MS,
-                });
-                return resObj;
-              }
-              continue;
-            }
-
-            const json = await res.json();
-            if (!json || !Array.isArray(json.children) || json.children.length === 0) {
-              const resObj = { data: null, isCupOrNoStandings: true };
-              standingsMemoryCache.set(cacheKey, {
-                ...resObj,
-                expireAt: now + STANDINGS_CACHE_TTL_MS,
-              });
-              return resObj;
-            }
-
-            const normalized = normalizeStandings(json, cleanLeague);
-            if (!normalized || normalized.groups.length === 0) {
-              const resObj = { data: null, isCupOrNoStandings: true };
-              standingsMemoryCache.set(cacheKey, {
-                ...resObj,
-                expireAt: now + STANDINGS_CACHE_TTL_MS,
-              });
-              return resObj;
-            }
-
-            const resObj = { data: normalized, isCupOrNoStandings: false };
-            standingsMemoryCache.set(cacheKey, {
-              ...resObj,
-              expireAt: now + STANDINGS_CACHE_TTL_MS,
-            });
-            cacheService.set(redisStandingsKey, resObj, 3600).catch(() => {});
-            return resObj;
-          } catch {
-            // Thử URL tiếp theo
-          }
-        }
-        return { data: null, isCupOrNoStandings: false };
-      } finally {
-        standingsInFlight.delete(cacheKey);
-      }
-    })();
-
-    standingsInFlight.set(cacheKey, fetchPromise);
-    const result = await fetchPromise;
-    return { ...result, cached: false };
   },
 
   /**
@@ -1478,94 +1324,6 @@ export function parseRawSummary(
   }
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
-
-/**
- * Chuẩn hóa raw JSON từ upstream ESPN/worldcup26.ir thành cấu trúc NormalizedLeagueStandings an toàn
- */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function normalizeStandings(raw: any, leagueSlug: string): NormalizedLeagueStandings | null {
-  try {
-    const leagueName = raw.name || raw.abbreviation || leagueSlug.toUpperCase();
-    const season = typeof raw.season === "number" ? raw.season : new Date().getFullYear();
-    const groups: StandingGroup[] = [];
-
-    for (const child of raw.children || []) {
-      const groupName = child.name || child.abbreviation || "Bảng xếp hạng";
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const entriesRaw: any[] = child.standings?.entries || [];
-      const entries: StandingEntry[] = [];
-
-      for (let i = 0; i < entriesRaw.length; i++) {
-        const e = entriesRaw[i];
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const statsList: any[] = Array.isArray(e.stats) ? e.stats : [];
-        const statsMap = new Map<string, number>();
-
-        for (const s of statsList) {
-          const key = s.name || s.type || "";
-          const val = parseInt(s.displayValue || s.value || "0", 10);
-          if (key) {
-            statsMap.set(key, isNaN(val) ? 0 : val);
-          }
-        }
-
-        const rank = typeof e.rank === "number" ? e.rank : statsMap.get("rank") || i + 1;
-        const teamRaw = e.team || {};
-
-        const entry: StandingEntry = {
-          rank,
-          team: {
-            id: String(teamRaw.id || ""),
-            name: teamRaw.name || teamRaw.displayName || "Đội bóng",
-            displayName: teamRaw.displayName || teamRaw.name || "Đội bóng",
-            shortDisplayName: teamRaw.shortDisplayName,
-            abbreviation: teamRaw.abbreviation,
-            logo: teamRaw.logo || (Array.isArray(teamRaw.logos) && teamRaw.logos[0]?.href) || undefined,
-          },
-          gamesPlayed: statsMap.get("gamesPlayed") ?? 0,
-          wins: statsMap.get("wins") ?? 0,
-          ties: statsMap.get("ties") ?? 0,
-          losses: statsMap.get("losses") ?? 0,
-          pointsFor: statsMap.get("pointsFor") ?? 0,
-          pointsAgainst: statsMap.get("pointsAgainst") ?? 0,
-          pointDifferential: statsMap.get("pointDifferential") ?? 0,
-          points: statsMap.get("points") ?? 0,
-          note: e.note
-            ? {
-                color: e.note.color,
-                description: e.note.description,
-                rank: e.note.rank,
-              }
-            : undefined,
-        };
-
-        entries.push(entry);
-      }
-
-      // Sắp xếp các đội theo rank tăng dần
-      entries.sort((a, b) => a.rank - b.rank);
-
-      if (entries.length > 0) {
-        groups.push({
-          name: groupName,
-          entries,
-        });
-      }
-    }
-
-    if (groups.length === 0) return null;
-
-    return {
-      leagueSlug,
-      leagueName,
-      season,
-      groups,
-      updatedAt: new Date().toISOString(),
-    };
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Chuyển đổi timestamp ISO UTC sang ngày giờ theo chuẩn múi giờ Việt Nam (Asia/Ho_Chi_Minh - UTC+7)
