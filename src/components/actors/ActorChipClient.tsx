@@ -8,15 +8,34 @@ import { normalizeForMatch } from "@/lib/stringUtils";
 interface ActorChipProps {
   name: string;
   isDirector?: boolean;
+  variant?: "chip" | "plain";
 }
 
 function toActorSlug(name: string): string {
   return normalizeForMatch(name).replace(/\s+/g, "-");
 }
 
-export const ActorChipClient: React.FC<ActorChipProps> = ({ name, isDirector = false }) => {
+export const ActorChipClient: React.FC<ActorChipProps> = ({
+  name,
+  isDirector = false,
+  variant = "chip",
+}) => {
   const slug = toActorSlug(name);
   const label = `Xem hồ sơ & danh sách phim của ${name}`;
+
+  if (variant === "plain") {
+    return (
+      <Link
+        href={`/dien-vien/${slug}`}
+        prefetch={false}
+        title={label}
+        aria-label={label}
+        className="text-zinc-300 hover:text-white transition-colors cursor-pointer"
+      >
+        {name}
+      </Link>
+    );
+  }
 
   return (
     <Link

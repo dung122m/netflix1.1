@@ -75,17 +75,11 @@ export function MovieInfoHeaderAndToolbar({
 
   return (
     <div className="space-y-3.5 sm:space-y-4 pt-3 pb-6 border-b border-white/[0.08]">
-      {/* TIÊU ĐỀ PHIM & HUY HIỆU TẬP (RENDER TỨC THÌ 0MS, CHUẨN NETFLIX) */}
+      {/* TIÊU ĐỀ PHIM & TÊN GỐC */}
       <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight leading-tight">
-            {title}
-          </h1>
-          <ActiveEpisodeBadge
-            initialEpisodeName={activeEpisodeName}
-            isTrailerOnly={isTrailerOnly}
-          />
-        </div>
+        <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight leading-tight">
+          {title}
+        </h1>
 
         {originName &&
           originName.trim().toLowerCase() !== title.trim().toLowerCase() && (
@@ -95,48 +89,61 @@ export function MovieInfoHeaderAndToolbar({
           )}
       </div>
 
-      {/* THÔNG TIN PHIM TINH GỌN (CHỈ GIỮ BADGE CHO CHẤT LƯỢNG & ĐIỂM SỐ) */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-zinc-300 font-medium">
-        <span className="rounded bg-white/[0.12] px-2 py-0.5 text-[11px] font-bold text-white uppercase tracking-wider">
-          {quality || "HD"}
-        </span>
-        {tmdbScore && tmdbScore > 0 ? (
-          <span className="inline-flex items-center gap-1 rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-zinc-200 font-sans tabular-nums">
-            <span className="text-[10px] font-bold tracking-tight text-zinc-400">TMDB</span>
-            <span>{tmdbScore.toFixed(1)}</span>
-            {tmdbVotesText && (
-              <span className="text-zinc-500 text-[10px] font-normal">({tmdbVotesText})</span>
-            )}
+      {/* THÔNG TIN PHIM TINH GỌN (TÁCH HÀNG BADGE & HÀNG TEXT ĐỂ KHÔNG RỚT DẤU · TRÊN MOBILE) */}
+      <div className="space-y-2 text-xs text-zinc-300 font-medium">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <ActiveEpisodeBadge
+            initialEpisodeName={activeEpisodeName}
+            isTrailerOnly={isTrailerOnly}
+          />
+          <span className="rounded bg-white/[0.12] px-2 py-0.5 text-[11px] font-bold text-white uppercase tracking-wider">
+            {quality || "HD"}
           </span>
-        ) : null}
-        {imdbScore && imdbScore > 0 ? (
-          <span className="inline-flex items-center gap-1 rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-zinc-200 font-sans tabular-nums">
-            <span className="text-[10px] font-bold tracking-tight text-zinc-400">IMDb</span>
-            <span>{imdbScore.toFixed(1)}</span>
-            {imdbVotesText && (
-              <span className="text-zinc-500 text-[10px] font-normal">({imdbVotesText})</span>
-            )}
-          </span>
-        ) : null}
-        {[
-          year ? String(year) : "",
-          cleanDuration || "",
-          lang || "",
-          isChieuRap ? "Chiếu Rạp" : "",
-          isCompleted ? (totalEpNum > 0 ? `Trọn bộ ${totalEpNum} tập` : "Trọn bộ") : "",
-        ]
-          .filter(Boolean)
-          .map((meta, idx) => (
-            <span key={`${meta}-${idx}`} className="inline-flex items-center gap-2 text-zinc-300 font-sans tabular-nums">
-              {idx > 0 && <span className="text-zinc-600" aria-hidden="true">·</span>}
-              <span>{meta}</span>
+          {tmdbScore && tmdbScore > 0 ? (
+            <span className="inline-flex items-center gap-1 rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-zinc-200 font-sans tabular-nums">
+              <span className="text-[10px] font-bold tracking-tight text-zinc-400">TMDB</span>
+              <span>{tmdbScore.toFixed(1)}</span>
+              {tmdbVotesText && (
+                <span className="text-zinc-500 text-[10px] font-normal">({tmdbVotesText})</span>
+              )}
             </span>
-          ))}
-        {viewCount !== undefined && viewCount > 500 && (
-          <span className="text-zinc-400 text-[11px] ml-auto sm:ml-0 font-normal font-sans tabular-nums">
-            {viewCount >= 1000 ? `${(viewCount / 1000).toFixed(1)}k` : viewCount} lượt xem
-          </span>
-        )}
+          ) : null}
+          {imdbScore && imdbScore > 0 ? (
+            <span className="inline-flex items-center gap-1 rounded bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-zinc-200 font-sans tabular-nums">
+              <span className="text-[10px] font-bold tracking-tight text-zinc-400">IMDb</span>
+              <span>{imdbScore.toFixed(1)}</span>
+              {imdbVotesText && (
+                <span className="text-zinc-500 text-[10px] font-normal">({imdbVotesText})</span>
+              )}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-zinc-300 font-sans tabular-nums">
+          {[
+            year ? String(year) : "",
+            cleanDuration || "",
+            lang || "",
+            isChieuRap ? "Chiếu Rạp" : "",
+            isCompleted && (isSeries || totalEpNum > 1)
+              ? totalEpNum > 1
+                ? `Trọn bộ ${totalEpNum} tập`
+                : "Trọn bộ"
+              : "",
+            viewCount !== undefined && viewCount > 500
+              ? `${viewCount >= 1000 ? `${(viewCount / 1000).toFixed(1)}k` : viewCount} lượt xem`
+              : "",
+          ]
+            .filter(Boolean)
+            .map((meta, idx) => (
+              <span key={`${meta}-${idx}`} className="inline-flex items-center gap-2">
+                {idx > 0 && <span className="text-zinc-600" aria-hidden="true">·</span>}
+                <span className={meta.endsWith("lượt xem") ? "text-zinc-400 font-normal" : undefined}>
+                  {meta}
+                </span>
+              </span>
+            ))}
+        </div>
       </div>
 
       {/* THANH NÚT TÁC VỤ (1 HÀNG NGANG DUY NHẤT, ĐỒNG BỘ 1 KIỂU PILL) */}
@@ -184,20 +191,20 @@ export function MovieInfoHeaderAndToolbar({
         </div>
       )}
 
-      {/* LỊCH CHIẾU & THÔNG BÁO TỪ BIÊN TẬP VIÊN */}
-      {(showtimes || notify) && (
-        <div className="mt-3 space-y-2">
-          {showtimes && (
-            <div className="rounded-xl bg-zinc-900/75 px-3.5 py-2 text-xs sm:text-sm text-zinc-300">
-              <strong className="text-white font-semibold">Lịch phát sóng:</strong>{" "}
+      {/* LỊCH CHIẾU & THÔNG BÁO (CHỮ PHẲNG, ẨN LỊCH CHIẾU KHI PHIM ĐÃ TRỌN BỘ) */}
+      {((!isCompleted && showtimes) || notify) && (
+        <div className="mt-2.5 space-y-1 text-xs text-zinc-400">
+          {!isCompleted && showtimes && (
+            <p>
+              <span className="text-zinc-300 font-medium">Lịch phát sóng:</span>{" "}
               {showtimes}
-            </div>
+            </p>
           )}
           {notify && (
-            <div className="rounded-xl bg-zinc-900/75 px-3.5 py-2 text-xs sm:text-sm text-zinc-300">
-              <strong className="text-white font-semibold">Thông báo:</strong>{" "}
+            <p>
+              <span className="text-zinc-300 font-medium">Thông báo:</span>{" "}
               {notify}
-            </div>
+            </p>
           )}
         </div>
       )}

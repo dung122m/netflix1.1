@@ -19,23 +19,14 @@ interface MovieSynopsisAndFactsSectionProps {
 export function MovieSynopsisAndFactsSection({
   description,
   originName,
-  altNames,
-  formattedModified,
+  altNames: _altNames,
+  formattedModified: _formattedModified,
   categoryList,
   countryList,
   directorList,
   actorCount: _actorCount,
   castSlot,
 }: MovieSynopsisAndFactsSectionProps) {
-  const normalizedOrigin = (originName || "").trim().toLowerCase();
-  const uniqueAltNames = Array.from(
-    new Set(
-      altNames
-        .map((n) => n?.trim())
-        .filter((n): n is string => Boolean(n && n.toLowerCase() !== normalizedOrigin))
-    )
-  );
-
   return (
     <div
       id="section-info"
@@ -47,8 +38,6 @@ export function MovieSynopsisAndFactsSection({
       {(categoryList.length > 0 ||
         countryList.length > 0 ||
         directorList.length > 0 ||
-        uniqueAltNames.length > 0 ||
-        formattedModified ||
         castSlot) && (
           <div className="mt-4 pt-4 border-t border-white/[0.06] space-y-3 text-xs sm:text-sm">
             {/* THỂ LOẠI */}
@@ -107,39 +96,18 @@ export function MovieSynopsisAndFactsSection({
 
             {/* ĐẠO DIỄN */}
             {directorList.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span className="text-zinc-500 font-medium min-w-[78px] flex-shrink-0 text-xs">
                   Đạo diễn
                 </span>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-zinc-200 text-xs sm:text-sm">
                   {directorList.slice(0, 4).map((d, idx) => (
-                    <ActorChipClient key={idx} name={d} isDirector={true} />
+                    <React.Fragment key={idx}>
+                      {idx > 0 && <span className="text-zinc-600" aria-hidden="true">·</span>}
+                      <ActorChipClient name={d} isDirector={true} variant="plain" />
+                    </React.Fragment>
                   ))}
                 </div>
-              </div>
-            )}
-
-            {/* TÊN GỌI KHÁC (ĐÃ LỌC TRÙNG VÀ BỎ TÊN GỐC ĐÃ HIỂN THỊ) */}
-            {uniqueAltNames.length > 0 && (
-              <div className="flex flex-wrap items-baseline gap-2">
-                <span className="text-zinc-500 font-medium min-w-[78px] flex-shrink-0 text-xs">
-                  Tên gọi khác
-                </span>
-                <span className="text-zinc-300 font-normal leading-relaxed text-xs">
-                  {uniqueAltNames.slice(0, 3).join(" · ")}
-                  {uniqueAltNames.length > 3 && (
-                    <span className="text-zinc-500 text-[11px] ml-1.5 font-normal">
-                      (+{uniqueAltNames.length - 3} tên khác)
-                    </span>
-                  )}
-                </span>
-              </div>
-            )}
-
-            {/* THỜI GIAN CẬP NHẬT GẦN NHẤT */}
-            {formattedModified && (
-              <div className="text-[11px] text-zinc-500">
-                Cập nhật gần nhất: {formattedModified}
               </div>
             )}
 
